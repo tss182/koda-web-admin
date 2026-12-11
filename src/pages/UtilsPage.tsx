@@ -10,12 +10,14 @@ import {
   Terminal,
 } from "lucide-react";
 import { Badge } from "../components/ui/Badge";
+import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import type { DockerContainerInfo } from "../types/admin";
 
 const TAIL_OPTIONS = [100, 200, 500, 1000];
 
 export function UtilsPage() {
+  const { t } = useI18n();
   const [containers, setContainers] = useState<DockerContainerInfo[]>([]);
   const [containersLoading, setContainersLoading] = useState(true);
   const [containersError, setContainersError] = useState<string | null>(null);
@@ -121,10 +123,8 @@ export function UtilsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Utils — Docker Logs</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Inspect live stdout/stderr logs from Docker containers on the server.
-          </p>
+          <h1 className="text-2xl font-semibold text-slate-900">{t("utils.title")}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t("utils.subtitle")}</p>
         </div>
 
         <button
@@ -133,7 +133,7 @@ export function UtilsPage() {
           className="inline-flex items-center gap-1.5 self-start rounded-lg border border-blue-600 bg-white px-3.5 py-2 text-xs font-medium text-blue-600 hover:bg-blue-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${containersLoading ? "animate-spin" : ""}`} />
-          Reload Containers
+          {t("utils.reloadContainers")}
         </button>
       </div>
 

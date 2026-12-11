@@ -11,6 +11,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR } from "../lib/format";
 import type { AdminDashboardResponse, DashboardDailyPoint } from "../types/admin";
@@ -100,6 +101,7 @@ function MiniBarChart({
 }
 
 export function DashboardPage() {
+  const { t } = useI18n();
   const [startDate, setStartDate] = useState(() => daysAgoInput(29));
   const [endDate, setEndDate] = useState(() => toDateInputValue(new Date()));
   const [data, setData] = useState<AdminDashboardResponse | null>(null);
@@ -141,10 +143,8 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Overview of users, upgrades, renewals, web visitors, and app downloads.
-          </p>
+          <h1 className="text-2xl font-semibold text-slate-900">{t("dashboard.title")}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t("dashboard.subtitle")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -182,7 +182,7 @@ export function DashboardPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
+            {t("common.refresh")}
           </button>
         </div>
       </div>
@@ -198,7 +198,7 @@ export function DashboardPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Total Users
+              {t("dashboard.totalUsers")}
             </span>
             <Users className="h-4 w-4 text-blue-600" />
           </div>
@@ -210,7 +210,7 @@ export function DashboardPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Pro Users
+              {t("dashboard.proUsers")}
             </span>
             <Crown className="h-4 w-4 text-amber-500" />
           </div>
@@ -222,7 +222,7 @@ export function DashboardPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Free Users
+              {t("dashboard.freeUsers")}
             </span>
             <ArrowUpRight className="h-4 w-4 text-slate-400" />
           </div>
@@ -234,7 +234,7 @@ export function DashboardPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Total Workspaces
+              {t("dashboard.totalWorkspaces")}
             </span>
             <Layers className="h-4 w-4 text-indigo-600" />
           </div>
@@ -246,7 +246,7 @@ export function DashboardPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Range Revenue
+              {t("dashboard.rangeRevenue")}
             </span>
             <TrendingUp className="h-4 w-4 text-emerald-600" />
           </div>

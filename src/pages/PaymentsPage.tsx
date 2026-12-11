@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, CreditCard, Loader2, RefreshCw, Save } from "lucide-react";
+import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import type { AdminPaymentMethodItem } from "../types/admin";
 
 export function PaymentsPage() {
+  const { t } = useI18n();
   const [methods, setMethods] = useState<AdminPaymentMethodItem[]>([]);
   const [selectedCodes, setSelectedCodes] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -53,7 +55,7 @@ export function PaymentsPage() {
       const list = updated ?? [];
       setMethods(list);
       setSelectedCodes(new Set(list.filter((m) => m.is_active).map((m) => m.payment_method)));
-      setSavedMsg("Active payment methods updated.");
+      setSavedMsg(t("payments.saved"));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to update payment methods");
     } finally {
@@ -65,10 +67,8 @@ export function PaymentsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Payment Methods</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Enable or disable Duitku payment channels available during checkout.
-          </p>
+          <h1 className="text-2xl font-semibold text-slate-900">{t("payments.title")}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t("payments.subtitle")}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -78,7 +78,7 @@ export function PaymentsPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
+            {t("common.refresh")}
           </button>
           <button
             type="button"
@@ -87,7 +87,7 @@ export function PaymentsPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-blue-600 bg-white px-4 py-2 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-            Save Active ({selectedCodes.size})
+            {t("payments.saveActive", { count: selectedCodes.size })}
           </button>
         </div>
       </div>

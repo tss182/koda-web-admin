@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, Crown, Loader2, RefreshCw, Search, User, X } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
+import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR, formatDate, formatDateTime } from "../lib/format";
 import type { AdminUserDetailResponse, AdminUserSummary } from "../types/admin";
 
 export function UsersPage() {
+  const { t } = useI18n();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [plan, setPlan] = useState("");
@@ -76,11 +78,11 @@ export function UsersPage() {
 
     const trimmedNote = proNote.trim();
     if (!trimmedNote) {
-      setProError("Keterangan wajib diisi.");
+      setProError(t("users.proNoteRequired"));
       return;
     }
     if (!proDays || proDays < 1) {
-      setProError("Durasi minimal 1 hari.");
+      setProError(t("users.proDaysMin"));
       return;
     }
 
@@ -92,10 +94,10 @@ export function UsersPage() {
       });
       setDetail(updated);
       setProNote("");
-      setProSuccess(`Pro berhasil ditambahkan ${proDays} hari (Invoice Rp 0 tercatat).`);
+      setProSuccess(t("users.proSuccess", { days: proDays }));
       await loadUsers();
     } catch (err) {
-      setProError(err instanceof ApiError ? err.message : "Gagal memperbarui paket Pro");
+      setProError(err instanceof ApiError ? err.message : t("users.proFailed"));
     } finally {
       setProSubmitting(false);
     }
@@ -113,9 +115,9 @@ export function UsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Users</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{t("users.title")}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Manage registered users, subscription plans, workspaces, and invoices ({total} total).
+            {t("users.subtitle", { total })}
           </p>
         </div>
         <button
@@ -124,7 +126,7 @@ export function UsersPage() {
           className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh
+          {t("common.refresh")}
         </button>
       </div>
 
@@ -356,11 +358,11 @@ export function UsersPage() {
                     <div className="flex items-center gap-2">
                       <Crown className="h-4 w-4 text-blue-600" />
                       <h3 className="text-sm font-semibold text-slate-900">
-                        {detail.user.plan === "pro" ? "Perpanjang Pro" : "Ubah Free ke Pro"}
+                        {detail.user.plan === "pro" ? t("users.extendPro") : t("users.upgradeToPro")}
                       </h3>
                     </div>
                     <span className="text-[11px] font-medium text-slate-500">
-                      Invoice Rp 0 (Manual Admin)
+                      {t("users.manualInvoiceHint")}
                     </span>
                   </div>
 
@@ -387,7 +389,7 @@ export function UsersPage() {
                             : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                         }`}
                       >
-                        +{d} hari
+                        +{d} {t("users.daysUnit")}
                       </button>
                     ))}
                     <div className="flex items-center gap-1.5">
@@ -400,7 +402,7 @@ export function UsersPage() {
                         onChange={(e) => setProDays(Number(e.target.value))}
                         className="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 outline-none focus:border-blue-500"
                       />
-                      <span className="text-xs text-slate-500">hari</span>
+                      <span className="text-xs text-slate-500">{t("users.daysUnit")}</span>
                     </div>
                   </div>
 
@@ -411,7 +413,7 @@ export function UsersPage() {
                       maxLength={500}
                       value={proNote}
                       onChange={(e) => setProNote(e.target.value)}
-                      placeholder="Keterangan manual admin (misal: Trial Pro 7 hari / Bonus)"
+                      placeholder={t("users.notePlaceholder")}
                       className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-500"
                     />
                     <button
@@ -420,7 +422,7 @@ export function UsersPage() {
                       className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-600 bg-white px-4 py-2 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50"
                     >
                       {proSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                      {detail.user.plan === "pro" ? "Perpanjang Pro" : "Aktifkan Pro"}
+                      {detail.user.plan === "pro" ? t("users.extendProBtn") : t("users.activatePro")}
                     </button>
                   </div>
                 </form>

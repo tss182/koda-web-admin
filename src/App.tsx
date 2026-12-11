@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { AdminLayout } from "./components/AdminLayout";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { I18nProvider } from "./context/I18nContext";
 import { DashboardPage } from "./pages/DashboardPage";
 import { FeedbacksPage } from "./pages/FeedbacksPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -32,26 +33,28 @@ function ProtectedRoute() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
+    <I18nProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
 
-          <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/releases" element={<ReleasesPage />} />
-            <Route path="/releases/:id" element={<ReleaseDetailPage />} />
-            <Route path="/feedbacks" element={<FeedbacksPage />} />
-            <Route path="/users" element={<UsersPage />} />
-            <Route path="/payments" element={<PaymentsPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/utils" element={<UtilsPage />} />
-          </Route>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/releases" element={<ReleasesPage />} />
+              <Route path="/releases/:id" element={<ReleaseDetailPage />} />
+              <Route path="/feedbacks" element={<FeedbacksPage />} />
+              <Route path="/users" element={<UsersPage />} />
+              <Route path="/payments" element={<PaymentsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/utils" element={<UtilsPage />} />
+            </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </I18nProvider>
   );
 }
 

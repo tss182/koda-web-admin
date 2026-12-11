@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Loader2, RefreshCw } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
+import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatDateTime } from "../lib/format";
 import type { ReleaseDetail } from "../types/admin";
@@ -14,6 +15,7 @@ const STATUS_TABS = [
 ];
 
 export function ReleasesPage() {
+  const { t } = useI18n();
   const [statusFilter, setStatusFilter] = useState("");
   const [releases, setReleases] = useState<ReleaseDetail[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,10 +50,8 @@ export function ReleasesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Releases</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Review, approve, or reject desktop application releases.
-          </p>
+          <h1 className="text-2xl font-semibold text-slate-900">{t("releases.title")}</h1>
+          <p className="mt-1 text-sm text-slate-500">{t("releases.subtitle")}</p>
         </div>
 
         <button
@@ -60,7 +60,7 @@ export function ReleasesPage() {
           className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh
+          {t("common.refresh")}
         </button>
       </div>
 

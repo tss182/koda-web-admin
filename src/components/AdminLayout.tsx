@@ -18,21 +18,28 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useI18n, type TranslationKey } from "../context/I18nContext";
 
 const SIDEBAR_STORAGE_KEY = "koda_admin_sidebar_collapsed";
 
-const NAV_ITEMS = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/users", label: "Users", icon: Users },
-  { to: "/payments", label: "Payments", icon: CreditCard },
-  { to: "/feedbacks", label: "Feedback", icon: MessageSquare },
-  { to: "/releases", label: "Releases", icon: Package },
-  { to: "/profile", label: "Settings", icon: Settings },
-  { to: "/utils", label: "Utils", icon: Terminal },
+const NAV_ITEMS: Array<{
+  to: string;
+  labelKey: TranslationKey;
+  icon: typeof LayoutDashboard;
+  end?: boolean;
+}> = [
+  { to: "/", labelKey: "nav.dashboard", icon: LayoutDashboard, end: true },
+  { to: "/users", labelKey: "nav.users", icon: Users },
+  { to: "/payments", labelKey: "nav.payments", icon: CreditCard },
+  { to: "/feedbacks", labelKey: "nav.feedback", icon: MessageSquare },
+  { to: "/releases", labelKey: "nav.releases", icon: Package },
+  { to: "/profile", labelKey: "nav.settings", icon: Settings },
+  { to: "/utils", labelKey: "nav.utils", icon: Terminal },
 ];
 
 export function AdminLayout() {
   const { admin, logout } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -100,27 +107,30 @@ export function AdminLayout() {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-4">
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            title={isCollapsed ? label : undefined}
-            onClick={() => isMobile && setMobileOpen(false)}
-            className={({ isActive }) =>
-              `flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
-                isCollapsed ? "justify-center px-2" : "gap-3 px-3"
-              } ${
-                isActive
-                  ? "bg-blue-50 text-blue-700"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`
-            }
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            {!isCollapsed && <span className="truncate">{label}</span>}
-          </NavLink>
-        ))}
+        {NAV_ITEMS.map(({ to, labelKey, icon: Icon, end }) => {
+          const label = t(labelKey);
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              title={isCollapsed ? label : undefined}
+              onClick={() => isMobile && setMobileOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
+                  isCollapsed ? "justify-center px-2" : "gap-3 px-3"
+                } ${
+                  isActive
+                    ? "bg-blue-50 text-blue-700"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`
+              }
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {!isCollapsed && <span className="truncate">{label}</span>}
+            </NavLink>
+          );
+        })}
       </nav>
 
       {!isMobile && (
@@ -128,7 +138,7 @@ export function AdminLayout() {
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            title={isCollapsed ? "Expand sidebar" : "Minimize sidebar"}
+            title={isCollapsed ? t("nav.expandSidebar") : t("nav.minimizeSidebar")}
             className={`flex w-full items-center rounded-lg py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 ${
               isCollapsed ? "justify-center px-2" : "gap-2.5 px-3"
             }`}
@@ -138,7 +148,7 @@ export function AdminLayout() {
             ) : (
               <>
                 <PanelLeftClose className="h-4 w-4 shrink-0" />
-                <span>Minimize sidebar</span>
+                <span>{t("nav.minimizeSidebar")}</span>
               </>
             )}
           </button>
@@ -241,7 +251,7 @@ export function AdminLayout() {
                     className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
                   >
                     <UserCog className="h-4 w-4 text-slate-400" />
-                    Update Profile
+                    {t("nav.updateProfile")}
                   </Link>
                   <Link
                     to="/profile#password"
@@ -249,7 +259,7 @@ export function AdminLayout() {
                     className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
                   >
                     <KeyRound className="h-4 w-4 text-slate-400" />
-                    Change Password
+                    {t("nav.changePassword")}
                   </Link>
                 </div>
 
@@ -260,7 +270,7 @@ export function AdminLayout() {
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-rose-600 hover:bg-rose-50"
                   >
                     <LogOut className="h-4 w-4" />
-                    Sign out
+                    {t("nav.signOut")}
                   </button>
                 </div>
               </div>
