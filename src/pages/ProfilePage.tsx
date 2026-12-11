@@ -1,9 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
-import { KeyRound, Loader2, Save, UserCheck } from "lucide-react";
+import { Globe, KeyRound, Loader2, Save, UserCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { adminApi, ApiError } from "../lib/api";
-import { formatDateTime } from "../lib/format";
+import {
+  formatDateTime,
+  getAdminTimezone,
+  setAdminTimezone,
+  TIMEZONE_OPTIONS,
+} from "../lib/format";
 
 export function ProfilePage() {
   const { admin, setAdmin } = useAuth();
@@ -27,6 +32,9 @@ export function ProfilePage() {
   const [pwSaving, setPwSaving] = useState(false);
   const [pwError, setPwError] = useState<string | null>(null);
   const [pwSuccess, setPwSuccess] = useState<string | null>(null);
+
+  const [timezone, setTimezone] = useState(() => getAdminTimezone());
+  const [tzSuccess, setTzSuccess] = useState<string | null>(null);
 
   const handleProfileSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -75,6 +83,12 @@ export function ProfilePage() {
     }
   };
 
+  const handleTimezoneSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setAdminTimezone(timezone);
+    setTzSuccess(`Timezone updated to ${timezone}.`);
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -93,10 +107,10 @@ export function ProfilePage() {
             </div>
             <div>
               <h2 className="text-base font-semibold text-slate-900">Admin Profile</h2>
-              <p className="text-xs text-slate-500">
-                Role: {admin?.role || "admin"} · Last login:{" "}
-                {formatDateTime(admin?.last_login_at)}
-              </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Role: {admin?.role || "admin"} · Last login:{" "}
+              {formatDateTime(admin?.last_login_at, timezone)}
+            </p>
             </div>
           </div>
 
@@ -144,7 +158,7 @@ export function ProfilePage() {
             <button
               type="submit"
               disabled={profileSaving}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg border border-blue-600 bg-white px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-60"
             >
               {profileSaving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -239,7 +253,7 @@ export function ProfilePage() {
             <button
               type="submit"
               disabled={pwSaving}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg border border-blue-600 bg-white px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-60"
             >
               {pwSaving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -247,6 +261,65 @@ export function ProfilePage() {
                 <KeyRound className="h-4 w-4" />
               )}
               Update Password
+            </button>
+          </form>
+        </div>
+
+        {/* Display Timezone Card */}
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <Globe className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Display Timezone</h2>
+              <p className="text-xs text-slate-500">
+                Database stores timestamps in UTC. Choose the timezone used to display dates &amp;
+                times across the admin panel.
+              </p>
+            </div>
+          </div>
+
+          {tzSuccess && (
+            <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
+              {tzSuccess}
+            </div>
+          )}
+
+          <form onSubmit={handleTimezoneSubmit} className="flex flex-col gap-4 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <label
+                htmlFor="admin-timezone"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                Timezone
+              </label>
+              <select
+                id="admin-timezone"
+                value={timezone}
+                onChange={(e) => {
+                  setTimezone(e.target.value);
+                  setTzSuccess(null);
+                }}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              >
+                {TIMEZONE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1.5 text-xs text-slate-500">
+                Preview: {formatDateTime(new Date().toISOString(), timezone)}
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-600 bg-white px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50"
+            >
+              <Save className="h-4 w-4" />
+              Save Timezone
             </button>
           </form>
         </div>

@@ -148,7 +148,7 @@ export function FeedbacksPage() {
               }}
               className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
                 status === tab.key
-                  ? "bg-blue-600 text-white"
+                  ? "border border-blue-600 bg-blue-50/60 text-blue-700"
                   : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
               }`}
             >
@@ -335,7 +335,7 @@ export function FeedbacksPage() {
                       <div
                         className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${
                           isAdmin
-                            ? "bg-blue-600 text-white"
+                            ? "border border-blue-600 bg-blue-50/60 text-blue-700"
                             : "border border-slate-200 bg-slate-50 text-slate-800"
                         }`}
                       >
@@ -372,7 +372,7 @@ export function FeedbacksPage() {
                   <button
                     type="submit"
                     disabled={sending || !replyText.trim()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-600 bg-white px-4 py-2 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50"
                   >
                     {sending ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -73,7 +73,7 @@ export function ReleasesPage() {
             onClick={() => setStatusFilter(tab.key)}
             className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
               statusFilter === tab.key
-                ? "bg-blue-600 text-white"
+                ? "border border-blue-600 bg-blue-50/60 text-blue-700"
                 : "border border-slate-200 bg-white text-slate-600 hover:bg-blue-50/50"
             }`}
           >

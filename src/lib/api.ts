@@ -6,6 +6,8 @@ import type {
   AdminUserDetailResponse,
   AdminUserListResponse,
   ApiResponse,
+  DockerContainerInfo,
+  DockerLogsResponse,
   Feedback,
   FeedbackListResponse,
   FeedbackMessage,
@@ -148,6 +150,16 @@ export const adminApi = {
     return request<AdminUserDetailResponse>(`/admin/users/${encodeURIComponent(id)}`);
   },
 
+  grantUserPro(
+    id: string,
+    payload: { days: number; note: string },
+  ): Promise<AdminUserDetailResponse> {
+    return request<AdminUserDetailResponse>(`/admin/users/${encodeURIComponent(id)}/pro`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
   listReleases(status?: string): Promise<ReleaseDetail[]> {
     return request<ReleaseDetail[]>(`/admin/releases${buildQuery({ status })}`);
   },
@@ -215,6 +227,16 @@ export const adminApi = {
       method: "PUT",
       body: JSON.stringify({ codes }),
     });
+  },
+
+  listDockerContainers(): Promise<DockerContainerInfo[]> {
+    return request<DockerContainerInfo[]>("/admin/docker/containers");
+  },
+
+  getDockerContainerLogs(id: string, tail = 200): Promise<DockerLogsResponse> {
+    return request<DockerLogsResponse>(
+      `/admin/docker/containers/${encodeURIComponent(id)}/logs${buildQuery({ tail })}`,
+    );
   },
 };
 

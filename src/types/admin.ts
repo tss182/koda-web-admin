@@ -69,8 +69,8 @@ export interface AdminUserListResponse {
 export interface Workspace {
   id: string;
   name: string;
-  type: "free" | "pro" | string;
-  seats: number;
+  type?: "free" | "pro" | string;
+  seats?: number;
   current_period_start?: string;
   subscription_end_at?: string;
   status: string;
@@ -92,6 +92,7 @@ export interface Invoice {
   period_end?: string;
   status: string;
   payment_method?: string;
+  note?: string;
   paid_at?: string;
   created_at: string;
   updated_at: string;
@@ -190,5 +191,20 @@ export interface AdminPaymentMethodItem {
   payment_image: string;
   total_fee: string;
   is_active: boolean;
+}
+
+export interface DockerContainerInfo {
+  id: string;
+  name: string;
+  image: string;
+  state: string;
+  status: string;
+  created: number;
+}
+
+export interface DockerLogsResponse {
+  container_id: string;
+  tail: number;
+  logs: string;
 }
 

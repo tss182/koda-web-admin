@@ -12,6 +12,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Terminal,
   UserCog,
   Users,
   X,
@@ -22,11 +23,12 @@ const SIDEBAR_STORAGE_KEY = "koda_admin_sidebar_collapsed";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/releases", label: "Releases", icon: Package },
-  { to: "/feedbacks", label: "Feedback", icon: MessageSquare },
   { to: "/users", label: "Users", icon: Users },
   { to: "/payments", label: "Payments", icon: CreditCard },
+  { to: "/feedbacks", label: "Feedback", icon: MessageSquare },
+  { to: "/releases", label: "Releases", icon: Package },
   { to: "/profile", label: "Settings", icon: Settings },
+  { to: "/utils", label: "Utils", icon: Terminal },
 ];
 
 export function AdminLayout() {
@@ -248,14 +250,6 @@ export function AdminLayout() {
                   >
                     <KeyRound className="h-4 w-4 text-slate-400" />
                     Change Password
-                  </Link>
-                  <Link
-                    to="/payments"
-                    onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-                  >
-                    <CreditCard className="h-4 w-4 text-slate-400" />
-                    Payment Settings
                   </Link>
                 </div>
 

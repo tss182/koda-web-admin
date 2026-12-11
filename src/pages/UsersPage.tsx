@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, Loader2, RefreshCw, Search, User, X } from "lucide-react";
+import { CheckCircle2, Crown, Loader2, RefreshCw, Search, User, X } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR, formatDate, formatDateTime } from "../lib/format";
@@ -20,6 +20,12 @@ export function UsersPage() {
 
   const [detail, setDetail] = useState<AdminUserDetailResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+
+  const [proDays, setProDays] = useState<number>(7);
+  const [proNote, setProNote] = useState("");
+  const [proSubmitting, setProSubmitting] = useState(false);
+  const [proError, setProError] = useState<string | null>(null);
+  const [proSuccess, setProSuccess] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -48,6 +54,10 @@ export function UsersPage() {
   const openDetail = async (id: string) => {
     setDetailLoading(true);
     setDetail(null);
+    setProDays(7);
+    setProNote("");
+    setProError(null);
+    setProSuccess(null);
     try {
       const res = await adminApi.getUserDetail(id);
       setDetail(res);
@@ -55,6 +65,39 @@ export function UsersPage() {
       setError(err instanceof ApiError ? err.message : "Failed to load user detail");
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const handleGrantPro = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!detail) return;
+    setProError(null);
+    setProSuccess(null);
+
+    const trimmedNote = proNote.trim();
+    if (!trimmedNote) {
+      setProError("Keterangan wajib diisi.");
+      return;
+    }
+    if (!proDays || proDays < 1) {
+      setProError("Durasi minimal 1 hari.");
+      return;
+    }
+
+    setProSubmitting(true);
+    try {
+      const updated = await adminApi.grantUserPro(detail.user.id, {
+        days: proDays,
+        note: trimmedNote,
+      });
+      setDetail(updated);
+      setProNote("");
+      setProSuccess(`Pro berhasil ditambahkan ${proDays} hari (Invoice Rp 0 tercatat).`);
+      await loadUsers();
+    } catch (err) {
+      setProError(err instanceof ApiError ? err.message : "Gagal memperbarui paket Pro");
+    } finally {
+      setProSubmitting(false);
     }
   };
 
@@ -298,6 +341,84 @@ export function UsersPage() {
                   </div>
                 </div>
 
+                {/* Grant / Extend Pro */}
+                <form
+                  onSubmit={handleGrantPro}
+                  className="rounded-xl border border-blue-100 bg-blue-50/40 p-4"
+                >
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Crown className="h-4 w-4 text-blue-600" />
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        {detail.user.plan === "pro" ? "Perpanjang Pro" : "Ubah Free ke Pro"}
+                      </h3>
+                    </div>
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Invoice Rp 0 (Manual Admin)
+                    </span>
+                  </div>
+
+                  {proError && (
+                    <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                      {proError}
+                    </div>
+                  )}
+                  {proSuccess && (
+                    <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                      {proSuccess}
+                    </div>
+                  )}
+
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    {[7, 14, 30, 90].map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setProDays(d)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                          proDays === d
+                            ? "border border-blue-600 bg-blue-50/60 text-blue-700"
+                            : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        +{d} hari
+                      </button>
+                    ))}
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={1}
+                        max={3650}
+                        required
+                        value={proDays}
+                        onChange={(e) => setProDays(Number(e.target.value))}
+                        className="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 outline-none focus:border-blue-500"
+                      />
+                      <span className="text-xs text-slate-500">hari</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      required
+                      maxLength={500}
+                      value={proNote}
+                      onChange={(e) => setProNote(e.target.value)}
+                      placeholder="Keterangan manual admin (misal: Trial Pro 7 hari / Bonus)"
+                      className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={proSubmitting}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-600 bg-white px-4 py-2 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50"
+                    >
+                      {proSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {detail.user.plan === "pro" ? "Perpanjang Pro" : "Aktifkan Pro"}
+                    </button>
+                  </div>
+                </form>
+
                 {/* Workspaces */}
                 <div>
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -320,11 +441,11 @@ export function UsersPage() {
                               )}
                             </p>
                             <p className="text-slate-500">
-                              {ws.seats} seat(s) · Created {formatDate(ws.created_at)}
+                              Created {formatDate(ws.created_at)}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
-                            <Badge variant={statusVariant(ws.type)}>{ws.type}</Badge>
+                            {ws.type && <Badge variant={statusVariant(ws.type)}>{ws.type}</Badge>}
                             <Badge variant={statusVariant(ws.status)}>{ws.status}</Badge>
                           </div>
                         </div>
@@ -347,7 +468,7 @@ export function UsersPage() {
                           <tr>
                             <th className="px-3 py-2">Type</th>
                             <th className="px-3 py-2">Amount</th>
-                            <th className="px-3 py-2">Method</th>
+                            <th className="px-3 py-2">Method / Note</th>
                             <th className="px-3 py-2">Status</th>
                             <th className="px-3 py-2">Date</th>
                           </tr>
@@ -362,7 +483,10 @@ export function UsersPage() {
                                 {formatCurrencyIDR(inv.total_amount)}
                               </td>
                               <td className="px-3 py-2 text-slate-500">
-                                {inv.payment_method || "—"}
+                                <p>{inv.payment_method || "—"}</p>
+                                {inv.note && (
+                                  <p className="mt-0.5 text-[11px] text-slate-700">{inv.note}</p>
+                                )}
                               </td>
                               <td className="px-3 py-2">
                                 <Badge variant={statusVariant(inv.status)}>{inv.status}</Badge>

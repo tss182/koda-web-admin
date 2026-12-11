@@ -10,6 +10,7 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { ReleaseDetailPage } from "./pages/ReleaseDetailPage";
 import { ReleasesPage } from "./pages/ReleasesPage";
 import { UsersPage } from "./pages/UsersPage";
+import { UtilsPage } from "./pages/UtilsPage";
 
 function ProtectedRoute() {
   const { admin, loading } = useAuth();
@@ -44,6 +45,7 @@ export function App() {
             <Route path="/users" element={<UsersPage />} />
             <Route path="/payments" element={<PaymentsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/utils" element={<UtilsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

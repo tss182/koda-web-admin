@@ -1,4 +1,27 @@
-export function formatDate(value?: string | null): string {
+const TIMEZONE_STORAGE_KEY = "koda_admin_timezone";
+
+export const TIMEZONE_OPTIONS = [
+  { value: "UTC", label: "UTC (Coordinated Universal Time)" },
+  { value: "Asia/Jakarta", label: "Asia/Jakarta (WIB, UTC+7)" },
+  { value: "Asia/Makassar", label: "Asia/Makassar (WITA, UTC+8)" },
+  { value: "Asia/Jayapura", label: "Asia/Jayapura (WIT, UTC+9)" },
+  { value: "Asia/Singapore", label: "Asia/Singapore (SGT, UTC+8)" },
+  { value: "Asia/Tokyo", label: "Asia/Tokyo (JST, UTC+9)" },
+  { value: "Europe/London", label: "Europe/London (GMT/BST)" },
+  { value: "America/New_York", label: "America/New_York (EST/EDT)" },
+] as const;
+
+export function getAdminTimezone(): string {
+  const saved = localStorage.getItem(TIMEZONE_STORAGE_KEY);
+  if (saved) return saved;
+  return "Asia/Jakarta";
+}
+
+export function setAdminTimezone(tz: string): void {
+  localStorage.setItem(TIMEZONE_STORAGE_KEY, tz);
+}
+
+export function formatDate(value?: string | null, timeZone = getAdminTimezone()): string {
   if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
@@ -6,10 +29,11 @@ export function formatDate(value?: string | null): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone,
   });
 }
 
-export function formatDateTime(value?: string | null): string {
+export function formatDateTime(value?: string | null, timeZone = getAdminTimezone()): string {
   if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
@@ -19,6 +43,7 @@ export function formatDateTime(value?: string | null): string {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone,
   });
 }
 
@@ -42,4 +67,3 @@ export function formatBytes(bytes?: number | null): string {
   }
   return `${val.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
-
