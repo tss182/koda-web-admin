@@ -249,6 +249,12 @@ export function ReleaseDetailPage() {
 
             {/* Right column: Review & History */}
             <div className="space-y-6 lg:col-span-5">
+              {release.status !== "pending" && actionSuccess && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
+                  {actionSuccess}
+                </div>
+              )}
+              {release.status === "pending" && (
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
                 <h2 className="mb-3 text-sm font-semibold text-slate-900">Review Action</h2>
                 {actionError && (
@@ -298,6 +304,7 @@ export function ReleaseDetailPage() {
                   </button>
                 </div>
               </div>
+              )}
 
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
                 <div className="mb-4 flex items-center gap-2">
