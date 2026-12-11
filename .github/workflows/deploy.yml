@@ -51,7 +51,7 @@ jobs:
           script: |
             set -e
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-            cd /home/tss/web-admin
+            cd /home/tss/config
             docker compose pull web-admin
             docker compose up -d --force-recreate web-admin
             docker compose ps
