@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  ArrowLeft,
   CheckCircle2,
   Clock,
   Loader2,
@@ -186,9 +187,9 @@ export function FeedbacksPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Feedback list */}
-        <div className="space-y-3 lg:col-span-5">
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        {/* Feedback list (hidden on mobile when a thread is open) */}
+        <div className={`space-y-3 lg:col-span-5 ${selected || detailLoading ? "hidden lg:block" : ""}`}>
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             {loading ? (
               <div className="flex items-center justify-center p-10">
                 <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
@@ -264,13 +265,13 @@ export function FeedbacksPage() {
         </div>
 
         {/* Thread view */}
-        <div className="lg:col-span-7">
+        <div className={`lg:col-span-7 ${!selected && !detailLoading ? "hidden lg:block" : ""}`}>
           {detailLoading ? (
-            <div className="flex h-96 items-center justify-center rounded-xl border border-slate-200 bg-white">
+            <div className="flex h-96 items-center justify-center rounded-2xl border border-slate-200 bg-white">
               <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
             </div>
           ) : !selected ? (
-            <div className="flex h-96 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+            <div className="flex h-96 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
               <MessageSquare className="mb-3 h-8 w-8 text-slate-300" />
               <p className="text-sm font-medium text-slate-700">Select a feedback thread</p>
               <p className="mt-1 text-xs text-slate-500">
@@ -278,10 +279,18 @@ export function FeedbacksPage() {
               </p>
             </div>
           ) : (
-            <div className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-xs">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 p-5">
+            <div className="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 p-4 sm:p-5">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(null)}
+                    className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 lg:hidden"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Back
+                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-semibold text-slate-900">{selected.subject}</h2>
                     <Badge variant={statusVariant(selected.status)}>{selected.status}</Badge>
                   </div>

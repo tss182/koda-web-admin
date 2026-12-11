@@ -144,8 +144,28 @@ export function UtilsPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Container list */}
-        <div className="lg:col-span-4">
+        {/* Mobile container selector */}
+        <div className="lg:hidden">
+          <select
+            value={selectedId}
+            onChange={(e) => setSelectedId(e.target.value)}
+            disabled={containersLoading || containers.length === 0}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-blue-500"
+          >
+            {containers.length === 0 ? (
+              <option value="">{t("utils.noContainers")}</option>
+            ) : (
+              containers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.state})
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
+        {/* Desktop container list */}
+        <div className="hidden lg:col-span-4 lg:block">
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
               Containers ({containers.length})
@@ -278,7 +298,7 @@ export function UtilsPage() {
               </div>
             )}
 
-            <div className="h-[540px] overflow-auto bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100">
+            <div className="h-[55vh] overflow-auto bg-slate-950 p-3.5 font-mono text-[11px] leading-relaxed text-slate-100 sm:h-[540px] sm:p-4 sm:text-xs">
               {logsLoading && !logs ? (
                 <div className="flex h-full items-center justify-center">
                   <Loader2 className="h-5 w-5 animate-spin text-blue-400" />

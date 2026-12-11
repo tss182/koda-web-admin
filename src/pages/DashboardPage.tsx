@@ -194,63 +194,73 @@ export function DashboardPage() {
       )}
 
       {/* Summary KPI cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
               {t("dashboard.totalUsers")}
             </span>
-            <Users className="h-4 w-4 text-blue-600" />
+            <span className="rounded-xl bg-blue-50 p-2 text-blue-600">
+              <Users className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-slate-900">
+          <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
             {loading ? "—" : (data?.summary.total_users ?? 0).toLocaleString()}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
               {t("dashboard.proUsers")}
             </span>
-            <Crown className="h-4 w-4 text-amber-500" />
+            <span className="rounded-xl bg-amber-50 p-2 text-amber-600">
+              <Crown className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-slate-900">
+          <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
             {loading ? "—" : (data?.summary.pro_users ?? 0).toLocaleString()}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
               {t("dashboard.freeUsers")}
             </span>
-            <ArrowUpRight className="h-4 w-4 text-slate-400" />
+            <span className="rounded-xl bg-slate-100 p-2 text-slate-500">
+              <ArrowUpRight className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-slate-900">
+          <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
             {loading ? "—" : (data?.summary.free_users ?? 0).toLocaleString()}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
               {t("dashboard.totalWorkspaces")}
             </span>
-            <Layers className="h-4 w-4 text-indigo-600" />
+            <span className="rounded-xl bg-indigo-50 p-2 text-indigo-600">
+              <Layers className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-slate-900">
+          <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
             {loading ? "—" : (data?.summary.total_workspaces ?? 0).toLocaleString()}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="col-span-2 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5 lg:col-span-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
               {t("dashboard.rangeRevenue")}
             </span>
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
+            <span className="rounded-xl bg-emerald-50 p-2 text-emerald-600">
+              <TrendingUp className="h-4 w-4" />
+            </span>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-slate-900">
+          <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
             {loading ? "—" : formatCurrencyIDR(totalRevenue)}
           </p>
         </div>

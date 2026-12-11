@@ -88,7 +88,47 @@ export function ReleasesPage() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      {/* Mobile release cards */}
+      <div className="space-y-3 md:hidden">
+        {loading ? (
+          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-10">
+            <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+          </div>
+        ) : releases.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+            {t("releases.empty")}
+          </div>
+        ) : (
+          releases.map((rel) => (
+            <div
+              key={rel.id}
+              className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-900">v{rel.version}</span>
+                  {rel.is_latest && <Badge variant="blue">Latest</Badge>}
+                </div>
+                <Badge variant={statusVariant(rel.status)}>{rel.status}</Badge>
+              </div>
+              <p className="mt-1 text-xs text-slate-600">{rel.title || "—"}</p>
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                <span>{countDownloads(rel).toLocaleString()} downloads</span>
+                <Link
+                  to={`/releases/${encodeURIComponent(rel.id)}`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-blue-600 bg-white px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50"
+                >
+                  {t("releases.detail")}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop release table */}
+      <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase tracking-wider text-slate-500">

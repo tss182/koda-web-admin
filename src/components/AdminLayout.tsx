@@ -278,9 +278,31 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8">
           <Outlet />
         </main>
+
+        {/* Mobile Bottom Navigation */}
+        <nav
+          aria-label="Mobile navigation"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-blue-100 bg-white/95 backdrop-blur-md lg:hidden"
+        >
+          {NAV_ITEMS.slice(0, 5).map(({ to, labelKey, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium transition-colors ${
+                  isActive ? "text-blue-600" : "text-slate-500 hover:text-slate-900"
+                }`
+              }
+            >
+              <Icon className="h-4 w-4" />
+              <span className="max-w-[64px] truncate">{t(labelKey)}</span>
+            </NavLink>
+          ))}
+        </nav>
       </div>
     </div>
   );
