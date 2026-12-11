@@ -1,8 +1,11 @@
 import type {
+  AdminCreatePlanPayload,
   AdminDashboardResponse,
   AdminLoginResponse,
   AdminPaymentMethodItem,
+  AdminPlan,
   AdminProfile,
+  AdminUpdatePlanPayload,
   AdminUserDetailResponse,
   AdminUserListResponse,
   ApiResponse,
@@ -13,6 +16,9 @@ import type {
   FeedbackMessage,
   FeedbackStatus,
   ReleaseDetail,
+  Voucher,
+  VoucherListResponse,
+  CreateVoucherPayload,
 } from "../types/admin";
 
 const API_BASE_URL =
@@ -237,6 +243,60 @@ export const adminApi = {
     return request<DockerLogsResponse>(
       `/admin/docker/containers/${encodeURIComponent(id)}/logs${buildQuery({ tail })}`,
     );
+  },
+
+  listVouchers(params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    is_active?: string;
+  }): Promise<VoucherListResponse> {
+    return request<VoucherListResponse>(`/admin/vouchers${buildQuery(params)}`);
+  },
+
+  createVoucher(payload: CreateVoucherPayload): Promise<Voucher> {
+    return request<Voucher>("/admin/vouchers", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateVoucher(id: string, payload: CreateVoucherPayload): Promise<Voucher> {
+    return request<Voucher>(`/admin/vouchers/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteVoucher(id: string): Promise<void> {
+    return request<void>(`/admin/vouchers/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+
+  listPlans(): Promise<AdminPlan[]> {
+    return request<AdminPlan[]>("/admin/plans");
+  },
+
+  createPlan(payload: AdminCreatePlanPayload): Promise<AdminPlan> {
+    return request<AdminPlan>("/admin/plans", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updatePlan(id: string, payload: AdminUpdatePlanPayload): Promise<AdminPlan> {
+    return request<AdminPlan>(`/admin/plans/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updatePlanStatus(id: string, is_active: boolean): Promise<AdminPlan> {
+    return request<AdminPlan>(`/admin/plans/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_active }),
+    });
   },
 };
 

@@ -210,3 +210,114 @@ export interface DockerLogsResponse {
   logs: string;
 }
 
+export interface AdminPlan {
+  id: string;
+  name: string;
+  type: string;
+  original_price_per_seat: number;
+  discounted_price_per_seat: number;
+  discount_percentage: number;
+  min_seats: number;
+  max_seats: number;
+  included_seats: number;
+  currency: string;
+  billing_period: string;
+  features: string[];
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminCreatePlanPayload {
+  id?: string;
+  name: string;
+  type: string;
+  original_price_per_seat: number;
+  discounted_price_per_seat?: number;
+  discount_percentage?: number;
+  min_seats: number;
+  max_seats: number;
+  included_seats: number;
+  currency?: string;
+  billing_period: string;
+  features: string[];
+  is_active?: boolean;
+  sort_order: number;
+}
+
+export interface AdminUpdatePlanPayload {
+  name?: string;
+  type?: string;
+  original_price_per_seat?: number;
+  discounted_price_per_seat?: number;
+  discount_percentage?: number;
+  min_seats?: number;
+  max_seats?: number;
+  included_seats?: number;
+  currency?: string;
+  billing_period?: string;
+  features?: string[];
+  is_active?: boolean;
+  sort_order?: number;
+}
+
+export type VoucherDiscountType = "percentage" | "fixed";
+
+export interface VoucherPlanSummary {
+  id: string;
+  name: string;
+  type: string;
+}
+
+export interface VoucherUserSummary {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface Voucher {
+  id: string;
+  code: string;
+  description: string;
+  discount_type: VoucherDiscountType;
+  discount_value: number;
+  start_date: string;
+  end_date: string;
+  is_active: boolean;
+  plan_ids: string[];
+  plans?: VoucherPlanSummary[];
+  user_ids: string[];
+  users?: VoucherUserSummary[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VoucherListResponse {
+  vouchers: Voucher[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface CreateVoucherPayload {
+  code: string;
+  description: string;
+  discount_type: VoucherDiscountType;
+  discount_value: number;
+  start_date: string;
+  end_date: string;
+  is_active: boolean;
+  plan_ids: string[];
+  user_ids: string[];
+}
+
+export interface PlanOption {
+  id: string;
+  name: string;
+  type: string;
+  discounted_price_per_seat: number;
+  billing_period: string;
+  currency: string;
+}
+

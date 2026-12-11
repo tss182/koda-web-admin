@@ -1,0 +1,665 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  Calendar,
+  Edit2,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Search,
+  Tag,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
+import { adminApi, ApiError } from "../lib/api";
+import type {
+  AdminPlan,
+  AdminUserSummary,
+  CreateVoucherPayload,
+  Voucher,
+  VoucherDiscountType,
+  VoucherUserSummary,
+} from "../types/admin";
+
+function toLocalDatetimeInput(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatDate(iso?: string): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatCurrency(val: number): string {
+  return `Rp ${Number(val || 0).toLocaleString("id-ID")}`;
+}
+
+export function VouchersPage() {
+  const [vouchers, setVouchers] = useState<Voucher[]>([]);
+  const [plans, setPlans] = useState<AdminPlan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("");
+
+  // Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingVoucher, setEditingVoucher] = useState<Voucher | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // Form fields
+  const [code, setCode] = useState("");
+  const [description, setDescription] = useState("");
+  const [discountType, setDiscountType] = useState<VoucherDiscountType>("percentage");
+  const [discountValue, setDiscountValue] = useState<string>("10");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [isActive, setIsActive] = useState(true);
+  const [selectedPlanIds, setSelectedPlanIds] = useState<string[]>([]);
+  const [selectedUsers, setSelectedUsers] = useState<VoucherUserSummary[]>([]);
+
+  // Optional user search
+  const [userSearch, setUserSearch] = useState("");
+  const [userResults, setUserResults] = useState<AdminUserSummary[]>([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [voucherRes, planList] = await Promise.all([
+        adminApi.listVouchers({
+          page: 1,
+          limit: 50,
+          search: search.trim() || undefined,
+          is_active: statusFilter || undefined,
+        }),
+        adminApi.listPlans(),
+      ]);
+      setVouchers(voucherRes?.vouchers ?? []);
+      setPlans((planList ?? []).filter((p) => p.type !== "free"));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to load vouchers");
+    } finally {
+      setLoading(false);
+    }
+  }, [search, statusFilter]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    const q = userSearch.trim();
+    if (!modalOpen || q.length < 2) {
+      setUserResults([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSearchingUsers(true);
+      try {
+        const res = await adminApi.listUsers({ page: 1, limit: 10, search: q });
+        if (!cancelled) {
+          setUserResults(res?.users ?? []);
+        }
+      } catch {
+        if (!cancelled) setUserResults([]);
+      } finally {
+        if (!cancelled) setSearchingUsers(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [userSearch, modalOpen]);
+
+  const openCreateModal = () => {
+    const now = new Date();
+    const nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    setEditingVoucher(null);
+    setCode("");
+    setDescription("");
+    setDiscountType("percentage");
+    setDiscountValue("10");
+    setStartDate(toLocalDatetimeInput(now.toISOString()));
+    setEndDate(toLocalDatetimeInput(nextMonth.toISOString()));
+    setIsActive(true);
+    setSelectedPlanIds([]);
+    setSelectedUsers([]);
+    setUserSearch("");
+    setUserResults([]);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (v: Voucher) => {
+    setEditingVoucher(v);
+    setCode(v.code);
+    setDescription(v.description || "");
+    setDiscountType(v.discount_type);
+    setDiscountValue(String(v.discount_value));
+    setStartDate(toLocalDatetimeInput(v.start_date));
+    setEndDate(toLocalDatetimeInput(v.end_date));
+    setIsActive(v.is_active);
+    setSelectedPlanIds(v.plan_ids ?? []);
+    setSelectedUsers(v.users ?? []);
+    setUserSearch("");
+    setUserResults([]);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const togglePlan = (planId: string) => {
+    setSelectedPlanIds((prev) =>
+      prev.includes(planId) ? prev.filter((id) => id !== planId) : [...prev, planId],
+    );
+  };
+
+  const addUser = (u: AdminUserSummary) => {
+    setSelectedUsers((prev) => {
+      if (prev.some((item) => item.id === u.id)) return prev;
+      return [...prev, { id: u.id, name: u.name, email: u.email }];
+    });
+    setUserSearch("");
+    setUserResults([]);
+  };
+
+  const removeUser = (userId: string) => {
+    setSelectedUsers((prev) => prev.filter((u) => u.id !== userId));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    const numVal = Number(discountValue);
+    if (!code.trim()) {
+      setFormError("Voucher code is required");
+      return;
+    }
+    if (!Number.isFinite(numVal) || numVal <= 0) {
+      setFormError("Discount value must be greater than 0");
+      return;
+    }
+    if (discountType === "percentage" && numVal > 100) {
+      setFormError("Percentage discount cannot exceed 100%");
+      return;
+    }
+    if (!startDate || !endDate) {
+      setFormError("Start date and end date are required");
+      return;
+    }
+    const startISO = new Date(startDate).toISOString();
+    const endISO = new Date(endDate).toISOString();
+    if (new Date(endISO) < new Date(startISO)) {
+      setFormError("End date must be after start date");
+      return;
+    }
+
+    const payload: CreateVoucherPayload = {
+      code: code.trim().toUpperCase(),
+      description: description.trim(),
+      discount_type: discountType,
+      discount_value: numVal,
+      start_date: startISO,
+      end_date: endISO,
+      is_active: isActive,
+      plan_ids: selectedPlanIds,
+      user_ids: selectedUsers.map((u) => u.id),
+    };
+
+    setSaving(true);
+    try {
+      if (editingVoucher) {
+        await adminApi.updateVoucher(editingVoucher.id, payload);
+      } else {
+        await adminApi.createVoucher(payload);
+      }
+      setModalOpen(false);
+      await loadData();
+    } catch (err) {
+      setFormError(err instanceof ApiError ? err.message : "Failed to save voucher");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (v: Voucher) => {
+    if (!window.confirm(`Delete voucher ${v.code}?`)) return;
+    try {
+      await adminApi.deleteVoucher(v.id);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to delete voucher");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Vouchers</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Create and manage discount vouchers for subscription plans and specific users.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-blue-700"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Create Voucher
+          </button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by code or description..."
+            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
+        >
+          <option value="">All Status</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {/* Table */}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        {loading ? (
+          <div className="flex items-center justify-center py-16">
+            <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+          </div>
+        ) : vouchers.length === 0 ? (
+          <div className="py-16 text-center text-sm text-slate-500">
+            No vouchers found. Click "Create Voucher" to add one.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Code &amp; Description</th>
+                  <th className="px-4 py-3">Discount</th>
+                  <th className="px-4 py-3">Plans</th>
+                  <th className="px-4 py-3">Users</th>
+                  <th className="px-4 py-3">Period</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {vouchers.map((v) => (
+                  <tr key={v.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <Tag className="h-3.5 w-3.5 text-blue-600" />
+                        <span className="font-mono font-semibold text-slate-900">{v.code}</span>
+                      </div>
+                      {v.description && (
+                        <p className="mt-1 max-w-xs truncate text-xs text-slate-500" title={v.description}>
+                          {v.description}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-slate-900">
+                      {v.discount_type === "percentage"
+                        ? `${v.discount_value}%`
+                        : formatCurrency(v.discount_value)}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600">
+                      {!v.plans || v.plans.length === 0 ? (
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">All Plans</span>
+                      ) : (
+                        <div className="flex flex-wrap gap-1">
+                          {v.plans.map((p) => (
+                            <span
+                              key={p.id}
+                              className="rounded-md bg-blue-50 px-2 py-0.5 font-medium text-blue-700"
+                            >
+                              {p.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600">
+                      {!v.users || v.users.length === 0 ? (
+                        <span className="text-slate-400">All Users</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
+                          <Users className="h-3 w-3" />
+                          {v.users.length} user(s)
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600">
+                      <div className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3 text-slate-400" />
+                        <span>
+                          {formatDate(v.start_date)} – {formatDate(v.end_date)}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          v.is_active
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {v.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(v)}
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-blue-600"
+                          title="Edit"
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(v)}
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                          title="Delete"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Create / Edit Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+              <h2 className="text-lg font-semibold text-slate-900">
+                {editingVoucher ? `Edit Voucher ${editingVoucher.code}` : "Create Voucher"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-5 p-6">
+              {formError && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  {formError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Voucher Code <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. HEMAT50"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm uppercase focus:border-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+
+                <div className="flex items-end pb-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={isActive}
+                      onChange={(e) => setIsActive(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>Active</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Discount Type <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={discountType}
+                    onChange={(e) => setDiscountType(e.target.value as VoucherDiscountType)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  >
+                    <option value="percentage">Percentage (%)</option>
+                    <option value="fixed">Fixed Nominal (Rp)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Discount Value <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max={discountType === "percentage" ? "100" : undefined}
+                    step="any"
+                    value={discountValue}
+                    onChange={(e) => setDiscountValue(e.target.value)}
+                    placeholder={discountType === "percentage" ? "e.g. 20" : "e.g. 10000"}
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Start Date <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    End Date <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Description
+                </label>
+                <textarea
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Write detailed terms or description for this voucher..."
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Plan selection */}
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Eligible Plans (leave unchecked to allow all paid plans)
+                </label>
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {plans.map((p) => {
+                    const checked = selectedPlanIds.includes(p.id);
+                    return (
+                      <label
+                        key={p.id}
+                        className={`flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-xs transition-colors ${
+                          checked
+                            ? "border-blue-500 bg-blue-50 text-blue-900"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => togglePlan(p.id)}
+                            className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                          />
+                          <span className="font-medium">{p.name}</span>
+                        </div>
+                        <span className="text-slate-500">
+                          {formatCurrency(p.discounted_price_per_seat)}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Optional specific users */}
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Specific Users (Optional — leave empty to allow any user)
+                </label>
+                <div className="relative mt-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Search user by name or email (min 2 chars)..."
+                    className="w-full rounded-lg border border-slate-200 py-2 pl-8 pr-3 text-xs focus:border-blue-500 focus:outline-none"
+                  />
+                  {searchingUsers && (
+                    <Loader2 className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-slate-400" />
+                  )}
+                </div>
+
+                {userResults.length > 0 && (
+                  <div className="mt-1 max-h-36 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-md">
+                    {userResults.map((u) => (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => addUser(u)}
+                        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-blue-50"
+                      >
+                        <span className="font-medium text-slate-900">{u.name || u.email}</span>
+                        <span className="text-slate-500">{u.email}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {selectedUsers.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {selectedUsers.map((u) => (
+                      <span
+                        key={u.id}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700"
+                      >
+                        <span>{u.email || u.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeUser(u.id)}
+                          className="text-slate-400 hover:text-rose-600"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {editingVoucher ? "Save Changes" : "Create Voucher"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

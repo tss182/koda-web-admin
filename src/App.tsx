@@ -7,11 +7,13 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { FeedbacksPage } from "./pages/FeedbacksPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
+import { PlansPage } from "./pages/PlansPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ReleaseDetailPage } from "./pages/ReleaseDetailPage";
 import { ReleasesPage } from "./pages/ReleasesPage";
 import { UsersPage } from "./pages/UsersPage";
 import { UtilsPage } from "./pages/UtilsPage";
+import { VouchersPage } from "./pages/VouchersPage";
 
 function ProtectedRoute() {
   const { admin, loading } = useAuth();
@@ -45,7 +47,9 @@ export function App() {
               <Route path="/releases/:id" element={<ReleaseDetailPage />} />
               <Route path="/feedbacks" element={<FeedbacksPage />} />
               <Route path="/users" element={<UsersPage />} />
+              <Route path="/plans" element={<PlansPage />} />
               <Route path="/payments" element={<PaymentsPage />} />
+              <Route path="/vouchers" element={<VouchersPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/utils" element={<UtilsPage />} />
             </Route>

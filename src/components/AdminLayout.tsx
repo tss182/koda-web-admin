@@ -4,6 +4,7 @@ import {
   ChevronDown,
   CreditCard,
   KeyRound,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -12,6 +13,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Tag,
   Terminal,
   UserCog,
   Users,
@@ -30,7 +32,10 @@ const NAV_ITEMS: Array<{
 }> = [
   { to: "/", labelKey: "nav.dashboard", icon: LayoutDashboard, end: true },
   { to: "/users", labelKey: "nav.users", icon: Users },
+  { to: "/plans", labelKey: "nav.plans", icon: Layers },
+  // Voucher menu goes below Plans
   { to: "/payments", labelKey: "nav.payments", icon: CreditCard },
+  { to: "/vouchers", labelKey: "nav.vouchers", icon: Tag },
   { to: "/feedbacks", labelKey: "nav.feedback", icon: MessageSquare },
   { to: "/releases", labelKey: "nav.releases", icon: Package },
   { to: "/profile", labelKey: "nav.settings", icon: Settings },
