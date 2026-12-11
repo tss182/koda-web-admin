@@ -1,0 +1,167 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Loader2, RefreshCw } from "lucide-react";
+import { Badge, statusVariant } from "../components/ui/Badge";
+import { adminApi, ApiError } from "../lib/api";
+import { formatDateTime } from "../lib/format";
+import type { ReleaseDetail } from "../types/admin";
+
+const STATUS_TABS = [
+  { key: "", label: "All" },
+  { key: "pending", label: "Pending" },
+  { key: "approved", label: "Approved" },
+  { key: "rejected", label: "Rejected" },
+];
+
+export function ReleasesPage() {
+  const [statusFilter, setStatusFilter] = useState("");
+  const [releases, setReleases] = useState<ReleaseDetail[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadReleases = useCallback(async (status: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await adminApi.listReleases(status || undefined);
+      setReleases(list ?? []);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to load releases");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadReleases(statusFilter);
+  }, [loadReleases, statusFilter]);
+
+  const countDownloads = (r: ReleaseDetail) => {
+    if (!r.platforms) return 0;
+    return Object.values(r.platforms).reduce(
+      (sum, items) => sum + (items?.reduce((s, d) => s + d.download_count, 0) ?? 0),
+      0,
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Releases</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Review, approve, or reject desktop application releases.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void loadReleases(statusFilter)}
+          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          Refresh
+        </button>
+      </div>
+
+      {/* Filter tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-blue-100 pb-3">
+        {STATUS_TABS.map((tab) => (
+          <button
+            key={tab.key || "all"}
+            type="button"
+            onClick={() => setStatusFilter(tab.key)}
+            className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
+              statusFilter === tab.key
+                ? "bg-blue-600 text-white"
+                : "border border-slate-200 bg-white text-slate-600 hover:bg-blue-50/50"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="px-4 py-3">Version</th>
+                <th className="px-4 py-3">Title</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Platforms</th>
+                <th className="px-4 py-3">Downloads</th>
+                <th className="px-4 py-3">Released</th>
+                <th className="px-4 py-3 text-right">Detail</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-blue-600" />
+                  </td>
+                </tr>
+              ) : releases.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
+                    No releases found.
+                  </td>
+                </tr>
+              ) : (
+                releases.map((rel) => (
+                  <tr key={rel.id} className="hover:bg-blue-50/30">
+                    <td className="px-4 py-3 font-medium text-slate-900">
+                      <div className="flex items-center gap-2">
+                        <span>v{rel.version}</span>
+                        {rel.is_latest && <Badge variant="blue">Latest</Badge>}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">{rel.title || "—"}</td>
+                    <td className="px-4 py-3">
+                      <Badge variant={statusVariant(rel.status)}>{rel.status}</Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {Object.keys(rel.platforms || {}).map((p) => (
+                          <span
+                            key={p}
+                            className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium capitalize text-slate-600"
+                          >
+                            {p}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">
+                      {countDownloads(rel).toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500">
+                      {formatDateTime(rel.released_at)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Link
+                        to={`/releases/${encodeURIComponent(rel.id)}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                      >
+                        Detail
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

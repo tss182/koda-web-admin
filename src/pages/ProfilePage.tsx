@@ -1,0 +1,257 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { useLocation } from "react-router-dom";
+import { KeyRound, Loader2, Save, UserCheck } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { adminApi, ApiError } from "../lib/api";
+import { formatDateTime } from "../lib/format";
+
+export function ProfilePage() {
+  const { admin, setAdmin } = useAuth();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash === "#password") {
+      document.getElementById("password")?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [location.hash]);
+
+  const [name, setName] = useState(admin?.name ?? "");
+  const [email, setEmail] = useState(admin?.email ?? "");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwSuccess, setPwSuccess] = useState<string | null>(null);
+
+  const handleProfileSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setProfileError(null);
+    setProfileSuccess(null);
+    setProfileSaving(true);
+    try {
+      const updated = await adminApi.updateMe({
+        name: name.trim(),
+        email: email.trim(),
+      });
+      setAdmin(updated);
+      setProfileSuccess("Profile updated successfully.");
+    } catch (err) {
+      setProfileError(err instanceof ApiError ? err.message : "Failed to update profile");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const handlePasswordSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setPwError(null);
+    setPwSuccess(null);
+
+    if (newPassword.length < 6) {
+      setPwError("New password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError("New password and confirmation do not match.");
+      return;
+    }
+
+    setPwSaving(true);
+    try {
+      await adminApi.changePassword(currentPassword, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPwSuccess("Password changed successfully.");
+    } catch (err) {
+      setPwError(err instanceof ApiError ? err.message : "Failed to change password");
+    } finally {
+      setPwSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-slate-900">Account &amp; Password</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Update your administrator profile and security credentials.
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Admin Profile Card */}
+        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <UserCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Admin Profile</h2>
+              <p className="text-xs text-slate-500">
+                Role: {admin?.role || "admin"} · Last login:{" "}
+                {formatDateTime(admin?.last_login_at)}
+              </p>
+            </div>
+          </div>
+
+          {profileError && (
+            <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+              {profileError}
+            </div>
+          )}
+          {profileSuccess && (
+            <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
+              {profileSuccess}
+            </div>
+          )}
+
+          <form onSubmit={handleProfileSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="admin-name" className="mb-1.5 block text-sm font-medium text-slate-700">
+                Name
+              </label>
+              <input
+                id="admin-name"
+                type="text"
+                required
+                minLength={2}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="admin-email" className="mb-1.5 block text-sm font-medium text-slate-700">
+                Email
+              </label>
+              <input
+                id="admin-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={profileSaving}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+            >
+              {profileSaving ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              Save Profile
+            </button>
+          </form>
+        </div>
+
+        {/* Change Password Card */}
+        <div id="password" className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+              <KeyRound className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Change Password</h2>
+              <p className="text-xs text-slate-500">Minimum 6 characters required</p>
+            </div>
+          </div>
+
+          {pwError && (
+            <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+              {pwError}
+            </div>
+          )}
+          {pwSuccess && (
+            <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
+              {pwSuccess}
+            </div>
+          )}
+
+          <form onSubmit={handlePasswordSubmit} className="space-y-4">
+            <div>
+              <label
+                htmlFor="current-password"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                Current Password
+              </label>
+              <input
+                id="current-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="new-password"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                New Password
+              </label>
+              <input
+                id="new-password"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirm-password"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                Confirm New Password
+              </label>
+              <input
+                id="confirm-password"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={pwSaving}
+              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+            >
+              {pwSaving ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <KeyRound className="h-4 w-4" />
+              )}
+              Update Password
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+

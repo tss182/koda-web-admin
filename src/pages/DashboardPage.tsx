@@ -1,0 +1,262 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, Calendar, Crown, RefreshCw, TrendingUp, Users } from "lucide-react";
+import { adminApi, ApiError } from "../lib/api";
+import { formatCurrencyIDR } from "../lib/format";
+import type { AdminDashboardResponse, DashboardDailyPoint } from "../types/admin";
+
+function toDateInputValue(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+function daysAgoInput(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return toDateInputValue(d);
+}
+
+function MiniBarChart({
+  title,
+  subtitle,
+  points,
+  barColor,
+  showRevenue = false,
+}: {
+  title: string;
+  subtitle: string;
+  points: DashboardDailyPoint[];
+  barColor: string;
+  showRevenue?: boolean;
+}) {
+  const totalCount = useMemo(() => points.reduce((acc, p) => acc + p.count, 0), [points]);
+  const totalRevenue = useMemo(
+    () => points.reduce((acc, p) => acc + (p.revenue || 0), 0),
+    [points],
+  );
+  const maxCount = useMemo(() => Math.max(1, ...points.map((p) => p.count)), [points]);
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="mb-4 flex items-start justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+          <p className="text-xs text-slate-500">{subtitle}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-lg font-semibold text-slate-900">{totalCount}</p>
+          {showRevenue && (
+            <p className="text-xs font-medium text-emerald-600">
+              {formatCurrencyIDR(totalRevenue)}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {points.length === 0 ? (
+        <div className="flex h-36 items-center justify-center rounded-lg border border-dashed border-slate-200 text-xs text-slate-400">
+          No data in selected range
+        </div>
+      ) : (
+        <div className="flex h-36 items-end gap-1 pt-2">
+          {points.map((pt) => {
+            const pct = Math.max(4, Math.round((pt.count / maxCount) * 100));
+            return (
+              <div
+                key={pt.date}
+                className="group relative flex h-full flex-1 flex-col items-center justify-end"
+              >
+                <div
+                  style={{ height: `${pct}%` }}
+                  className={`w-full min-w-[4px] rounded-t-sm transition-opacity group-hover:opacity-80 ${barColor}`}
+                />
+                <div className="pointer-events-none absolute -top-9 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[11px] text-white shadow-md group-hover:block">
+                  {pt.date}: {pt.count}
+                  {showRevenue && pt.revenue ? ` (${formatCurrencyIDR(pt.revenue)})` : ""}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {points.length > 0 && (
+        <div className="mt-2 flex justify-between text-[11px] text-slate-400">
+          <span>{points[0].date}</span>
+          <span>{points[points.length - 1].date}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function DashboardPage() {
+  const [startDate, setStartDate] = useState(() => daysAgoInput(29));
+  const [endDate, setEndDate] = useState(() => toDateInputValue(new Date()));
+  const [data, setData] = useState<AdminDashboardResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadDashboard = useCallback(async (start: string, end: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await adminApi.getDashboard(start, end);
+      setData(res);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to load dashboard");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDashboard(startDate, endDate);
+  }, [loadDashboard, startDate, endDate]);
+
+  const applyPreset = (days: number) => {
+    const start = daysAgoInput(days - 1);
+    const end = toDateInputValue(new Date());
+    setStartDate(start);
+    setEndDate(end);
+  };
+
+  const totalRevenue = useMemo(() => {
+    if (!data) return 0;
+    const upg = (data.upgrades || []).reduce((acc, p) => acc + (p.revenue || 0), 0);
+    const ren = (data.renewals || []).reduce((acc, p) => acc + (p.revenue || 0), 0);
+    return upg + ren;
+  }, [data]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Overview of users, upgrades, renewals, and revenue.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
+            {[7, 30, 90].map((days) => (
+              <button
+                key={days}
+                type="button"
+                onClick={() => applyPreset(days)}
+                className="rounded-md px-2.5 py-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                {days}D
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
+            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="bg-transparent text-slate-700 outline-none"
+            />
+            <span className="text-slate-400">→</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="bg-transparent text-slate-700 outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadDashboard(startDate, endDate)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {/* Summary KPI cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Total Users
+            </span>
+            <Users className="h-4 w-4 text-blue-600" />
+          </div>
+          <p className="mt-3 text-2xl font-semibold text-slate-900">
+            {loading ? "—" : (data?.summary.total_users ?? 0).toLocaleString()}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Pro Users
+            </span>
+            <Crown className="h-4 w-4 text-amber-500" />
+          </div>
+          <p className="mt-3 text-2xl font-semibold text-slate-900">
+            {loading ? "—" : (data?.summary.pro_users ?? 0).toLocaleString()}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Free Users
+            </span>
+            <ArrowUpRight className="h-4 w-4 text-slate-400" />
+          </div>
+          <p className="mt-3 text-2xl font-semibold text-slate-900">
+            {loading ? "—" : (data?.summary.free_users ?? 0).toLocaleString()}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Range Revenue
+            </span>
+            <TrendingUp className="h-4 w-4 text-emerald-600" />
+          </div>
+          <p className="mt-3 text-2xl font-semibold text-slate-900">
+            {loading ? "—" : formatCurrencyIDR(totalRevenue)}
+          </p>
+        </div>
+      </div>
+
+      {/* Daily charts */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <MiniBarChart
+          title="Registrations"
+          subtitle="Daily new user sign-ups"
+          points={data?.registrations ?? []}
+          barColor="bg-blue-500"
+        />
+        <MiniBarChart
+          title="Pro Upgrades"
+          subtitle="Daily new subscriptions"
+          points={data?.upgrades ?? []}
+          barColor="bg-emerald-500"
+          showRevenue
+        />
+        <MiniBarChart
+          title="Renewals"
+          subtitle="Daily subscription renewals"
+          points={data?.renewals ?? []}
+          barColor="bg-indigo-500"
+          showRevenue
+        />
+      </div>
+    </div>
+  );
+}
+

@@ -1,0 +1,189 @@
+export interface ApiResponse<T> {
+  request_id: string;
+  msg: string;
+  data: T;
+}
+
+export interface AdminProfile {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+  last_login_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminLoginResponse {
+  access_token: string;
+  admin: AdminProfile;
+}
+
+export interface DashboardSummary {
+  total_users: number;
+  pro_users: number;
+  free_users: number;
+}
+
+export interface DashboardDailyPoint {
+  date: string;
+  count: number;
+  revenue?: number;
+}
+
+export interface AdminDashboardResponse {
+  start_date: string;
+  end_date: string;
+  summary: DashboardSummary;
+  registrations: DashboardDailyPoint[];
+  upgrades: DashboardDailyPoint[];
+  renewals: DashboardDailyPoint[];
+}
+
+export interface AdminUserSummary {
+  id: string;
+  name: string;
+  email: string;
+  email_verified: boolean;
+  status: string;
+  plan: string;
+  current_period_start?: string;
+  subscription_end_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminUserListResponse {
+  users: AdminUserSummary[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface Workspace {
+  id: string;
+  name: string;
+  type: "free" | "pro" | string;
+  seats: number;
+  current_period_start?: string;
+  subscription_end_at?: string;
+  status: string;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Invoice {
+  id: string;
+  user_id: string;
+  workspace_id?: string;
+  plan_id?: string;
+  type: string;
+  seats: number;
+  price: number;
+  total_amount: number;
+  period_start?: string;
+  period_end?: string;
+  status: string;
+  payment_method?: string;
+  paid_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminUserDetailResponse {
+  user: AdminUserSummary;
+  workspaces: Workspace[];
+  invoices: Invoice[];
+}
+
+export type ReleasePlatform = "windows" | "macos" | "linux";
+export type ReleaseStatus = "pending" | "approved" | "rejected";
+
+export interface AppReleaseDownload {
+  id: string;
+  release_id: string;
+  platform: ReleasePlatform;
+  arch: string;
+  package_type: string;
+  file_name: string;
+  download_url: string;
+  file_size_bytes: number;
+  checksum_sha256: string;
+  download_count: number;
+  created_at: string;
+}
+
+export interface AppReleaseHistory {
+  id: string;
+  release_id: string;
+  from_status: string;
+  to_status: string;
+  action: string;
+  actor_id?: string;
+  actor_name: string;
+  actor_email?: string;
+  note: string;
+  created_at: string;
+}
+
+export interface ReleaseDetail {
+  id: string;
+  version: string;
+  title: string;
+  changelog: string;
+  is_latest: boolean;
+  status: ReleaseStatus | string;
+  released_at: string;
+  platforms: Partial<Record<ReleasePlatform, AppReleaseDownload[]>>;
+  histories?: AppReleaseHistory[];
+}
+
+export type FeedbackStatus = "pending" | "done";
+
+export interface FeedbackMessage {
+  id: string;
+  feedback_id: string;
+  sender_type: "user" | "admin" | string;
+  sender_id: string;
+  sender_name: string;
+  message: string;
+  created_at: string;
+}
+
+export interface Feedback {
+  id: string;
+  user_id: string;
+  user_name?: string;
+  user_email?: string;
+  subject: string;
+  status: FeedbackStatus | string;
+  os: string;
+  os_version: string;
+  linux_distro?: string;
+  hardware_info: string;
+  app_version: string;
+  last_message?: string;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+  messages?: FeedbackMessage[];
+}
+
+export interface FeedbackListResponse {
+  feedbacks: Feedback[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}
+
+export interface AdminPaymentMethodItem {
+  payment_method: string;
+  payment_name: string;
+  payment_image: string;
+  total_fee: string;
+  is_active: boolean;
+}
+

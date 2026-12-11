@@ -1,0 +1,168 @@
+import { useCallback, useEffect, useState } from "react";
+import { Check, CreditCard, Loader2, RefreshCw, Save } from "lucide-react";
+import { adminApi, ApiError } from "../lib/api";
+import type { AdminPaymentMethodItem } from "../types/admin";
+
+export function PaymentsPage() {
+  const [methods, setMethods] = useState<AdminPaymentMethodItem[]>([]);
+  const [selectedCodes, setSelectedCodes] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+
+  const loadPayments = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setSavedMsg(null);
+    try {
+      const items = await adminApi.listPayments();
+      const list = items ?? [];
+      setMethods(list);
+      setSelectedCodes(new Set(list.filter((m) => m.is_active).map((m) => m.payment_method)));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to load payment methods");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPayments();
+  }, [loadPayments]);
+
+  const toggleCode = (code: string) => {
+    setSavedMsg(null);
+    setSelectedCodes((prev) => {
+      const next = new Set(prev);
+      if (next.has(code)) {
+        next.delete(code);
+      } else {
+        next.add(code);
+      }
+      return next;
+    });
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setError(null);
+    setSavedMsg(null);
+    try {
+      const updated = await adminApi.setActivePayments(Array.from(selectedCodes));
+      const list = updated ?? [];
+      setMethods(list);
+      setSelectedCodes(new Set(list.filter((m) => m.is_active).map((m) => m.payment_method)));
+      setSavedMsg("Active payment methods updated.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to update payment methods");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Payment Methods</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Enable or disable Duitku payment channels available during checkout.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void loadPayments()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+          <button
+            type="button"
+            disabled={saving || loading}
+            onClick={() => void handleSave()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+            Save Active ({selectedCodes.size})
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {savedMsg && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          {savedMsg}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12">
+          <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+        </div>
+      ) : methods.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <CreditCard className="mb-3 h-8 w-8 text-slate-300" />
+          <p className="text-sm font-medium text-slate-700">No payment methods returned</p>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {methods.map((m) => {
+            const active = selectedCodes.has(m.payment_method);
+            return (
+              <button
+                key={m.payment_method}
+                type="button"
+                onClick={() => toggleCode(m.payment_method)}
+                className={`flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
+                  active
+                    ? "border-blue-500 bg-blue-50/40 ring-1 ring-blue-500/20"
+                    : "border-slate-200 bg-white hover:border-slate-300"
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  {m.payment_image ? (
+                    <img
+                      src={m.payment_image}
+                      alt={m.payment_name}
+                      className="h-8 w-12 shrink-0 rounded border border-slate-100 bg-white object-contain p-1"
+                    />
+                  ) : (
+                    <div className="flex h-8 w-12 shrink-0 items-center justify-center rounded bg-slate-100 text-xs font-medium text-slate-500">
+                      {m.payment_method}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-slate-900">{m.payment_name}</p>
+                    <p className="text-xs text-slate-500">
+                      Code: {m.payment_method} · Fee: {m.total_fee || "0"}
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                    active
+                      ? "border-blue-600 bg-blue-600 text-white"
+                      : "border-slate-300 bg-white"
+                  }`}
+                >
+                  {active && <Check className="h-3.5 w-3.5" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+

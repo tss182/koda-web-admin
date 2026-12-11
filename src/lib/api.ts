@@ -1,0 +1,220 @@
+import type {
+  AdminDashboardResponse,
+  AdminLoginResponse,
+  AdminPaymentMethodItem,
+  AdminProfile,
+  AdminUserDetailResponse,
+  AdminUserListResponse,
+  ApiResponse,
+  Feedback,
+  FeedbackListResponse,
+  FeedbackMessage,
+  FeedbackStatus,
+  ReleaseDetail,
+} from "../types/admin";
+
+const API_BASE_URL =
+  window.__ENV__?.API_BASE_URL ||
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
+  "/api";
+const TOKEN_STORAGE_KEY = "koda_admin_token";
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+    this.name = "ApiError";
+  }
+}
+
+export function getStoredToken(): string | null {
+  return localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+export function setStoredToken(token: string | null): void {
+  if (token) {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  }
+}
+
+let onUnauthorizedCallback: (() => void) | null = null;
+export function setUnauthorizedHandler(cb: () => void): void {
+  onUnauthorizedCallback = cb;
+}
+
+async function request<T>(path: string, options: RequestInit = {}, skipAuth = false): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (!skipAuth) {
+    const token = getStoredToken();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+  }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (res.status === 401 && !skipAuth) {
+    setStoredToken(null);
+    onUnauthorizedCallback?.();
+  }
+
+  const text = await res.text();
+  let parsed: ApiResponse<T> | null = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text) as ApiResponse<T>;
+    } catch {
+      if (!res.ok) {
+        throw new ApiError(res.status, text || res.statusText);
+      }
+      throw new ApiError(res.status, "Invalid JSON response from server");
+    }
+  }
+
+  if (!res.ok) {
+    throw new ApiError(res.status, parsed?.msg || res.statusText || "Request failed");
+  }
+
+  return (parsed?.data ?? null) as T;
+}
+
+function buildQuery(params: Record<string, string | number | undefined | null>): string {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== "") {
+      sp.set(k, String(v));
+    }
+  }
+  const qs = sp.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export const adminApi = {
+  login(email: string, password: string): Promise<AdminLoginResponse> {
+    return request<AdminLoginResponse>(
+      "/admin/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      },
+      true,
+    );
+  },
+
+  getMe(): Promise<AdminProfile> {
+    return request<AdminProfile>("/admin/me");
+  },
+
+  updateMe(payload: { name?: string; email?: string }): Promise<AdminProfile> {
+    return request<AdminProfile>("/admin/me", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  changePassword(current_password: string, new_password: string): Promise<null> {
+    return request<null>("/admin/me/password", {
+      method: "PUT",
+      body: JSON.stringify({ current_password, new_password }),
+    });
+  },
+
+  getDashboard(start_date?: string, end_date?: string): Promise<AdminDashboardResponse> {
+    return request<AdminDashboardResponse>(
+      `/admin/dashboard${buildQuery({ start_date, end_date })}`,
+    );
+  },
+
+  listUsers(params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    plan?: string;
+    status?: string;
+  }): Promise<AdminUserListResponse> {
+    return request<AdminUserListResponse>(`/admin/users${buildQuery(params)}`);
+  },
+
+  getUserDetail(id: string): Promise<AdminUserDetailResponse> {
+    return request<AdminUserDetailResponse>(`/admin/users/${encodeURIComponent(id)}`);
+  },
+
+  listReleases(status?: string): Promise<ReleaseDetail[]> {
+    return request<ReleaseDetail[]>(`/admin/releases${buildQuery({ status })}`);
+  },
+
+  getReleaseDetail(idOrVersion: string): Promise<ReleaseDetail> {
+    return request<ReleaseDetail>(`/admin/releases/${encodeURIComponent(idOrVersion)}`);
+  },
+
+  approveRelease(
+    idOrVersion: string,
+    payload: { note?: string; is_latest?: boolean },
+  ): Promise<ReleaseDetail> {
+    return request<ReleaseDetail>(`/admin/releases/${encodeURIComponent(idOrVersion)}/approve`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  rejectRelease(idOrVersion: string, payload: { note?: string }): Promise<ReleaseDetail> {
+    return request<ReleaseDetail>(`/admin/releases/${encodeURIComponent(idOrVersion)}/reject`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listFeedbacks(params: {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<FeedbackListResponse> {
+    return request<FeedbackListResponse>(`/admin/feedbacks${buildQuery(params)}`);
+  },
+
+  getFeedbackDetail(id: string): Promise<Feedback> {
+    return request<Feedback>(`/admin/feedbacks/${encodeURIComponent(id)}`);
+  },
+
+  replyFeedback(
+    id: string,
+    payload: { message: string; status?: FeedbackStatus },
+  ): Promise<{ message: FeedbackMessage; feedback: Feedback }> {
+    return request<{ message: FeedbackMessage; feedback: Feedback }>(
+      `/admin/feedbacks/${encodeURIComponent(id)}/reply`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+
+  updateFeedbackStatus(id: string, status: FeedbackStatus): Promise<Feedback> {
+    return request<Feedback>(`/admin/feedbacks/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  listPayments(amount?: number): Promise<AdminPaymentMethodItem[]> {
+    return request<AdminPaymentMethodItem[]>(`/admin/payments${buildQuery({ amount })}`);
+  },
+
+  setActivePayments(codes: string[]): Promise<AdminPaymentMethodItem[]> {
+    return request<AdminPaymentMethodItem[]>("/admin/payments/active", {
+      method: "PUT",
+      body: JSON.stringify({ codes }),
+    });
+  },
+};
+
