@@ -24,6 +24,7 @@ export interface DashboardSummary {
   total_users: number;
   pro_users: number;
   free_users: number;
+  total_workspaces?: number;
   online_visitors: number;
   today_visitors: number;
   total_downloads: number;
@@ -100,6 +101,7 @@ export interface Invoice {
 
 export interface AdminUserDetailResponse {
   user: AdminUserSummary;
+  workspace_count?: number;
   workspaces: Workspace[];
   invoices: Invoice[];
 }

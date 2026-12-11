@@ -316,7 +316,7 @@ export function UsersPage() {
               </div>
             ) : (
               <div className="space-y-6 p-6">
-                <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-3">
+                <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-4">
                   <div>
                     <span className="text-slate-500">Plan</span>
                     <div className="mt-1">
@@ -332,6 +332,12 @@ export function UsersPage() {
                         {detail.user.status}
                       </Badge>
                     </div>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Workspaces Joined</span>
+                    <p className="mt-1 font-semibold text-slate-900">
+                      {(detail.workspace_count ?? detail.workspaces?.length ?? 0).toLocaleString()}
+                    </p>
                   </div>
                   <div>
                     <span className="text-slate-500">Subscription End</span>
@@ -418,41 +424,6 @@ export function UsersPage() {
                     </button>
                   </div>
                 </form>
-
-                {/* Workspaces */}
-                <div>
-                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Workspaces ({detail.workspaces?.length ?? 0})
-                  </h3>
-                  {!detail.workspaces || detail.workspaces.length === 0 ? (
-                    <p className="text-xs text-slate-500">No workspaces.</p>
-                  ) : (
-                    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-                      {detail.workspaces.map((ws) => (
-                        <div
-                          key={ws.id}
-                          className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
-                        >
-                          <div>
-                            <p className="font-medium text-slate-900">
-                              {ws.name}{" "}
-                              {ws.is_default && (
-                                <span className="text-slate-400">(Default)</span>
-                              )}
-                            </p>
-                            <p className="text-slate-500">
-                              Created {formatDate(ws.created_at)}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {ws.type && <Badge variant={statusVariant(ws.type)}>{ws.type}</Badge>}
-                            <Badge variant={statusVariant(ws.status)}>{ws.status}</Badge>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
 
                 {/* Invoices */}
                 <div>

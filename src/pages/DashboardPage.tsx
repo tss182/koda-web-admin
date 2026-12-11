@@ -6,6 +6,7 @@ import {
   Crown,
   Download,
   Eye,
+  Layers,
   RefreshCw,
   TrendingUp,
   Users,
@@ -193,7 +194,7 @@ export function DashboardPage() {
       )}
 
       {/* Summary KPI cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
@@ -227,6 +228,18 @@ export function DashboardPage() {
           </div>
           <p className="mt-3 text-2xl font-semibold text-slate-900">
             {loading ? "—" : (data?.summary.free_users ?? 0).toLocaleString()}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Total Workspaces
+            </span>
+            <Layers className="h-4 w-4 text-indigo-600" />
+          </div>
+          <p className="mt-3 text-2xl font-semibold text-slate-900">
+            {loading ? "—" : (data?.summary.total_workspaces ?? 0).toLocaleString()}
           </p>
         </div>
 
