@@ -24,6 +24,9 @@ export interface DashboardSummary {
   total_users: number;
   pro_users: number;
   free_users: number;
+  online_visitors: number;
+  today_visitors: number;
+  total_downloads: number;
 }
 
 export interface DashboardDailyPoint {
@@ -39,6 +42,8 @@ export interface AdminDashboardResponse {
   registrations: DashboardDailyPoint[];
   upgrades: DashboardDailyPoint[];
   renewals: DashboardDailyPoint[];
+  visitors: DashboardDailyPoint[];
+  downloads: DashboardDailyPoint[];
 }
 
 export interface AdminUserSummary {

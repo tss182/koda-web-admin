@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Calendar, Crown, RefreshCw, TrendingUp, Users } from "lucide-react";
+import {
+  Activity,
+  ArrowUpRight,
+  Calendar,
+  Crown,
+  Download,
+  Eye,
+  RefreshCw,
+  TrendingUp,
+  Users,
+} from "lucide-react";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR } from "../lib/format";
 import type { AdminDashboardResponse, DashboardDailyPoint } from "../types/admin";
@@ -132,7 +142,7 @@ export function DashboardPage() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Overview of users, upgrades, renewals, and revenue.
+            Overview of users, upgrades, renewals, web visitors, and app downloads.
           </p>
         </div>
 
@@ -233,7 +243,67 @@ export function DashboardPage() {
         </div>
       </div>
 
+      {/* Web & Download KPI cards */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Online Visitors
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              <Activity className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-3 text-2xl font-semibold text-slate-900">
+            {loading ? "—" : (data?.summary.online_visitors ?? 0).toLocaleString()}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">Active in last 5 minutes</p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Today&apos;s Visitors
+            </span>
+            <Eye className="h-4 w-4 text-sky-600" />
+          </div>
+          <p className="mt-3 text-2xl font-semibold text-slate-900">
+            {loading ? "—" : (data?.summary.today_visitors ?? 0).toLocaleString()}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">Unique web sessions today (UTC)</p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Total App Downloads
+            </span>
+            <Download className="h-4 w-4 text-violet-600" />
+          </div>
+          <p className="mt-3 text-2xl font-semibold text-slate-900">
+            {loading ? "—" : (data?.summary.total_downloads ?? 0).toLocaleString()}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">All releases &amp; platforms</p>
+        </div>
+      </div>
+
       {/* Daily charts */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <MiniBarChart
+          title="Daily Visitors"
+          subtitle="Unique web visitor sessions per day"
+          points={data?.visitors ?? []}
+          barColor="bg-sky-500"
+        />
+        <MiniBarChart
+          title="App Downloads"
+          subtitle="Daily release installer downloads"
+          points={data?.downloads ?? []}
+          barColor="bg-violet-500"
+        />
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-3">
         <MiniBarChart
           title="Registrations"
