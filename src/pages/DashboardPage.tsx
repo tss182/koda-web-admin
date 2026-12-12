@@ -6,8 +6,12 @@ import {
   Crown,
   Download,
   Eye,
+  Globe,
+  Laptop,
   Layers,
+  Monitor,
   RefreshCw,
+  Server,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -193,162 +197,255 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Summary KPI cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              {t("dashboard.totalUsers")}
-            </span>
-            <span className="rounded-xl bg-blue-50 p-2 text-blue-600">
-              <Users className="h-4 w-4" />
-            </span>
+      {/* Section 1: Desktop Application */}
+      <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 sm:p-5">
+        <div className="flex items-center gap-2.5">
+          <span className="rounded-xl bg-teal-50 p-2 text-teal-600">
+            <Monitor className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">{t("dashboard.sectionDesktop")}</h2>
+            <p className="text-xs text-slate-500">{t("dashboard.sectionDesktopSub")}</p>
           </div>
-          <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
-            {loading ? "—" : (data?.summary.total_users ?? 0).toLocaleString()}
-          </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              {t("dashboard.proUsers")}
-            </span>
-            <span className="rounded-xl bg-amber-50 p-2 text-amber-600">
-              <Crown className="h-4 w-4" />
-            </span>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                {t("dashboard.onlineDesktop")}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                <Monitor className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-3 text-2xl font-semibold text-slate-900">
+              {loading ? "—" : (data?.summary.online_desktop ?? 0).toLocaleString()}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">{t("dashboard.onlineDesktopSub")}</p>
           </div>
-          <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
-            {loading ? "—" : (data?.summary.pro_users ?? 0).toLocaleString()}
-          </p>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                {t("dashboard.todayDesktop")}
+              </span>
+              <Laptop className="h-4 w-4 text-teal-600" />
+            </div>
+            <p className="mt-3 text-2xl font-semibold text-slate-900">
+              {loading ? "—" : (data?.summary.today_desktop ?? 0).toLocaleString()}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">{t("dashboard.todayDesktopSub")}</p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                {t("dashboard.totalDownloads")}
+              </span>
+              <Download className="h-4 w-4 text-violet-600" />
+            </div>
+            <p className="mt-3 text-2xl font-semibold text-slate-900">
+              {loading ? "—" : (data?.summary.total_downloads ?? 0).toLocaleString()}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">{t("dashboard.totalDownloadsSub")}</p>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              {t("dashboard.freeUsers")}
-            </span>
-            <span className="rounded-xl bg-slate-100 p-2 text-slate-500">
-              <ArrowUpRight className="h-4 w-4" />
-            </span>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <MiniBarChart
+            title={t("dashboard.dailyDesktop")}
+            subtitle={t("dashboard.dailyDesktopSub")}
+            points={data?.desktop_active ?? []}
+            barColor="bg-teal-500"
+          />
+          <MiniBarChart
+            title={t("dashboard.appDownloads")}
+            subtitle={t("dashboard.appDownloadsSub")}
+            points={data?.downloads ?? []}
+            barColor="bg-violet-500"
+          />
+        </div>
+      </section>
+
+      {/* Section 2: Web & Server */}
+      <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 sm:p-5">
+        <div className="flex items-center gap-2.5">
+          <span className="rounded-xl bg-sky-50 p-2 text-sky-600">
+            <Globe className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">{t("dashboard.sectionWeb")}</h2>
+            <p className="text-xs text-slate-500">{t("dashboard.sectionWebSub")}</p>
           </div>
-          <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
-            {loading ? "—" : (data?.summary.free_users ?? 0).toLocaleString()}
-          </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              {t("dashboard.totalWorkspaces")}
-            </span>
-            <span className="rounded-xl bg-indigo-50 p-2 text-indigo-600">
-              <Layers className="h-4 w-4" />
-            </span>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                  {t("dashboard.onlineVisitors")}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                  <Activity className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-3 text-2xl font-semibold text-slate-900">
+                {loading ? "—" : (data?.summary.online_visitors ?? 0).toLocaleString()}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">{t("dashboard.onlineVisitorsSub")}</p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                  {t("dashboard.todayVisitors")}
+                </span>
+                <Eye className="h-4 w-4 text-sky-600" />
+              </div>
+              <p className="mt-3 text-2xl font-semibold text-slate-900">
+                {loading ? "—" : (data?.summary.today_visitors ?? 0).toLocaleString()}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">{t("dashboard.todayVisitorsSub")}</p>
+            </div>
           </div>
-          <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
-            {loading ? "—" : (data?.summary.total_workspaces ?? 0).toLocaleString()}
-          </p>
+
+          <div className="lg:col-span-2">
+            <MiniBarChart
+              title={t("dashboard.dailyVisitors")}
+              subtitle={t("dashboard.dailyVisitorsSub")}
+              points={data?.visitors ?? []}
+              barColor="bg-sky-500"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3: Register, Upgrade & Renewal */}
+      <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 sm:p-5">
+        <div className="flex items-center gap-2.5">
+          <span className="rounded-xl bg-blue-50 p-2 text-blue-600">
+            <TrendingUp className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">{t("dashboard.sectionGrowth")}</h2>
+            <p className="text-xs text-slate-500">{t("dashboard.sectionGrowthSub")}</p>
+          </div>
         </div>
 
-        <div className="col-span-2 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5 lg:col-span-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              {t("dashboard.rangeRevenue")}
-            </span>
-            <span className="rounded-xl bg-emerald-50 p-2 text-emerald-600">
-              <TrendingUp className="h-4 w-4" />
-            </span>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                {t("dashboard.totalUsers")}
+              </span>
+              <span className="rounded-xl bg-blue-50 p-2 text-blue-600">
+                <Users className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
+              {loading ? "—" : (data?.summary.total_users ?? 0).toLocaleString()}
+            </p>
           </div>
-          <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
-            {loading ? "—" : formatCurrencyIDR(totalRevenue)}
-          </p>
-        </div>
-      </div>
 
-      {/* Web & Download KPI cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Online Visitors
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-              <Activity className="h-4 w-4" />
-            </span>
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                {t("dashboard.proUsers")}
+              </span>
+              <span className="rounded-xl bg-amber-50 p-2 text-amber-600">
+                <Crown className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
+              {loading ? "—" : (data?.summary.pro_users ?? 0).toLocaleString()}
+            </p>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-slate-900">
-            {loading ? "—" : (data?.summary.online_visitors ?? 0).toLocaleString()}
-          </p>
-          <p className="mt-1 text-xs text-slate-400">Active in last 5 minutes</p>
-        </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Today&apos;s Visitors
-            </span>
-            <Eye className="h-4 w-4 text-sky-600" />
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                {t("dashboard.freeUsers")}
+              </span>
+              <span className="rounded-xl bg-slate-100 p-2 text-slate-500">
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
+              {loading ? "—" : (data?.summary.free_users ?? 0).toLocaleString()}
+            </p>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-slate-900">
-            {loading ? "—" : (data?.summary.today_visitors ?? 0).toLocaleString()}
-          </p>
-          <p className="mt-1 text-xs text-slate-400">Unique web sessions today (UTC)</p>
-        </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Total App Downloads
-            </span>
-            <Download className="h-4 w-4 text-violet-600" />
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                {t("dashboard.rangeRevenue")}
+              </span>
+              <span className="rounded-xl bg-emerald-50 p-2 text-emerald-600">
+                <TrendingUp className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
+              {loading ? "—" : formatCurrencyIDR(totalRevenue)}
+            </p>
           </div>
-          <p className="mt-3 text-2xl font-semibold text-slate-900">
-            {loading ? "—" : (data?.summary.total_downloads ?? 0).toLocaleString()}
-          </p>
-          <p className="mt-1 text-xs text-slate-400">All releases &amp; platforms</p>
         </div>
-      </div>
 
-      {/* Daily charts */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <MiniBarChart
-          title="Daily Visitors"
-          subtitle="Unique web visitor sessions per day"
-          points={data?.visitors ?? []}
-          barColor="bg-sky-500"
-        />
-        <MiniBarChart
-          title="App Downloads"
-          subtitle="Daily release installer downloads"
-          points={data?.downloads ?? []}
-          barColor="bg-violet-500"
-        />
-      </div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <MiniBarChart
+            title={t("dashboard.registrations")}
+            subtitle={t("dashboard.registrationsSub")}
+            points={data?.registrations ?? []}
+            barColor="bg-blue-500"
+          />
+          <MiniBarChart
+            title={t("dashboard.upgrades")}
+            subtitle={t("dashboard.upgradesSub")}
+            points={data?.upgrades ?? []}
+            barColor="bg-emerald-500"
+            showRevenue
+          />
+          <MiniBarChart
+            title={t("dashboard.renewals")}
+            subtitle={t("dashboard.renewalsSub")}
+            points={data?.renewals ?? []}
+            barColor="bg-indigo-500"
+            showRevenue
+          />
+        </div>
+      </section>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <MiniBarChart
-          title="Registrations"
-          subtitle="Daily new user sign-ups"
-          points={data?.registrations ?? []}
-          barColor="bg-blue-500"
-        />
-        <MiniBarChart
-          title="Pro Upgrades"
-          subtitle="Daily new subscriptions"
-          points={data?.upgrades ?? []}
-          barColor="bg-emerald-500"
-          showRevenue
-        />
-        <MiniBarChart
-          title="Renewals"
-          subtitle="Daily subscription renewals"
-          points={data?.renewals ?? []}
-          barColor="bg-indigo-500"
-          showRevenue
-        />
-      </div>
+      {/* Section 4: Others */}
+      <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 sm:p-5">
+        <div className="flex items-center gap-2.5">
+          <span className="rounded-xl bg-indigo-50 p-2 text-indigo-600">
+            <Server className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">{t("dashboard.sectionOther")}</h2>
+            <p className="text-xs text-slate-500">{t("dashboard.sectionOtherSub")}</p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                {t("dashboard.totalWorkspaces")}
+              </span>
+              <span className="rounded-xl bg-indigo-50 p-2 text-indigo-600">
+                <Layers className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
+              {loading ? "—" : (data?.summary.total_workspaces ?? 0).toLocaleString()}
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -27,6 +27,8 @@ export interface DashboardSummary {
   total_workspaces?: number;
   online_visitors: number;
   today_visitors: number;
+  online_desktop: number;
+  today_desktop: number;
   total_downloads: number;
 }
 
@@ -44,6 +46,7 @@ export interface AdminDashboardResponse {
   upgrades: DashboardDailyPoint[];
   renewals: DashboardDailyPoint[];
   visitors: DashboardDailyPoint[];
+  desktop_active: DashboardDailyPoint[];
   downloads: DashboardDailyPoint[];
 }
 
@@ -75,7 +78,6 @@ export interface Workspace {
   current_period_start?: string;
   subscription_end_at?: string;
   status: string;
-  is_default: boolean;
   created_at: string;
   updated_at: string;
 }

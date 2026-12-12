@@ -22,7 +22,7 @@ export function FeedbacksPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const limit = 15;
+  const limit = 20;
 
   const [items, setItems] = useState<Feedback[]>([]);
   const [total, setTotal] = useState(0);
@@ -32,6 +32,7 @@ export function FeedbacksPage() {
 
   const [selected, setSelected] = useState<Feedback | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [threadRefreshing, setThreadRefreshing] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [markDoneOnReply, setMarkDoneOnReply] = useState(false);
   const [sending, setSending] = useState(false);
@@ -71,6 +72,30 @@ export function FeedbacksPage() {
       setDetailLoading(false);
     }
   };
+
+  const refreshSelected = useCallback(async (id: string, showSpinner = true) => {
+    if (showSpinner) setThreadRefreshing(true);
+    try {
+      const detail = await adminApi.getFeedbackDetail(id);
+      setSelected(detail);
+    } catch (err) {
+      if (showSpinner) {
+        setError(err instanceof ApiError ? err.message : "Failed to refresh chat");
+      }
+    } finally {
+      if (showSpinner) setThreadRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!selected?.id) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void refreshSelected(selected.id, false);
+      }
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [selected?.id, refreshSelected]);
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -237,27 +262,27 @@ export function FeedbacksPage() {
             )}
           </div>
 
-          {totalPages > 1 && (
+          {total > 0 && (
             <div className="flex items-center justify-between text-xs text-slate-600">
               <span>
-                Page {page} of {totalPages}
+                {t("common.pageOf", { page, total: totalPages })} · {total} total
               </span>
               <div className="flex gap-2">
                 <button
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium disabled:opacity-50"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-50"
                 >
-                  Previous
+                  {t("common.previous")}
                 </button>
                 <button
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium disabled:opacity-50"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-50"
                 >
-                  Next
+                  {t("common.next")}
                 </button>
               </div>
             </div>
@@ -301,6 +326,16 @@ export function FeedbacksPage() {
                 </div>
 
                 <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={threadRefreshing}
+                    onClick={() => void refreshSelected(selected.id, true)}
+                    title={t("common.refresh")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${threadRefreshing ? "animate-spin" : ""}`} />
+                    {t("common.refresh")}
+                  </button>
                   {selected.status !== "done" ? (
                     <button
                       type="button"
