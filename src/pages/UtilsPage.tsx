@@ -143,77 +143,50 @@ export function UtilsPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Mobile container selector */}
-        <div className="lg:hidden">
-          <select
-            value={selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            disabled={containersLoading || containers.length === 0}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-blue-500"
-          >
-            {containers.length === 0 ? (
-              <option value="">{t("utils.noContainers")}</option>
-            ) : (
-              containers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.state})
-                </option>
-              ))
-            )}
-          </select>
-        </div>
-
-        {/* Desktop container list */}
-        <div className="hidden lg:col-span-4 lg:block">
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Containers ({containers.length})
-            </div>
-
-            {containersLoading ? (
-              <div className="flex items-center justify-center p-10">
-                <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
-              </div>
-            ) : containers.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">
-                No containers found.
-              </div>
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {containers.map((c) => {
-                  const active = c.id === selectedId;
-                  const running = c.state.toLowerCase() === "running";
-                  return (
-                    <li key={c.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedId(c.id)}
-                        className={`w-full px-4 py-3 text-left transition ${
-                          active ? "bg-blue-50/70" : "hover:bg-slate-50"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-slate-900">
-                            <Container className="h-4 w-4 shrink-0 text-blue-600" />
-                            <span className="truncate">{c.name}</span>
-                          </span>
-                          <Badge variant={running ? "emerald" : "rose"}>{c.state}</Badge>
-                        </div>
-                        <p className="mt-1 truncate text-xs text-slate-500">{c.image}</p>
-                        <p className="mt-0.5 truncate text-[11px] text-slate-400">{c.status}</p>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+      {/* Container dropdown selector */}
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+            <Container className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 flex-1 sm:max-w-md">
+            <select
+              value={selectedId}
+              onChange={(e) => setSelectedId(e.target.value)}
+              disabled={containersLoading || containers.length === 0}
+              aria-label="Select container"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-500 disabled:opacity-60"
+            >
+              {containers.length === 0 ? (
+                <option value="">{t("utils.noContainers")}</option>
+              ) : (
+                containers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.state})
+                  </option>
+                ))
+              )}
+            </select>
           </div>
         </div>
 
-        {/* Log viewer */}
-        <div className="lg:col-span-8">
-          <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        {selectedContainer && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <Badge variant={selectedContainer.state.toLowerCase() === "running" ? "emerald" : "rose"}>
+              {selectedContainer.state}
+            </Badge>
+            <span className="max-w-xs truncate font-mono text-[11px] text-slate-500" title={selectedContainer.image}>
+              {selectedContainer.image}
+            </span>
+            <span className="text-slate-300">·</span>
+            <span className="text-[11px] text-slate-400">{selectedContainer.status}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Log viewer (full width) */}
+      <div>
+        <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4">
               <div className="flex items-center gap-2">
                 <Terminal className="h-4 w-4 text-blue-600" />
@@ -314,7 +287,6 @@ export function UtilsPage() {
                   No log output.
                 </div>
               )}
-            </div>
           </div>
         </div>
       </div>

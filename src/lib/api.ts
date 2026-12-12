@@ -166,6 +166,22 @@ export const adminApi = {
     });
   },
 
+  banUser(
+    id: string,
+    payload: { ban_type: "temporary" | "permanent"; duration_days: number; reason: string; approved: boolean },
+  ): Promise<AdminUserDetailResponse> {
+    return request<AdminUserDetailResponse>(`/admin/users/${encodeURIComponent(id)}/ban`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  unbanUser(id: string): Promise<AdminUserDetailResponse> {
+    return request<AdminUserDetailResponse>(`/admin/users/${encodeURIComponent(id)}/unban`, {
+      method: "POST",
+    });
+  },
+
   listReleases(status?: string): Promise<ReleaseDetail[]> {
     return request<ReleaseDetail[]>(`/admin/releases${buildQuery({ status })}`);
   },
@@ -188,6 +204,12 @@ export const adminApi = {
     return request<ReleaseDetail>(`/admin/releases/${encodeURIComponent(idOrVersion)}/reject`, {
       method: "POST",
       body: JSON.stringify(payload),
+    });
+  },
+
+  deleteRelease(idOrVersion: string): Promise<null> {
+    return request<null>(`/admin/releases/${encodeURIComponent(idOrVersion)}`, {
+      method: "DELETE",
     });
   },
 

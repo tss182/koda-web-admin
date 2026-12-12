@@ -63,6 +63,9 @@ export function VouchersPage() {
   const [description, setDescription] = useState("");
   const [discountType, setDiscountType] = useState<VoucherDiscountType>("percentage");
   const [discountValue, setDiscountValue] = useState<string>("10");
+  const [trialDays, setTrialDays] = useState<string>("20");
+  const [maxUsedPerUser, setMaxUsedPerUser] = useState<string>("0");
+  const [quota, setQuota] = useState<string>("0");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [isActive, setIsActive] = useState(true);
@@ -134,6 +137,9 @@ export function VouchersPage() {
     setDescription("");
     setDiscountType("percentage");
     setDiscountValue("10");
+    setTrialDays("20");
+    setMaxUsedPerUser("0");
+    setQuota("0");
     setStartDate(toLocalDatetimeInput(now.toISOString()));
     setEndDate(toLocalDatetimeInput(nextMonth.toISOString()));
     setIsActive(true);
@@ -151,6 +157,9 @@ export function VouchersPage() {
     setDescription(v.description || "");
     setDiscountType(v.discount_type);
     setDiscountValue(String(v.discount_value));
+    setTrialDays(String(v.trial_days || 20));
+    setMaxUsedPerUser(String(v.max_used_per_user ?? 0));
+    setQuota(String(v.quota ?? 0));
     setStartDate(toLocalDatetimeInput(v.start_date));
     setEndDate(toLocalDatetimeInput(v.end_date));
     setIsActive(v.is_active);
@@ -186,16 +195,35 @@ export function VouchersPage() {
     setFormError(null);
 
     const numVal = Number(discountValue);
+    const numTrialDays = Math.floor(Number(trialDays));
+    const numMaxPerUser = Math.floor(Number(maxUsedPerUser));
+    const numQuota = Math.floor(Number(quota));
+
     if (!code.trim()) {
       setFormError("Voucher code is required");
       return;
     }
-    if (!Number.isFinite(numVal) || numVal <= 0) {
-      setFormError("Discount value must be greater than 0");
+    if (discountType === "free_trial") {
+      if (!Number.isFinite(numTrialDays) || numTrialDays <= 0) {
+        setFormError("Trial duration (days) must be greater than 0");
+        return;
+      }
+    } else {
+      if (!Number.isFinite(numVal) || numVal <= 0) {
+        setFormError("Discount value must be greater than 0");
+        return;
+      }
+      if (discountType === "percentage" && numVal > 100) {
+        setFormError("Percentage discount cannot exceed 100%");
+        return;
+      }
+    }
+    if (!Number.isFinite(numMaxPerUser) || numMaxPerUser < 0) {
+      setFormError("Max used per user cannot be negative");
       return;
     }
-    if (discountType === "percentage" && numVal > 100) {
-      setFormError("Percentage discount cannot exceed 100%");
+    if (!Number.isFinite(numQuota) || numQuota < 0) {
+      setFormError("Quota cannot be negative");
       return;
     }
     if (!startDate || !endDate) {
@@ -213,7 +241,10 @@ export function VouchersPage() {
       code: code.trim().toUpperCase(),
       description: description.trim(),
       discount_type: discountType,
-      discount_value: numVal,
+      discount_value: discountType === "free_trial" ? 0 : numVal,
+      trial_days: discountType === "free_trial" ? numTrialDays : 0,
+      max_used_per_user: numMaxPerUser,
+      quota: numQuota,
       start_date: startISO,
       end_date: endISO,
       is_active: isActive,
@@ -322,7 +353,8 @@ export function VouchersPage() {
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Code &amp; Description</th>
-                  <th className="px-4 py-3">Discount</th>
+                  <th className="px-4 py-3">Discount / Trial</th>
+                  <th className="px-4 py-3">Usage / Quota</th>
                   <th className="px-4 py-3">Plans</th>
                   <th className="px-4 py-3">Users</th>
                   <th className="px-4 py-3">Period</th>
@@ -345,9 +377,23 @@ export function VouchersPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 font-medium text-slate-900">
-                      {v.discount_type === "percentage"
-                        ? `${v.discount_value}%`
-                        : formatCurrency(v.discount_value)}
+                      {v.discount_type === "free_trial" ? (
+                        <span className="inline-flex items-center rounded-md bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">
+                          Free Trial ({v.trial_days} days)
+                        </span>
+                      ) : v.discount_type === "percentage" ? (
+                        `${v.discount_value}%`
+                      ) : (
+                        formatCurrency(v.discount_value)
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600">
+                      <div className="font-medium text-slate-900">
+                        {v.used_count ?? 0} / {v.quota > 0 ? v.quota : "∞"}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Max/user: {v.max_used_per_user > 0 ? v.max_used_per_user : "∞"}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
                       {!v.plans || v.plans.length === 0 ? (
@@ -486,23 +532,74 @@ export function VouchersPage() {
                   >
                     <option value="percentage">Percentage (%)</option>
                     <option value="fixed">Fixed Nominal (Rp)</option>
+                    <option value="free_trial">Free Trial (Days)</option>
                   </select>
+                </div>
+
+                {discountType === "free_trial" ? (
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Trial Duration (Days) <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={trialDays}
+                      onChange={(e) => setTrialDays(e.target.value)}
+                      placeholder="e.g. 20"
+                      className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                      required
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700">
+                      Discount Value <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max={discountType === "percentage" ? "100" : undefined}
+                      step="any"
+                      value={discountValue}
+                      onChange={(e) => setDiscountValue(e.target.value)}
+                      placeholder={discountType === "percentage" ? "e.g. 20" : "e.g. 10000"}
+                      className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                      required
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Max Used per User (0 = Unlimited)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={maxUsedPerUser}
+                    onChange={(e) => setMaxUsedPerUser(e.target.value)}
+                    placeholder="0"
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-slate-700">
-                    Discount Value <span className="text-rose-500">*</span>
+                    Total Quota (0 = Unlimited)
                   </label>
                   <input
                     type="number"
-                    min="1"
-                    max={discountType === "percentage" ? "100" : undefined}
-                    step="any"
-                    value={discountValue}
-                    onChange={(e) => setDiscountValue(e.target.value)}
-                    placeholder={discountType === "percentage" ? "e.g. 20" : "e.g. 10000"}
+                    min="0"
+                    step="1"
+                    value={quota}
+                    onChange={(e) => setQuota(e.target.value)}
+                    placeholder="0"
                     className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                    required
                   />
                 </div>
               </div>

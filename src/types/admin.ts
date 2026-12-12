@@ -56,11 +56,20 @@ export interface AdminUserSummary {
   email: string;
   email_verified: boolean;
   status: string;
+  banned_until?: string;
+  ban_reason?: string;
   plan: string;
   current_period_start?: string;
   subscription_end_at?: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface AdminBanUserPayload {
+  ban_type: "temporary" | "permanent";
+  duration_days: number;
+  reason: string;
+  approved: boolean;
 }
 
 export interface AdminUserListResponse {
@@ -264,7 +273,7 @@ export interface AdminUpdatePlanPayload {
   sort_order?: number;
 }
 
-export type VoucherDiscountType = "percentage" | "fixed";
+export type VoucherDiscountType = "percentage" | "fixed" | "free_trial";
 
 export interface VoucherPlanSummary {
   id: string;
@@ -284,6 +293,10 @@ export interface Voucher {
   description: string;
   discount_type: VoucherDiscountType;
   discount_value: number;
+  trial_days: number;
+  max_used_per_user: number;
+  quota: number;
+  used_count: number;
   start_date: string;
   end_date: string;
   is_active: boolean;
@@ -307,6 +320,9 @@ export interface CreateVoucherPayload {
   description: string;
   discount_type: VoucherDiscountType;
   discount_value: number;
+  trial_days: number;
+  max_used_per_user: number;
+  quota: number;
   start_date: string;
   end_date: string;
   is_active: boolean;

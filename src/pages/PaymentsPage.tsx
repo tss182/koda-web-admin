@@ -1,8 +1,59 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, CreditCard, Loader2, RefreshCw, Save } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import type { AdminPaymentMethodItem } from "../types/admin";
+
+type PaymentCategoryKey =
+  | "va"
+  | "qris"
+  | "ewallet"
+  | "retail"
+  | "card"
+  | "paylater"
+  | "other";
+
+const CATEGORY_ORDER: Array<{ key: PaymentCategoryKey; title: string }> = [
+  { key: "va", title: "Virtual Account" },
+  { key: "qris", title: "QRIS" },
+  { key: "ewallet", title: "E-Wallet" },
+  { key: "retail", title: "Retail / Convenience Store" },
+  { key: "card", title: "Credit Card" },
+  { key: "paylater", title: "PayLater" },
+  { key: "other", title: "Others" },
+];
+
+const VA_CODES = new Set(["VA", "BT", "I1", "AG", "B1", "S1", "BC", "NC", "BV", "A1", "M1", "M2"]);
+const QRIS_CODES = new Set(["SP", "NQ", "GQ", "DQ"]);
+const EWALLET_CODES = new Set(["OV", "DA", "SA", "LA", "SL", "OL", "JP", "LF"]);
+const RETAIL_CODES = new Set(["FT", "IR", "A2"]);
+const CARD_CODES = new Set(["VC"]);
+const PAYLATER_CODES = new Set(["DN", "AT"]);
+
+function classifyPaymentMethod(m: AdminPaymentMethodItem): PaymentCategoryKey {
+  const code = (m.payment_method || "").toUpperCase();
+  const name = (m.payment_name || "").toUpperCase();
+
+  if (QRIS_CODES.has(code) || name.includes("QRIS")) return "qris";
+  if (VA_CODES.has(code) || name.includes("VA") || name.includes("VIRTUAL ACCOUNT")) return "va";
+  if (
+    EWALLET_CODES.has(code) ||
+    name.includes("OVO") ||
+    name.includes("DANA") ||
+    name.includes("SHOPEEPAY") ||
+    name.includes("LINKAJA") ||
+    name.includes("JENIUS") ||
+    name.includes("GOPAY")
+  ) {
+    return "ewallet";
+  }
+  if (RETAIL_CODES.has(code) || name.includes("RETAIL") || name.includes("INDOMARET") || name.includes("ALFAMART")) {
+    return "retail";
+  }
+  if (CARD_CODES.has(code) || name.includes("CREDIT CARD")) return "card";
+  if (PAYLATER_CODES.has(code) || name.includes("PAYLATER") || name.includes("INDODANA")) return "paylater";
+  return "other";
+}
 
 export function PaymentsPage() {
   const { t } = useI18n();
@@ -45,6 +96,35 @@ export function PaymentsPage() {
       return next;
     });
   };
+
+  const toggleCategory = (items: AdminPaymentMethodItem[], allSelected: boolean) => {
+    setSavedMsg(null);
+    setSelectedCodes((prev) => {
+      const next = new Set(prev);
+      for (const item of items) {
+        if (allSelected) {
+          next.delete(item.payment_method);
+        } else {
+          next.add(item.payment_method);
+        }
+      }
+      return next;
+    });
+  };
+
+  const groupedMethods = useMemo(() => {
+    const map = new Map<PaymentCategoryKey, AdminPaymentMethodItem[]>();
+    for (const m of methods) {
+      const cat = classifyPaymentMethod(m);
+      const list = map.get(cat) ?? [];
+      list.push(m);
+      map.set(cat, list);
+    }
+    return CATEGORY_ORDER.map((c) => ({
+      ...c,
+      items: map.get(c.key) ?? [],
+    })).filter((c) => c.items.length > 0);
+  }, [methods]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -114,50 +194,84 @@ export function PaymentsPage() {
           <p className="text-sm font-medium text-slate-700">No payment methods returned</p>
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {methods.map((m) => {
-            const active = selectedCodes.has(m.payment_method);
+        <div className="space-y-6">
+          {groupedMethods.map((group) => {
+            const activeInGroup = group.items.filter((m) =>
+              selectedCodes.has(m.payment_method),
+            ).length;
+            const allSelected = activeInGroup === group.items.length;
+
             return (
-              <button
-                key={m.payment_method}
-                type="button"
-                onClick={() => toggleCode(m.payment_method)}
-                className={`flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
-                  active
-                    ? "border-blue-500 bg-blue-50/40 ring-1 ring-blue-500/20"
-                    : "border-slate-200 bg-white hover:border-slate-300"
-                }`}
+              <section
+                key={group.key}
+                className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 sm:p-5"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  {m.payment_image ? (
-                    <img
-                      src={m.payment_image}
-                      alt={m.payment_name}
-                      className="h-8 w-12 shrink-0 rounded border border-slate-100 bg-white object-contain p-1"
-                    />
-                  ) : (
-                    <div className="flex h-8 w-12 shrink-0 items-center justify-center rounded bg-slate-100 text-xs font-medium text-slate-500">
-                      {m.payment_method}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-900">{m.payment_name}</p>
-                    <p className="text-xs text-slate-500">
-                      Code: {m.payment_method} · Fee: {m.total_fee || "0"}
-                    </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <h2 className="text-sm font-semibold text-slate-900">{group.title}</h2>
+                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                      {activeInGroup}/{group.items.length} active
+                    </span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory(group.items, allSelected)}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    {allSelected ? "Unselect all" : "Select all"}
+                  </button>
                 </div>
 
-                <div
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                    active
-                      ? "border-blue-600 bg-blue-600 text-white"
-                      : "border-slate-300 bg-white"
-                  }`}
-                >
-                  {active && <Check className="h-3.5 w-3.5" />}
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {group.items.map((m) => {
+                    const active = selectedCodes.has(m.payment_method);
+                    return (
+                      <button
+                        key={m.payment_method}
+                        type="button"
+                        onClick={() => toggleCode(m.payment_method)}
+                        className={`flex items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
+                          active
+                            ? "border-blue-500 bg-white ring-1 ring-blue-500/20"
+                            : "border-slate-200 bg-white/80 hover:border-slate-300"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          {m.payment_image ? (
+                            <img
+                              src={m.payment_image}
+                              alt={m.payment_name}
+                              className="h-8 w-12 shrink-0 rounded border border-slate-100 bg-white object-contain p-1"
+                            />
+                          ) : (
+                            <div className="flex h-8 w-12 shrink-0 items-center justify-center rounded bg-slate-100 text-xs font-medium text-slate-500">
+                              {m.payment_method}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-slate-900">
+                              {m.payment_name}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              Code: {m.payment_method} · Fee: {m.total_fee || "0"}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                            active
+                              ? "border-blue-600 bg-blue-600 text-white"
+                              : "border-slate-300 bg-white"
+                          }`}
+                        >
+                          {active && <Check className="h-3.5 w-3.5" />}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-              </button>
+              </section>
             );
           })}
         </div>

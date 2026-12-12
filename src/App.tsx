@@ -51,7 +51,8 @@ export function App() {
               <Route path="/payments" element={<PaymentsPage />} />
               <Route path="/vouchers" element={<VouchersPage />} />
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/utils" element={<UtilsPage />} />
+              <Route path="/utils" element={<Navigate to="/utils/logs" replace />} />
+              <Route path="/utils/logs" element={<UtilsPage />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

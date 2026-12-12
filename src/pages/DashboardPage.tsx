@@ -11,7 +11,6 @@ import {
   Layers,
   Monitor,
   RefreshCw,
-  Server,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -209,7 +208,7 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
@@ -250,6 +249,19 @@ export function DashboardPage() {
               {loading ? "—" : (data?.summary.total_downloads ?? 0).toLocaleString()}
             </p>
             <p className="mt-1 text-xs text-slate-400">{t("dashboard.totalDownloadsSub")}</p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                {t("dashboard.totalWorkspaces")}
+              </span>
+              <Layers className="h-4 w-4 text-indigo-600" />
+            </div>
+            <p className="mt-3 text-2xl font-semibold text-slate-900">
+              {loading ? "—" : (data?.summary.total_workspaces ?? 0).toLocaleString()}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">Active workspaces</p>
           </div>
         </div>
 
@@ -415,35 +427,6 @@ export function DashboardPage() {
             barColor="bg-indigo-500"
             showRevenue
           />
-        </div>
-      </section>
-
-      {/* Section 4: Others */}
-      <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 sm:p-5">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-xl bg-indigo-50 p-2 text-indigo-600">
-            <Server className="h-4 w-4" />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">{t("dashboard.sectionOther")}</h2>
-            <p className="text-xs text-slate-500">{t("dashboard.sectionOtherSub")}</p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition hover:border-blue-200 sm:p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                {t("dashboard.totalWorkspaces")}
-              </span>
-              <span className="rounded-xl bg-indigo-50 p-2 text-indigo-600">
-                <Layers className="h-4 w-4" />
-              </span>
-            </div>
-            <p className="mt-2.5 text-xl font-semibold text-slate-900 sm:text-2xl">
-              {loading ? "—" : (data?.summary.total_workspaces ?? 0).toLocaleString()}
-            </p>
-          </div>
         </div>
       </section>
     </div>

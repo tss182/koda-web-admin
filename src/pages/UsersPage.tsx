@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, Crown, Loader2, RefreshCw, Search, User, X } from "lucide-react";
+import { Ban, CheckCircle2, Crown, Loader2, RefreshCw, Search, ShieldCheck, User, X } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
@@ -28,6 +28,14 @@ export function UsersPage() {
   const [proSubmitting, setProSubmitting] = useState(false);
   const [proError, setProError] = useState<string | null>(null);
   const [proSuccess, setProSuccess] = useState<string | null>(null);
+
+  const [banType, setBanType] = useState<"temporary" | "permanent">("temporary");
+  const [banDays, setBanDays] = useState<number>(7);
+  const [banReason, setBanReason] = useState("");
+  const [banApproved, setBanApproved] = useState(false);
+  const [banSubmitting, setBanSubmitting] = useState(false);
+  const [banError, setBanError] = useState<string | null>(null);
+  const [banSuccess, setBanSuccess] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -60,6 +68,12 @@ export function UsersPage() {
     setProNote("");
     setProError(null);
     setProSuccess(null);
+    setBanType("temporary");
+    setBanDays(7);
+    setBanReason("");
+    setBanApproved(false);
+    setBanError(null);
+    setBanSuccess(null);
     try {
       const res = await adminApi.getUserDetail(id);
       setDetail(res);
@@ -100,6 +114,63 @@ export function UsersPage() {
       setProError(err instanceof ApiError ? err.message : t("users.proFailed"));
     } finally {
       setProSubmitting(false);
+    }
+  };
+
+  const handleBanUser = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!detail) return;
+    setBanError(null);
+    setBanSuccess(null);
+
+    const trimmedReason = banReason.trim();
+    if (!trimmedReason) {
+      setBanError("Ban reason is required.");
+      return;
+    }
+    if (!banApproved) {
+      setBanError("Please check the approval confirmation box before banning.");
+      return;
+    }
+    if (banType === "temporary" && (!banDays || banDays < 1)) {
+      setBanError("Temporary ban duration must be at least 1 day.");
+      return;
+    }
+
+    setBanSubmitting(true);
+    try {
+      const updated = await adminApi.banUser(detail.user.id, {
+        ban_type: banType,
+        duration_days: banType === "temporary" ? banDays : 0,
+        reason: trimmedReason,
+        approved: true,
+      });
+      setDetail(updated);
+      setBanReason("");
+      setBanApproved(false);
+      setBanSuccess("User has been banned and notified via email.");
+      await loadUsers();
+    } catch (err) {
+      setBanError(err instanceof ApiError ? err.message : "Failed to ban user");
+    } finally {
+      setBanSubmitting(false);
+    }
+  };
+
+  const handleUnbanUser = async () => {
+    if (!detail) return;
+    setBanError(null);
+    setBanSuccess(null);
+    setBanSubmitting(true);
+    try {
+      const updated = await adminApi.unbanUser(detail.user.id);
+      setDetail(updated);
+      setBanSuccess("User has been unbanned.");
+      await loadUsers();
+    } catch (err) {
+      setBanError(err instanceof ApiError ? err.message : "Failed to unban user");
+    } finally {
+      setBanSubmitting(false);
     }
   };
 
@@ -177,6 +248,7 @@ export function UsersPage() {
             <option value="active">Active</option>
             <option value="pending">Pending</option>
             <option value="inactive">Inactive</option>
+            <option value="banned">Banned</option>
           </select>
         </div>
       </div>
@@ -473,6 +545,151 @@ export function UsersPage() {
                     </button>
                   </div>
                 </form>
+
+                {/* Ban / Unban User */}
+                {detail.user.status === "banned" ? (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 text-sm font-semibold text-rose-800">
+                          <Ban className="h-4 w-4 text-rose-600" />
+                          <span>
+                            {detail.user.banned_until
+                              ? `Temporarily Banned until ${formatDateTime(detail.user.banned_until)}`
+                              : "Permanently Banned"}
+                          </span>
+                        </div>
+                        {detail.user.ban_reason && (
+                          <p className="text-xs text-rose-700">
+                            <span className="font-semibold">Reason:</span> {detail.user.ban_reason}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={banSubmitting}
+                        onClick={() => void handleUnbanUser()}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 bg-white px-3.5 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+                      >
+                        {banSubmitting ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                        )}
+                        Unban User
+                      </button>
+                    </div>
+                    {banError && (
+                      <div className="mt-3 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs text-rose-700">
+                        {banError}
+                      </div>
+                    )}
+                    {banSuccess && (
+                      <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                        {banSuccess}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={handleBanUser}
+                    className="rounded-xl border border-rose-100 bg-rose-50/40 p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Ban className="h-4 w-4 text-rose-600" />
+                        <h3 className="text-sm font-semibold text-slate-900">Ban User</h3>
+                      </div>
+                      <span className="text-[11px] font-medium text-slate-500">
+                        Requires approval &amp; reason · Sends email notification
+                      </span>
+                    </div>
+
+                    {banError && (
+                      <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                        {banError}
+                      </div>
+                    )}
+                    {banSuccess && (
+                      <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                        {banSuccess}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700">
+                          Ban Type
+                        </label>
+                        <select
+                          value={banType}
+                          onChange={(e) =>
+                            setBanType(e.target.value as "temporary" | "permanent")
+                          }
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-500"
+                        >
+                          <option value="temporary">Temporary Ban (Days)</option>
+                          <option value="permanent">Permanent Ban</option>
+                        </select>
+                      </div>
+
+                      {banType === "temporary" && (
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700">
+                            Duration (Days)
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={3650}
+                            required
+                            value={banDays}
+                            onChange={(e) => setBanDays(Number(e.target.value))}
+                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-500"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700">
+                        Ban Reason <span className="text-rose-500">*</span>
+                      </label>
+                      <textarea
+                        rows={2}
+                        required
+                        maxLength={500}
+                        value={banReason}
+                        onChange={(e) => setBanReason(e.target.value)}
+                        placeholder="Explain why this user is being banned (included in the email sent to the user)..."
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-500"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={banApproved}
+                          onChange={(e) => setBanApproved(e.target.checked)}
+                          className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                        />
+                        <span>
+                          I approve this ban and confirm sending the notification email to the user.
+                        </span>
+                      </label>
+
+                      <button
+                        type="submit"
+                        disabled={banSubmitting || !banApproved || !banReason.trim()}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-medium text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {banSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        Confirm Ban
+                      </button>
+                    </div>
+                  </form>
+                )}
 
                 {/* Invoices */}
                 <div>

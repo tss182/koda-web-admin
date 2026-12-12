@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Loader2, RefreshCw } from "lucide-react";
+import { ArrowRight, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
@@ -19,6 +19,7 @@ export function ReleasesPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [releases, setReleases] = useState<ReleaseDetail[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadReleases = useCallback(async (status: string) => {
@@ -44,6 +45,24 @@ export function ReleasesPage() {
       (sum, items) => sum + (items?.reduce((s, d) => s + d.download_count, 0) ?? 0),
       0,
     );
+  };
+
+  const handleDelete = async (rel: ReleaseDetail) => {
+    const ok = window.confirm(
+      `Hapus release v${rel.version}? File installer di R2/S3 juga akan ikut dihapus permanen.`,
+    );
+    if (!ok) return;
+
+    setDeletingId(rel.id);
+    setError(null);
+    try {
+      await adminApi.deleteRelease(rel.id);
+      setReleases((prev) => prev.filter((r) => r.id !== rel.id));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to delete release");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -114,13 +133,28 @@ export function ReleasesPage() {
               <p className="mt-1 text-xs text-slate-600">{rel.title || "—"}</p>
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
                 <span>{countDownloads(rel).toLocaleString()} downloads</span>
-                <Link
-                  to={`/releases/${encodeURIComponent(rel.id)}`}
-                  className="inline-flex items-center gap-1 rounded-lg border border-blue-600 bg-white px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50"
-                >
-                  {t("releases.detail")}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={deletingId === rel.id}
+                    onClick={() => void handleDelete(rel)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                  >
+                    {deletingId === rel.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                    Delete
+                  </button>
+                  <Link
+                    to={`/releases/${encodeURIComponent(rel.id)}`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-blue-600 bg-white px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50"
+                  >
+                    {t("releases.detail")}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
             </div>
           ))
@@ -187,13 +221,28 @@ export function ReleasesPage() {
                       {formatDateTime(rel.released_at)}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <Link
-                        to={`/releases/${encodeURIComponent(rel.id)}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
-                      >
-                        Detail
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={deletingId === rel.id}
+                          onClick={() => void handleDelete(rel)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                        >
+                          {deletingId === rel.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-3.5 w-3.5" />
+                          )}
+                          Delete
+                        </button>
+                        <Link
+                          to={`/releases/${encodeURIComponent(rel.id)}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                        >
+                          Detail
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))

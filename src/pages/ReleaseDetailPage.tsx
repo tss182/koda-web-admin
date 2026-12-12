@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Check,
@@ -10,6 +10,7 @@ import {
   Loader2,
   Package,
   RefreshCw,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
@@ -19,8 +20,10 @@ import type { ReleaseDetail, ReleasePlatform } from "../types/admin";
 
 export function ReleaseDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [release, setRelease] = useState<ReleaseDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [reviewNote, setReviewNote] = useState("");
@@ -104,14 +107,41 @@ export function ReleaseDetailPage() {
           Back to Releases
         </Link>
 
-        <button
-          type="button"
-          onClick={() => void loadDetail()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          {release && (
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={async () => {
+                const ok = window.confirm(
+                  `Hapus release v${release.version}? File installer di R2/S3 juga akan ikut dihapus permanen.`,
+                );
+                if (!ok) return;
+                setDeleting(true);
+                setError(null);
+                try {
+                  await adminApi.deleteRelease(release.id);
+                  navigate("/releases", { replace: true });
+                } catch (err) {
+                  setError(err instanceof ApiError ? err.message : "Failed to delete release");
+                  setDeleting(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+            >
+              {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+              Delete Release
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void loadDetail()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {error && (

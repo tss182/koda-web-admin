@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
   CreditCard,
-  KeyRound,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -12,10 +11,10 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  ScrollText,
   Settings,
   Tag,
   Terminal,
-  UserCog,
   Users,
   X,
 } from "lucide-react";
@@ -38,13 +37,23 @@ const NAV_ITEMS: Array<{
   { to: "/feedbacks", labelKey: "nav.feedback", icon: MessageSquare },
   { to: "/releases", labelKey: "nav.releases", icon: Package },
   { to: "/profile", labelKey: "nav.settings", icon: Settings },
-  { to: "/utils", labelKey: "nav.utils", icon: Terminal },
+];
+
+const UTILS_SUB_ITEMS: Array<{
+  to: string;
+  labelKey: TranslationKey;
+  icon: typeof ScrollText;
+}> = [
+  { to: "/utils/logs", labelKey: "nav.utilsLogs", icon: ScrollText },
 ];
 
 export function AdminLayout() {
   const { admin, logout } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isUtilsActive = location.pathname.startsWith("/utils");
+  const [utilsOpen, setUtilsOpen] = useState<boolean>(isUtilsActive);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
@@ -65,6 +74,12 @@ export function AdminLayout() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (isUtilsActive) {
+      setUtilsOpen(true);
+    }
+  }, [isUtilsActive]);
 
   const handleLogout = () => {
     setUserMenuOpen(false);
@@ -135,6 +150,63 @@ export function AdminLayout() {
             </NavLink>
           );
         })}
+
+        {/* Utils expandable menu with sub-items */}
+        <div>
+          <button
+            type="button"
+            title={isCollapsed ? t("nav.utils") : undefined}
+            onClick={() => {
+              if (isCollapsed) {
+                navigate("/utils/logs");
+                if (isMobile) setMobileOpen(false);
+              } else {
+                setUtilsOpen((o) => !o);
+              }
+            }}
+            className={`flex w-full items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
+              isCollapsed ? "justify-center px-2" : "justify-between px-3"
+            } ${
+              isUtilsActive
+                ? "bg-blue-50 text-blue-700"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <Terminal className="h-4 w-4 shrink-0" />
+              {!isCollapsed && <span className="truncate">{t("nav.utils")}</span>}
+            </span>
+            {!isCollapsed && (
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 transition-transform ${
+                  utilsOpen ? "rotate-180" : ""
+                }`}
+              />
+            )}
+          </button>
+
+          {!isCollapsed && utilsOpen && (
+            <div className="mt-1 space-y-1 pl-4">
+              {UTILS_SUB_ITEMS.map(({ to, labelKey, icon: SubIcon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  onClick={() => isMobile && setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                      isActive
+                        ? "bg-blue-50 text-blue-700"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    }`
+                  }
+                >
+                  <SubIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t(labelKey)}</span>
+                </NavLink>
+              ))}
+            </div>
+          )}
+        </div>
       </nav>
 
       {!isMobile && (
@@ -249,25 +321,6 @@ export function AdminLayout() {
                 </div>
 
                 <div className="p-1.5">
-                  <Link
-                    to="/profile"
-                    onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-                  >
-                    <UserCog className="h-4 w-4 text-slate-400" />
-                    {t("nav.updateProfile")}
-                  </Link>
-                  <Link
-                    to="/profile#password"
-                    onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-                  >
-                    <KeyRound className="h-4 w-4 text-slate-400" />
-                    {t("nav.changePassword")}
-                  </Link>
-                </div>
-
-                <div className="border-t border-slate-100 p-1.5">
                   <button
                     type="button"
                     onClick={handleLogout}
