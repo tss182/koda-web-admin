@@ -17,6 +17,8 @@ export interface AdminProfile {
 
 export interface AdminLoginResponse {
   access_token: string;
+  refresh_token: string;
+  expires_in?: number;
   admin: AdminProfile;
 }
 
@@ -337,5 +339,36 @@ export interface PlanOption {
   discounted_price_per_seat: number;
   billing_period: string;
   currency: string;
+}
+
+export interface AdminInvoiceSummary {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  workspace_id: string;
+  workspace_name: string;
+  plan_id: string;
+  type: string;
+  seats: number;
+  price: number;
+  total_amount: number;
+  voucher_code: string;
+  discount_amount: number;
+  period_start?: string;
+  period_end?: string;
+  status: string;
+  payment_method: string;
+  note: string;
+  paid_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminInvoiceListResponse {
+  invoices: AdminInvoiceSummary[];
+  total: number;
+  page: number;
+  limit: number;
 }
 

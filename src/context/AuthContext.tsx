@@ -6,7 +6,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { adminApi, getStoredToken, setStoredToken, setUnauthorizedHandler } from "../lib/api";
+import {
+  adminApi,
+  getStoredRefreshToken,
+  getStoredToken,
+  setStoredRefreshToken,
+  setStoredToken,
+  setUnauthorizedHandler,
+} from "../lib/api";
 import type { AdminProfile } from "../types/admin";
 
 interface AuthContextValue {
@@ -22,25 +29,37 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<AdminProfile | null>(null);
-  const [loading, setLoading] = useState<boolean>(() => Boolean(getStoredToken()));
+  const [loading, setLoading] = useState<boolean>(() =>
+    Boolean(getStoredToken() || getStoredRefreshToken()),
+  );
 
   const logout = useCallback(() => {
     setStoredToken(null);
+    setStoredRefreshToken(null);
     setAdmin(null);
   }, []);
 
   const refreshProfile = useCallback(async () => {
     const token = getStoredToken();
-    if (!token) {
+    const rt = getStoredRefreshToken();
+    if (!token && !rt) {
       setAdmin(null);
       setLoading(false);
       return;
     }
     try {
-      const profile = await adminApi.getMe();
-      setAdmin(profile);
+      if (token) {
+        const profile = await adminApi.getMe();
+        setAdmin(profile);
+      } else if (rt) {
+        const res = await adminApi.refreshToken(rt);
+        setStoredToken(res.access_token);
+        setStoredRefreshToken(res.refresh_token);
+        setAdmin(res.admin);
+      }
     } catch {
       setStoredToken(null);
+      setStoredRefreshToken(null);
       setAdmin(null);
     } finally {
       setLoading(false);
@@ -49,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setUnauthorizedHandler(logout);
-    if (getStoredToken()) {
+    if (getStoredToken() || getStoredRefreshToken()) {
       void refreshProfile();
     }
   }, [logout, refreshProfile]);
@@ -57,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const res = await adminApi.login(email, password);
     setStoredToken(res.access_token);
+    setStoredRefreshToken(res.refresh_token);
     setAdmin(res.admin);
   }, []);
 

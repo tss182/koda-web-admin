@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { I18nProvider } from "./context/I18nContext";
 import { DashboardPage } from "./pages/DashboardPage";
 import { FeedbacksPage } from "./pages/FeedbacksPage";
+import { InvoicesPage } from "./pages/InvoicesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { PlansPage } from "./pages/PlansPage";
@@ -49,6 +50,7 @@ export function App() {
               <Route path="/users" element={<UsersPage />} />
               <Route path="/plans" element={<PlansPage />} />
               <Route path="/payments" element={<PaymentsPage />} />
+              <Route path="/invoices" element={<InvoicesPage />} />
               <Route path="/vouchers" element={<VouchersPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/utils" element={<Navigate to="/utils/logs" replace />} />

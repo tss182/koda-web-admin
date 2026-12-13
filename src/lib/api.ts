@@ -1,6 +1,8 @@
 import type {
   AdminCreatePlanPayload,
   AdminDashboardResponse,
+  AdminInvoiceListResponse,
+  AdminInvoiceSummary,
   AdminLoginResponse,
   AdminPaymentMethodItem,
   AdminPlan,
@@ -26,6 +28,7 @@ const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
   "/api";
 const TOKEN_STORAGE_KEY = "koda_admin_token";
+const REFRESH_TOKEN_STORAGE_KEY = "koda_admin_refresh_token";
 
 export class ApiError extends Error {
   status: number;
@@ -48,12 +51,66 @@ export function setStoredToken(token: string | null): void {
   }
 }
 
+export function getStoredRefreshToken(): string | null {
+  return localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+}
+
+export function setStoredRefreshToken(token: string | null): void {
+  if (token) {
+    localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token);
+  } else {
+    localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+  }
+}
+
 let onUnauthorizedCallback: (() => void) | null = null;
 export function setUnauthorizedHandler(cb: () => void): void {
   onUnauthorizedCallback = cb;
 }
 
-async function request<T>(path: string, options: RequestInit = {}, skipAuth = false): Promise<T> {
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function tryRefreshTokens(): Promise<boolean> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+  const rt = getStoredRefreshToken();
+  if (!rt) {
+    return false;
+  }
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/admin/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: rt }),
+      });
+      if (!res.ok) {
+        return false;
+      }
+      const parsed = (await res.json()) as ApiResponse<AdminLoginResponse>;
+      const data = parsed?.data;
+      if (!data?.access_token || !data?.refresh_token) {
+        return false;
+      }
+      setStoredToken(data.access_token);
+      setStoredRefreshToken(data.refresh_token);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  skipAuth = false,
+  isRetry = false,
+): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
@@ -71,7 +128,11 @@ async function request<T>(path: string, options: RequestInit = {}, skipAuth = fa
   });
 
   if (res.status === 401 && !skipAuth) {
+    if (!isRetry && (await tryRefreshTokens())) {
+      return request<T>(path, options, skipAuth, true);
+    }
     setStoredToken(null);
+    setStoredRefreshToken(null);
     onUnauthorizedCallback?.();
   }
 
@@ -113,6 +174,17 @@ export const adminApi = {
       {
         method: "POST",
         body: JSON.stringify({ email, password }),
+      },
+      true,
+    );
+  },
+
+  refreshToken(refresh_token: string): Promise<AdminLoginResponse> {
+    return request<AdminLoginResponse>(
+      "/admin/refresh",
+      {
+        method: "POST",
+        body: JSON.stringify({ refresh_token }),
       },
       true,
     );
@@ -318,6 +390,35 @@ export const adminApi = {
     return request<AdminPlan>(`/admin/plans/${encodeURIComponent(id)}/status`, {
       method: "PATCH",
       body: JSON.stringify({ is_active }),
+    });
+  },
+
+  listInvoices(params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+    type?: string;
+    user_ids?: string[];
+  }): Promise<AdminInvoiceListResponse> {
+    const query = buildQuery({
+      page: params.page,
+      limit: params.limit,
+      search: params.search,
+      status: params.status,
+      type: params.type,
+      user_ids: params.user_ids && params.user_ids.length > 0 ? params.user_ids.join(",") : undefined,
+    });
+    return request<AdminInvoiceListResponse>(`/admin/invoices${query}`);
+  },
+
+  confirmInvoice(
+    id: string,
+    payload: { password: string; note?: string },
+  ): Promise<AdminInvoiceSummary> {
+    return request<AdminInvoiceSummary>(`/admin/invoices/${encodeURIComponent(id)}/confirm`, {
+      method: "POST",
+      body: JSON.stringify(payload),
     });
   },
 };

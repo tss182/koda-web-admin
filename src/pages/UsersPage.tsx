@@ -22,6 +22,7 @@ export function UsersPage() {
 
   const [detail, setDetail] = useState<AdminUserDetailResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [detailTab, setDetailTab] = useState<"overview" | "invoices">("overview");
 
   const [proDays, setProDays] = useState<number>(7);
   const [proNote, setProNote] = useState("");
@@ -62,6 +63,7 @@ export function UsersPage() {
   }, [loadUsers]);
 
   const openDetail = async (id: string) => {
+    setDetailTab("overview");
     setDetailLoading(true);
     setDetail(null);
     setProDays(7);
@@ -437,6 +439,34 @@ export function UsersPage() {
               </div>
             ) : (
               <div className="space-y-6 p-6">
+                {/* Detail Tabs */}
+                <div className="flex gap-2 border-b border-slate-200 pb-3">
+                  <button
+                    type="button"
+                    onClick={() => setDetailTab("overview")}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                      detailTab === "overview"
+                        ? "bg-blue-600 text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    Overview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailTab("invoices")}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                      detailTab === "invoices"
+                        ? "bg-blue-600 text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    Invoices ({detail.invoices?.length ?? 0})
+                  </button>
+                </div>
+
+                {detailTab === "overview" && (
+                  <>
                 <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-4">
                   <div>
                     <span className="text-slate-500">Plan</span>
@@ -690,8 +720,10 @@ export function UsersPage() {
                     </div>
                   </form>
                 )}
+                  </>
+                )}
 
-                {/* Invoices */}
+                {detailTab === "invoices" && (
                 <div>
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
                     Invoices ({detail.invoices?.length ?? 0})
@@ -720,7 +752,13 @@ export function UsersPage() {
                                 {formatCurrencyIDR(inv.total_amount)}
                               </td>
                               <td className="px-3 py-2 text-slate-500">
-                                <p>{inv.payment_method || "—"}</p>
+                                {inv.payment_method === "manual_confirmation" ? (
+                                  <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                    Manual Confirmation
+                                  </span>
+                                ) : (
+                                  <p>{inv.payment_method || "—"}</p>
+                                )}
                                 {inv.note && (
                                   <p className="mt-0.5 text-[11px] text-slate-700">{inv.note}</p>
                                 )}
@@ -738,6 +776,7 @@ export function UsersPage() {
                     </div>
                   )}
                 </div>
+                )}
               </div>
             )}
           </div>
