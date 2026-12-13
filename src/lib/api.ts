@@ -80,7 +80,7 @@ async function tryRefreshTokens(): Promise<boolean> {
   }
   refreshInFlight = (async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/admin/refresh`, {
+      const res = await fetch(`${API_BASE_URL}/v1/platform/admin/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: rt }),
@@ -170,7 +170,7 @@ function buildQuery(params: Record<string, string | number | undefined | null>):
 export const adminApi = {
   login(email: string, password: string): Promise<AdminLoginResponse> {
     return request<AdminLoginResponse>(
-      "/admin/login",
+      "/v1/platform/admin/login",
       {
         method: "POST",
         body: JSON.stringify({ email, password }),
@@ -181,7 +181,7 @@ export const adminApi = {
 
   refreshToken(refresh_token: string): Promise<AdminLoginResponse> {
     return request<AdminLoginResponse>(
-      "/admin/refresh",
+      "/v1/platform/admin/refresh",
       {
         method: "POST",
         body: JSON.stringify({ refresh_token }),
@@ -191,18 +191,18 @@ export const adminApi = {
   },
 
   getMe(): Promise<AdminProfile> {
-    return request<AdminProfile>("/admin/me");
+    return request<AdminProfile>("/v1/platform/admin/me");
   },
 
   updateMe(payload: { name?: string; email?: string }): Promise<AdminProfile> {
-    return request<AdminProfile>("/admin/me", {
+    return request<AdminProfile>("/v1/platform/admin/me", {
       method: "PUT",
       body: JSON.stringify(payload),
     });
   },
 
   changePassword(current_password: string, new_password: string): Promise<null> {
-    return request<null>("/admin/me/password", {
+    return request<null>("/v1/platform/admin/me/password", {
       method: "PUT",
       body: JSON.stringify({ current_password, new_password }),
     });
@@ -210,7 +210,7 @@ export const adminApi = {
 
   getDashboard(start_date?: string, end_date?: string): Promise<AdminDashboardResponse> {
     return request<AdminDashboardResponse>(
-      `/admin/dashboard${buildQuery({ start_date, end_date })}`,
+      `/v1/platform/admin/dashboard${buildQuery({ start_date, end_date })}`,
     );
   },
 
@@ -221,18 +221,18 @@ export const adminApi = {
     plan?: string;
     status?: string;
   }): Promise<AdminUserListResponse> {
-    return request<AdminUserListResponse>(`/admin/users${buildQuery(params)}`);
+    return request<AdminUserListResponse>(`/v1/platform/admin/users${buildQuery(params)}`);
   },
 
   getUserDetail(id: string): Promise<AdminUserDetailResponse> {
-    return request<AdminUserDetailResponse>(`/admin/users/${encodeURIComponent(id)}`);
+    return request<AdminUserDetailResponse>(`/v1/platform/admin/users/${encodeURIComponent(id)}`);
   },
 
   grantUserPro(
     id: string,
     payload: { days: number; note: string },
   ): Promise<AdminUserDetailResponse> {
-    return request<AdminUserDetailResponse>(`/admin/users/${encodeURIComponent(id)}/pro`, {
+    return request<AdminUserDetailResponse>(`/v1/platform/admin/users/${encodeURIComponent(id)}/pro`, {
       method: "POST",
       body: JSON.stringify(payload),
     });
@@ -242,45 +242,45 @@ export const adminApi = {
     id: string,
     payload: { ban_type: "temporary" | "permanent"; duration_days: number; reason: string; approved: boolean },
   ): Promise<AdminUserDetailResponse> {
-    return request<AdminUserDetailResponse>(`/admin/users/${encodeURIComponent(id)}/ban`, {
+    return request<AdminUserDetailResponse>(`/v1/platform/admin/users/${encodeURIComponent(id)}/ban`, {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   unbanUser(id: string): Promise<AdminUserDetailResponse> {
-    return request<AdminUserDetailResponse>(`/admin/users/${encodeURIComponent(id)}/unban`, {
+    return request<AdminUserDetailResponse>(`/v1/platform/admin/users/${encodeURIComponent(id)}/unban`, {
       method: "POST",
     });
   },
 
   listReleases(status?: string): Promise<ReleaseDetail[]> {
-    return request<ReleaseDetail[]>(`/admin/releases${buildQuery({ status })}`);
+    return request<ReleaseDetail[]>(`/v1/platform/admin/releases${buildQuery({ status })}`);
   },
 
   getReleaseDetail(idOrVersion: string): Promise<ReleaseDetail> {
-    return request<ReleaseDetail>(`/admin/releases/${encodeURIComponent(idOrVersion)}`);
+    return request<ReleaseDetail>(`/v1/platform/admin/releases/${encodeURIComponent(idOrVersion)}`);
   },
 
   approveRelease(
     idOrVersion: string,
     payload: { note?: string; is_latest?: boolean },
   ): Promise<ReleaseDetail> {
-    return request<ReleaseDetail>(`/admin/releases/${encodeURIComponent(idOrVersion)}/approve`, {
+    return request<ReleaseDetail>(`/v1/platform/admin/releases/${encodeURIComponent(idOrVersion)}/approve`, {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   rejectRelease(idOrVersion: string, payload: { note?: string }): Promise<ReleaseDetail> {
-    return request<ReleaseDetail>(`/admin/releases/${encodeURIComponent(idOrVersion)}/reject`, {
+    return request<ReleaseDetail>(`/v1/platform/admin/releases/${encodeURIComponent(idOrVersion)}/reject`, {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   deleteRelease(idOrVersion: string): Promise<null> {
-    return request<null>(`/admin/releases/${encodeURIComponent(idOrVersion)}`, {
+    return request<null>(`/v1/platform/admin/releases/${encodeURIComponent(idOrVersion)}`, {
       method: "DELETE",
     });
   },
@@ -291,11 +291,11 @@ export const adminApi = {
     page?: number;
     limit?: number;
   }): Promise<FeedbackListResponse> {
-    return request<FeedbackListResponse>(`/admin/feedbacks${buildQuery(params)}`);
+    return request<FeedbackListResponse>(`/v1/platform/admin/feedbacks${buildQuery(params)}`);
   },
 
   getFeedbackDetail(id: string): Promise<Feedback> {
-    return request<Feedback>(`/admin/feedbacks/${encodeURIComponent(id)}`);
+    return request<Feedback>(`/v1/platform/admin/feedbacks/${encodeURIComponent(id)}`);
   },
 
   replyFeedback(
@@ -303,7 +303,7 @@ export const adminApi = {
     payload: { message: string; status?: FeedbackStatus },
   ): Promise<{ message: FeedbackMessage; feedback: Feedback }> {
     return request<{ message: FeedbackMessage; feedback: Feedback }>(
-      `/admin/feedbacks/${encodeURIComponent(id)}/reply`,
+      `/v1/platform/admin/feedbacks/${encodeURIComponent(id)}/reply`,
       {
         method: "POST",
         body: JSON.stringify(payload),
@@ -312,30 +312,30 @@ export const adminApi = {
   },
 
   updateFeedbackStatus(id: string, status: FeedbackStatus): Promise<Feedback> {
-    return request<Feedback>(`/admin/feedbacks/${encodeURIComponent(id)}/status`, {
+    return request<Feedback>(`/v1/platform/admin/feedbacks/${encodeURIComponent(id)}/status`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
   },
 
   listPayments(amount?: number): Promise<AdminPaymentMethodItem[]> {
-    return request<AdminPaymentMethodItem[]>(`/admin/payments${buildQuery({ amount })}`);
+    return request<AdminPaymentMethodItem[]>(`/v1/platform/admin/payments${buildQuery({ amount })}`);
   },
 
   setActivePayments(codes: string[]): Promise<AdminPaymentMethodItem[]> {
-    return request<AdminPaymentMethodItem[]>("/admin/payments/active", {
+    return request<AdminPaymentMethodItem[]>("/v1/platform/admin/payments/active", {
       method: "PUT",
       body: JSON.stringify({ codes }),
     });
   },
 
   listDockerContainers(): Promise<DockerContainerInfo[]> {
-    return request<DockerContainerInfo[]>("/admin/docker/containers");
+    return request<DockerContainerInfo[]>("/v1/platform/admin/docker/containers");
   },
 
   getDockerContainerLogs(id: string, tail = 200): Promise<DockerLogsResponse> {
     return request<DockerLogsResponse>(
-      `/admin/docker/containers/${encodeURIComponent(id)}/logs${buildQuery({ tail })}`,
+      `/v1/platform/admin/docker/containers/${encodeURIComponent(id)}/logs${buildQuery({ tail })}`,
     );
   },
 
@@ -345,49 +345,49 @@ export const adminApi = {
     search?: string;
     is_active?: string;
   }): Promise<VoucherListResponse> {
-    return request<VoucherListResponse>(`/admin/vouchers${buildQuery(params)}`);
+    return request<VoucherListResponse>(`/v1/platform/admin/vouchers${buildQuery(params)}`);
   },
 
   createVoucher(payload: CreateVoucherPayload): Promise<Voucher> {
-    return request<Voucher>("/admin/vouchers", {
+    return request<Voucher>("/v1/platform/admin/vouchers", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   updateVoucher(id: string, payload: CreateVoucherPayload): Promise<Voucher> {
-    return request<Voucher>(`/admin/vouchers/${encodeURIComponent(id)}`, {
+    return request<Voucher>(`/v1/platform/admin/vouchers/${encodeURIComponent(id)}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     });
   },
 
   deleteVoucher(id: string): Promise<void> {
-    return request<void>(`/admin/vouchers/${encodeURIComponent(id)}`, {
+    return request<void>(`/v1/platform/admin/vouchers/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
   },
 
   listPlans(): Promise<AdminPlan[]> {
-    return request<AdminPlan[]>("/admin/plans");
+    return request<AdminPlan[]>("/v1/platform/admin/plans");
   },
 
   createPlan(payload: AdminCreatePlanPayload): Promise<AdminPlan> {
-    return request<AdminPlan>("/admin/plans", {
+    return request<AdminPlan>("/v1/platform/admin/plans", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   },
 
   updatePlan(id: string, payload: AdminUpdatePlanPayload): Promise<AdminPlan> {
-    return request<AdminPlan>(`/admin/plans/${encodeURIComponent(id)}`, {
+    return request<AdminPlan>(`/v1/platform/admin/plans/${encodeURIComponent(id)}`, {
       method: "PUT",
       body: JSON.stringify(payload),
     });
   },
 
   updatePlanStatus(id: string, is_active: boolean): Promise<AdminPlan> {
-    return request<AdminPlan>(`/admin/plans/${encodeURIComponent(id)}/status`, {
+    return request<AdminPlan>(`/v1/platform/admin/plans/${encodeURIComponent(id)}/status`, {
       method: "PATCH",
       body: JSON.stringify({ is_active }),
     });
@@ -409,14 +409,14 @@ export const adminApi = {
       type: params.type,
       user_ids: params.user_ids && params.user_ids.length > 0 ? params.user_ids.join(",") : undefined,
     });
-    return request<AdminInvoiceListResponse>(`/admin/invoices${query}`);
+    return request<AdminInvoiceListResponse>(`/v1/platform/admin/invoices${query}`);
   },
 
   confirmInvoice(
     id: string,
     payload: { password: string; note?: string },
   ): Promise<AdminInvoiceSummary> {
-    return request<AdminInvoiceSummary>(`/admin/invoices/${encodeURIComponent(id)}/confirm`, {
+    return request<AdminInvoiceSummary>(`/v1/platform/admin/invoices/${encodeURIComponent(id)}/confirm`, {
       method: "POST",
       body: JSON.stringify(payload),
     });
