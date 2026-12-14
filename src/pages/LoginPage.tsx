@@ -111,6 +111,10 @@ export function LoginPage() {
             {submitting ? "Signing in..." : "Sign in"}
           </button>
         </form>
+
+        <p className="mt-6 text-center font-mono text-xs text-slate-400">
+          build {(import.meta.env.VITE_GIT_COMMIT || "dev").slice(0, 7)}
+        </p>
       </div>
     </div>
   );

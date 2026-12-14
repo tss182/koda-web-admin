@@ -7,6 +7,9 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
+ARG GIT_COMMIT=dev
+ENV VITE_GIT_COMMIT=$GIT_COMMIT
+
 COPY . .
 RUN bun run build
 
