@@ -399,6 +399,7 @@ export const adminApi = {
     search?: string;
     status?: string;
     type?: string;
+    product?: string;
     user_ids?: string[];
   }): Promise<AdminInvoiceListResponse> {
     const query = buildQuery({
@@ -407,6 +408,7 @@ export const adminApi = {
       search: params.search,
       status: params.status,
       type: params.type,
+      product: params.product,
       user_ids: params.user_ids && params.user_ids.length > 0 ? params.user_ids.join(",") : undefined,
     });
     return request<AdminInvoiceListResponse>(`/v1/platform/admin/invoices${query}`);

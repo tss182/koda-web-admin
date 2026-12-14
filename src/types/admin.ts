@@ -98,6 +98,7 @@ export interface Invoice {
   user_id: string;
   workspace_id?: string;
   plan_id?: string;
+  product?: string;
   type: string;
   seats: number;
   price: number;
@@ -349,6 +350,7 @@ export interface AdminInvoiceSummary {
   workspace_id: string;
   workspace_name: string;
   plan_id: string;
+  product: string;
   type: string;
   seats: number;
   price: number;
