@@ -62,10 +62,15 @@ async function tryRefreshTokens(): Promise<boolean> {
   }
   refreshInFlight = (async () => {
     try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      const csrfToken = getCookie("koda_admin_csrf");
+      if (csrfToken) {
+        headers["X-CSRF-Token"] = csrfToken;
+      }
       const res = await fetch(`${API_BASE_URL}/v1/platform/admin/refresh`, {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({}),
       });
       return res.ok;
@@ -89,7 +94,7 @@ async function request<T>(
     headers.set("Content-Type", "application/json");
   }
   const method = (options.method || "GET").toUpperCase();
-  if (!skipAuth && ["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
     const csrfToken = getCookie("koda_admin_csrf");
     if (csrfToken) {
       headers.set("X-CSRF-Token", csrfToken);

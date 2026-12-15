@@ -24,14 +24,22 @@ server {
     # Never cache runtime env config
     location = /env.js {
         add_header Cache-Control "no-store, no-cache, must-revalidate";
+        add_header X-Frame-Options "DENY" always;
         add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://api.kodahq.cloud; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
         try_files $uri =404;
     }
 
     # Cache static hashed assets
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Frame-Options "DENY" always;
         add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://api.kodahq.cloud; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
         try_files $uri =404;
     }
 
