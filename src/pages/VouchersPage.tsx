@@ -672,7 +672,11 @@ export function VouchersPage() {
                           <span className="font-medium">{p.name}</span>
                         </div>
                         <span className="text-slate-500">
-                          {formatCurrency(p.discounted_price_per_seat)}
+                          {p.pricings && p.pricings.length > 0
+                            ? p.pricings
+                                .map((pr) => `${pr.billing_period}: ${formatCurrency(pr.discounted_price_per_seat)}`)
+                                .join(" · ")
+                            : p.type}
                         </span>
                       </label>
                     );

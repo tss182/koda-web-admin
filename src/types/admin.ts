@@ -224,37 +224,43 @@ export interface DockerLogsResponse {
   logs: string;
 }
 
-export interface AdminPlan {
+export interface AdminPlanPricing {
   id: string;
-  name: string;
-  type: string;
+  plan_id: string;
+  billing_period: string;
+  duration_days: number;
   original_price_per_seat: number;
   discounted_price_per_seat: number;
   discount_percentage: number;
-  min_seats: number;
-  max_seats: number;
-  included_seats: number;
   currency: string;
-  billing_period: string;
-  features: string[];
   is_active: boolean;
   sort_order: number;
   created_at: string;
   updated_at: string;
 }
 
+export interface AdminPlan {
+  id: string;
+  name: string;
+  type: string;
+  min_seats: number;
+  max_seats: number;
+  included_seats: number;
+  features: string[];
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+  pricings: AdminPlanPricing[];
+}
+
 export interface AdminCreatePlanPayload {
   id?: string;
   name: string;
   type: string;
-  original_price_per_seat: number;
-  discounted_price_per_seat?: number;
-  discount_percentage?: number;
   min_seats: number;
   max_seats: number;
   included_seats: number;
-  currency?: string;
-  billing_period: string;
   features: string[];
   is_active?: boolean;
   sort_order: number;
@@ -263,15 +269,33 @@ export interface AdminCreatePlanPayload {
 export interface AdminUpdatePlanPayload {
   name?: string;
   type?: string;
-  original_price_per_seat?: number;
-  discounted_price_per_seat?: number;
-  discount_percentage?: number;
   min_seats?: number;
   max_seats?: number;
   included_seats?: number;
-  currency?: string;
-  billing_period?: string;
   features?: string[];
+  is_active?: boolean;
+  sort_order?: number;
+}
+
+export interface AdminCreatePlanPricingPayload {
+  id?: string;
+  billing_period: string;
+  duration_days: number;
+  original_price_per_seat: number;
+  discounted_price_per_seat?: number;
+  discount_percentage?: number;
+  currency?: string;
+  is_active?: boolean;
+  sort_order: number;
+}
+
+export interface AdminUpdatePlanPricingPayload {
+  billing_period?: string;
+  duration_days?: number;
+  original_price_per_seat?: number;
+  discounted_price_per_seat?: number;
+  discount_percentage?: number;
+  currency?: string;
   is_active?: boolean;
   sort_order?: number;
 }
@@ -350,6 +374,8 @@ export interface AdminInvoiceSummary {
   workspace_id: string;
   workspace_name: string;
   plan_id: string;
+  plan_pricing_id?: string;
+  billing_period?: string;
   product: string;
   type: string;
   seats: number;

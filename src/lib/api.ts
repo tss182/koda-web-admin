@@ -1,13 +1,16 @@
 import type {
   AdminCreatePlanPayload,
+  AdminCreatePlanPricingPayload,
   AdminDashboardResponse,
   AdminInvoiceListResponse,
   AdminInvoiceSummary,
   AdminLoginResponse,
   AdminPaymentMethodItem,
   AdminPlan,
+  AdminPlanPricing,
   AdminProfile,
   AdminUpdatePlanPayload,
+  AdminUpdatePlanPricingPayload,
   AdminUserDetailResponse,
   AdminUserListResponse,
   ApiResponse,
@@ -380,6 +383,46 @@ export const adminApi = {
       method: "PATCH",
       body: JSON.stringify({ is_active }),
     });
+  },
+
+  createPlanPricing(planId: string, payload: AdminCreatePlanPricingPayload): Promise<AdminPlanPricing> {
+    return request<AdminPlanPricing>(`/v1/platform/admin/plans/${encodeURIComponent(planId)}/pricings`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updatePlanPricing(
+    planId: string,
+    pricingId: string,
+    payload: AdminUpdatePlanPricingPayload,
+  ): Promise<AdminPlanPricing> {
+    return request<AdminPlanPricing>(
+      `/v1/platform/admin/plans/${encodeURIComponent(planId)}/pricings/${encodeURIComponent(pricingId)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+
+  updatePlanPricingStatus(planId: string, pricingId: string, is_active: boolean): Promise<AdminPlanPricing> {
+    return request<AdminPlanPricing>(
+      `/v1/platform/admin/plans/${encodeURIComponent(planId)}/pricings/${encodeURIComponent(pricingId)}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ is_active }),
+      },
+    );
+  },
+
+  deletePlanPricing(planId: string, pricingId: string): Promise<void> {
+    return request<void>(
+      `/v1/platform/admin/plans/${encodeURIComponent(planId)}/pricings/${encodeURIComponent(pricingId)}`,
+      {
+        method: "DELETE",
+      },
+    );
   },
 
   listInvoices(params: {
