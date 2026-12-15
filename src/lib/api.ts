@@ -254,6 +254,19 @@ export const adminApi = {
     return request<ReleaseDetail>(`/v1/platform/admin/releases/${encodeURIComponent(idOrVersion)}`);
   },
 
+  updateReleaseChangelog(
+    idOrVersion: string,
+    payload: { changelog: string },
+  ): Promise<ReleaseDetail> {
+    return request<ReleaseDetail>(
+      `/v1/platform/admin/releases/${encodeURIComponent(idOrVersion)}/changelog`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+
   approveRelease(
     idOrVersion: string,
     payload: { note?: string; is_latest?: boolean },
