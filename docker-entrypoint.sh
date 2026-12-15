@@ -3,14 +3,14 @@ set -e
 
 : "${PORT:=8080}"
 : "${API_UPSTREAM_URL:=https://api.kodahq.cloud}"
-: "${API_BASE_URL:=https://api.kodahq.cloud}"
+RESOLVED_API_BASE_URL="${VITE_API_BASE_URL:-${API_BASE_URL:-/api}}"
 
 export PORT API_UPSTREAM_URL
 
 # Generate runtime env.js for the SPA
 cat <<EOF > /usr/share/nginx/html/env.js
 window.__ENV__ = {
-  API_BASE_URL: "${API_BASE_URL}"
+  API_BASE_URL: "${RESOLVED_API_BASE_URL}"
 };
 EOF
 

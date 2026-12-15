@@ -27,8 +27,6 @@ const API_BASE_URL =
   window.__ENV__?.API_BASE_URL ||
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
   "/api";
-const TOKEN_STORAGE_KEY = "koda_admin_token";
-const REFRESH_TOKEN_STORAGE_KEY = "koda_admin_refresh_token";
 
 export class ApiError extends Error {
   status: number;
@@ -39,28 +37,16 @@ export class ApiError extends Error {
   }
 }
 
-export function getStoredToken(): string | null {
-  return localStorage.getItem(TOKEN_STORAGE_KEY);
-}
-
-export function setStoredToken(token: string | null): void {
-  if (token) {
-    localStorage.setItem(TOKEN_STORAGE_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+function getCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      return decodeURIComponent(trimmed.slice(prefix.length));
+    }
   }
-}
-
-export function getStoredRefreshToken(): string | null {
-  return localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
-}
-
-export function setStoredRefreshToken(token: string | null): void {
-  if (token) {
-    localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token);
-  } else {
-    localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
-  }
+  return null;
 }
 
 let onUnauthorizedCallback: (() => void) | null = null;
@@ -74,28 +60,15 @@ async function tryRefreshTokens(): Promise<boolean> {
   if (refreshInFlight) {
     return refreshInFlight;
   }
-  const rt = getStoredRefreshToken();
-  if (!rt) {
-    return false;
-  }
   refreshInFlight = (async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/v1/platform/admin/refresh`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: rt }),
+        body: JSON.stringify({}),
       });
-      if (!res.ok) {
-        return false;
-      }
-      const parsed = (await res.json()) as ApiResponse<AdminLoginResponse>;
-      const data = parsed?.data;
-      if (!data?.access_token || !data?.refresh_token) {
-        return false;
-      }
-      setStoredToken(data.access_token);
-      setStoredRefreshToken(data.refresh_token);
-      return true;
+      return res.ok;
     } catch {
       return false;
     } finally {
@@ -115,15 +88,17 @@ async function request<T>(
   if (options.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  if (!skipAuth) {
-    const token = getStoredToken();
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
+  const method = (options.method || "GET").toUpperCase();
+  if (!skipAuth && ["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+    const csrfToken = getCookie("koda_admin_csrf");
+    if (csrfToken) {
+      headers.set("X-CSRF-Token", csrfToken);
     }
   }
 
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
+    credentials: "include",
     headers,
   });
 
@@ -131,8 +106,6 @@ async function request<T>(
     if (!isRetry && (await tryRefreshTokens())) {
       return request<T>(path, options, skipAuth, true);
     }
-    setStoredToken(null);
-    setStoredRefreshToken(null);
     onUnauthorizedCallback?.();
   }
 
@@ -179,12 +152,23 @@ export const adminApi = {
     );
   },
 
-  refreshToken(refresh_token: string): Promise<AdminLoginResponse> {
+  refreshToken(refresh_token = ""): Promise<AdminLoginResponse> {
     return request<AdminLoginResponse>(
       "/v1/platform/admin/refresh",
       {
         method: "POST",
-        body: JSON.stringify({ refresh_token }),
+        body: JSON.stringify(refresh_token ? { refresh_token } : {}),
+      },
+      true,
+    );
+  },
+
+  logout(): Promise<void> {
+    return request<void>(
+      "/v1/platform/admin/logout",
+      {
+        method: "POST",
+        body: JSON.stringify({}),
       },
       true,
     );

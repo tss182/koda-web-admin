@@ -18,7 +18,7 @@ FROM nginx:alpine AS runner
 
 ENV PORT=8080
 ENV API_UPSTREAM_URL=https://api.kodahq.cloud
-ENV API_BASE_URL=https://api.kodahq.cloud
+ENV VITE_API_BASE_URL=/api
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template

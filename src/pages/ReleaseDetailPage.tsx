@@ -241,9 +241,18 @@ export function ReleaseDetailPage() {
                                   </p>
                                 </div>
                                 <a
-                                  href={d.download_url}
+                                  href={(() => {
+                                    try {
+                                      const parsed = new URL(d.download_url);
+                                      return parsed.protocol === "https:" || parsed.protocol === "http:"
+                                        ? parsed.toString()
+                                        : "#";
+                                    } catch {
+                                      return "#";
+                                    }
+                                  })()}
                                   target="_blank"
-                                  rel="noreferrer"
+                                  rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-blue-600 hover:bg-blue-50"
                                 >
                                   <Download className="h-3.5 w-3.5" />

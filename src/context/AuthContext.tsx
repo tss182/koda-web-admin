@@ -6,14 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  adminApi,
-  getStoredRefreshToken,
-  getStoredToken,
-  setStoredRefreshToken,
-  setStoredToken,
-  setUnauthorizedHandler,
-} from "../lib/api";
+import { adminApi, setUnauthorizedHandler } from "../lib/api";
 import type { AdminProfile } from "../types/admin";
 
 interface AuthContextValue {
@@ -29,37 +22,18 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<AdminProfile | null>(null);
-  const [loading, setLoading] = useState<boolean>(() =>
-    Boolean(getStoredToken() || getStoredRefreshToken()),
-  );
+  const [loading, setLoading] = useState<boolean>(true);
 
   const logout = useCallback(() => {
-    setStoredToken(null);
-    setStoredRefreshToken(null);
+    void adminApi.logout().catch(() => {});
     setAdmin(null);
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    const token = getStoredToken();
-    const rt = getStoredRefreshToken();
-    if (!token && !rt) {
-      setAdmin(null);
-      setLoading(false);
-      return;
-    }
     try {
-      if (token) {
-        const profile = await adminApi.getMe();
-        setAdmin(profile);
-      } else if (rt) {
-        const res = await adminApi.refreshToken(rt);
-        setStoredToken(res.access_token);
-        setStoredRefreshToken(res.refresh_token);
-        setAdmin(res.admin);
-      }
+      const profile = await adminApi.getMe();
+      setAdmin(profile);
     } catch {
-      setStoredToken(null);
-      setStoredRefreshToken(null);
       setAdmin(null);
     } finally {
       setLoading(false);
@@ -67,16 +41,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setUnauthorizedHandler(logout);
-    if (getStoredToken() || getStoredRefreshToken()) {
-      void refreshProfile();
-    }
-  }, [logout, refreshProfile]);
+    setUnauthorizedHandler(() => {
+      setAdmin(null);
+    });
+    void refreshProfile();
+  }, [refreshProfile]);
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await adminApi.login(email, password);
-    setStoredToken(res.access_token);
-    setStoredRefreshToken(res.refresh_token);
     setAdmin(res.admin);
   }, []);
 
@@ -94,4 +66,3 @@ export function useAuth(): AuthContextValue {
   }
   return ctx;
 }
-

@@ -27,7 +27,7 @@ function ProtectedRoute() {
     );
   }
 
-  if (!admin) {
+  if (!admin || !admin.is_active) {
     return <Navigate to="/login" replace />;
   }
 
