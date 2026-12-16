@@ -103,7 +103,7 @@ export function ReleaseDetailPage() {
   };
 
   const handleSaveChangelog = async () => {
-    if (!release || release.status !== "pending") return;
+    if (!release) return;
     const trimmed = changelogDraft.trim();
     if (!trimmed) {
       setChangelogError("Changelog cannot be empty.");
@@ -242,7 +242,7 @@ export function ReleaseDetailPage() {
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Changelog
                 </h2>
-                {release.status === "pending" && !isEditingChangelog && (
+                {!isEditingChangelog && (
                   <button
                     type="button"
                     onClick={() => {
@@ -270,7 +270,7 @@ export function ReleaseDetailPage() {
                 </div>
               )}
 
-              {release.status === "pending" && isEditingChangelog ? (
+              {isEditingChangelog ? (
                 <div className="space-y-3">
                   <textarea
                     rows={10}
