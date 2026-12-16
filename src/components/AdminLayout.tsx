@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useI18n, type TranslationKey } from "../context/I18nContext";
+import { KodaLogoMark } from "./KodaLogo";
 
 const SIDEBAR_STORAGE_KEY = "koda_admin_sidebar_collapsed";
 
@@ -103,14 +104,10 @@ export function AdminLayout() {
           onClick={() => isMobile && setMobileOpen(false)}
           className="flex min-w-0 items-center gap-3"
         >
-          <img
-            src="/logo.png"
-            alt="Koda Admin"
-            className="h-8 w-8 shrink-0 rounded-lg shadow-sm"
-          />
+          <KodaLogoMark className="h-8 w-8 shrink-0" />
           {!isCollapsed && (
             <span className="truncate text-base font-bold tracking-tight text-slate-900">
-              Koda <span className="text-blue-600">Admin</span>
+              koda <span className="text-blue-600">Admin</span>
             </span>
           )}
         </Link>
@@ -285,7 +282,9 @@ export function AdminLayout() {
                 <PanelLeftClose className="h-4 w-4" />
               )}
             </button>
-            <span className="text-sm font-semibold text-slate-900 lg:hidden">Koda Admin</span>
+            <span className="text-sm font-semibold text-slate-900 lg:hidden">
+              koda <span className="text-blue-600">Admin</span>
+            </span>
           </div>
 
           {/* Right side: Admin Name & Settings Dropdown */}

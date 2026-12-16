@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../lib/api";
+import { KodaLogoMark } from "../components/KodaLogo";
 
 export function LoginPage() {
   const { admin, loading, login } = useAuth();
@@ -40,13 +41,9 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-blue-100 bg-white p-8 shadow-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <img
-            src="/logo.png"
-            alt="Koda Admin"
-            className="mb-3 h-11 w-11 rounded-xl shadow-sm"
-          />
+          <KodaLogoMark className="mb-3 h-11 w-11" />
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Koda <span className="text-blue-600">Admin</span>
+            koda <span className="text-blue-600">Admin</span>
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Sign in with your administrator credentials

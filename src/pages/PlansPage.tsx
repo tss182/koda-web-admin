@@ -24,8 +24,21 @@ import type {
 } from "../types/admin";
 
 type StatusFilter = "all" | "active" | "inactive";
+type ProductFilter = "all" | "api" | "db";
+
+const PRODUCT_OPTIONS: Array<{ value: "api" | "db"; label: string }> = [
+  { value: "api", label: "Koda API" },
+  { value: "db", label: "Koda DB" },
+];
+
+function normalizePlanProduct(product?: string): string {
+  const p = (product || "api").trim().toLowerCase();
+  if (p === "db" || p === "koda-db") return "db";
+  return "api";
+}
 
 interface PlanFormState {
+  product: "api" | "db";
   name: string;
   type: string;
   min_seats: string;
@@ -58,8 +71,9 @@ function formatPrice(amount: number, currency: string): string {
   return `${currency} ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 }
 
-function buildEmptyPlanForm(nextSortOrder: number): PlanFormState {
+function buildEmptyPlanForm(nextSortOrder: number, defaultProduct: "api" | "db" = "api"): PlanFormState {
   return {
+    product: defaultProduct,
     name: "",
     type: "pro",
     min_seats: "0",
@@ -73,6 +87,7 @@ function buildEmptyPlanForm(nextSortOrder: number): PlanFormState {
 
 function buildEditPlanForm(plan: AdminPlan): PlanFormState {
   return {
+    product: normalizePlanProduct(plan.product) === "db" ? "db" : "api",
     name: plan.name,
     type: plan.type,
     min_seats: String(plan.min_seats),
@@ -117,6 +132,7 @@ export function PlansPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [productFilter, setProductFilter] = useState<ProductFilter>("all");
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // Master Plan Modal
@@ -152,15 +168,20 @@ export function PlansPage() {
   }, [loadPlans]);
 
   const filteredPlans = useMemo(() => {
-    if (statusFilter === "active") return plans.filter((p) => p.is_active);
-    if (statusFilter === "inactive") return plans.filter((p) => !p.is_active);
-    return plans;
-  }, [plans, statusFilter]);
+    return plans.filter((p) => {
+      if (productFilter !== "all" && normalizePlanProduct(p.product) !== productFilter) {
+        return false;
+      }
+      if (statusFilter === "active" && !p.is_active) return false;
+      if (statusFilter === "inactive" && p.is_active) return false;
+      return true;
+    });
+  }, [plans, productFilter, statusFilter]);
 
   // Master Plan modal handlers
   const openCreatePlanModal = () => {
     setEditingPlan(null);
-    setPlanForm(buildEmptyPlanForm(plans.length + 1));
+    setPlanForm(buildEmptyPlanForm(plans.length + 1, productFilter === "db" ? "db" : "api"));
     setPlanFormError(null);
     setPlanModalOpen(true);
   };
@@ -209,6 +230,7 @@ export function PlansPage() {
     try {
       if (editingPlan) {
         const payload: AdminUpdatePlanPayload = {
+          product: planForm.product,
           name,
           type,
           min_seats: minSeats,
@@ -222,6 +244,7 @@ export function PlansPage() {
         setSuccessMsg(t("plans.updateSuccess"));
       } else {
         const payload: AdminCreatePlanPayload = {
+          product: planForm.product,
           name,
           type,
           min_seats: minSeats,
@@ -456,7 +479,30 @@ export function PlansPage() {
           <p className="mt-1 text-sm text-slate-600">{t("plans.subtitle")}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
+            {(
+              [
+                { key: "all", label: "All Products" },
+                { key: "api", label: "Koda API" },
+                { key: "db", label: "Koda DB" },
+              ] as Array<{ key: ProductFilter; label: string }>
+            ).map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setProductFilter(key)}
+                className={`rounded-md px-3 py-1.5 transition ${
+                  productFilter === key
+                    ? "bg-blue-600 text-white"
+                    : "text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
             {(["all", "active", "inactive"] as StatusFilter[]).map((key) => (
               <button
@@ -542,6 +588,15 @@ export function PlansPage() {
                     </Badge>
                     <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
                       {plan.id}
+                    </span>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                        normalizePlanProduct(plan.product) === "db"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-indigo-50 text-indigo-700"
+                      }`}
+                    >
+                      {normalizePlanProduct(plan.product) === "db" ? "Koda DB" : "Koda API"}
                     </span>
                     <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium uppercase text-blue-700">
                       {plan.type}
@@ -717,7 +772,27 @@ export function PlansPage() {
                 </div>
               )}
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">Product</label>
+                  <select
+                    value={planForm.product}
+                    onChange={(e) =>
+                      setPlanForm((prev) => ({
+                        ...prev,
+                        product: e.target.value === "db" ? "db" : "api",
+                      }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  >
+                    {PRODUCT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <label className="block text-xs font-medium text-slate-700">{t("plans.name")}</label>
                   <input
