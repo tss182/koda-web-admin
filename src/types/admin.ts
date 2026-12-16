@@ -307,6 +307,7 @@ export type VoucherDiscountType = "percentage" | "fixed" | "free_trial";
 
 export interface VoucherPlanSummary {
   id: string;
+  product?: string;
   name: string;
   type: string;
 }
@@ -315,6 +316,21 @@ export interface VoucherUserSummary {
   id: string;
   name: string;
   email: string;
+}
+
+export interface VoucherRedemptionSummary {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  invoice_id: string;
+  product: string;
+  plan_id: string;
+  plan_name: string;
+  discount_amount: number;
+  total_amount: number;
+  invoice_status: string;
+  created_at: string;
 }
 
 export interface Voucher {
@@ -334,6 +350,7 @@ export interface Voucher {
   plans?: VoucherPlanSummary[];
   user_ids: string[];
   users?: VoucherUserSummary[];
+  redemptions?: VoucherRedemptionSummary[];
   created_at: string;
   updated_at: string;
 }

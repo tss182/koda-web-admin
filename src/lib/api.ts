@@ -353,6 +353,10 @@ export const adminApi = {
     return request<VoucherListResponse>(`/v1/platform/admin/vouchers${buildQuery(params)}`);
   },
 
+  getVoucher(id: string): Promise<Voucher> {
+    return request<Voucher>(`/v1/platform/admin/vouchers/${encodeURIComponent(id)}`);
+  },
+
   createVoucher(payload: CreateVoucherPayload): Promise<Voucher> {
     return request<Voucher>("/v1/platform/admin/vouchers", {
       method: "POST",

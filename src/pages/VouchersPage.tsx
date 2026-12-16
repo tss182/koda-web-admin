@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Calendar,
   Edit2,
+  Eye,
   Loader2,
   Plus,
   RefreshCw,
@@ -44,6 +45,16 @@ function formatCurrency(val: number): string {
   return `Rp ${Number(val || 0).toLocaleString("id-ID")}`;
 }
 
+function normalizeProduct(product?: string): "api" | "db" {
+  const p = (product || "api").trim().toLowerCase();
+  if (p === "db" || p === "koda-db") return "db";
+  return "api";
+}
+
+function productLabel(product?: string): string {
+  return normalizeProduct(product) === "db" ? "Koda DB" : "Koda API";
+}
+
 export function VouchersPage() {
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [plans, setPlans] = useState<AdminPlan[]>([]);
@@ -51,12 +62,18 @@ export function VouchersPage() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [productFilter, setProductFilter] = useState<string>("");
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [editingVoucher, setEditingVoucher] = useState<Voucher | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Detail modal state
+  const [detailVoucher, setDetailVoucher] = useState<Voucher | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
 
   // Form fields
   const [code, setCode] = useState("");
@@ -102,6 +119,14 @@ export function VouchersPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const filteredVouchers = useMemo(() => {
+    if (!productFilter) return vouchers;
+    return vouchers.filter((v) => {
+      if (!v.plans || v.plans.length === 0) return true;
+      return v.plans.some((p) => normalizeProduct(p.product) === productFilter);
+    });
+  }, [vouchers, productFilter]);
 
   useEffect(() => {
     const q = userSearch.trim();
@@ -278,6 +303,20 @@ export function VouchersPage() {
     }
   };
 
+  const openDetailModal = async (v: Voucher) => {
+    setDetailVoucher(v);
+    setDetailError(null);
+    setDetailLoading(true);
+    try {
+      const full = await adminApi.getVoucher(v.id);
+      setDetailVoucher(full);
+    } catch (err) {
+      setDetailError(err instanceof ApiError ? err.message : "Failed to load voucher details");
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -321,6 +360,15 @@ export function VouchersPage() {
           />
         </div>
         <select
+          value={productFilter}
+          onChange={(e) => setProductFilter(e.target.value)}
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
+        >
+          <option value="">All Products</option>
+          <option value="api">Koda API</option>
+          <option value="db">Koda DB</option>
+        </select>
+        <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
@@ -343,7 +391,7 @@ export function VouchersPage() {
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
           </div>
-        ) : vouchers.length === 0 ? (
+        ) : filteredVouchers.length === 0 ? (
           <div className="py-16 text-center text-sm text-slate-500">
             No vouchers found. Click "Create Voucher" to add one.
           </div>
@@ -355,7 +403,7 @@ export function VouchersPage() {
                   <th className="px-4 py-3">Code &amp; Description</th>
                   <th className="px-4 py-3">Discount / Trial</th>
                   <th className="px-4 py-3">Usage / Quota</th>
-                  <th className="px-4 py-3">Plans</th>
+                  <th className="px-4 py-3">Plans / Product</th>
                   <th className="px-4 py-3">Users</th>
                   <th className="px-4 py-3">Period</th>
                   <th className="px-4 py-3">Status</th>
@@ -363,7 +411,7 @@ export function VouchersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {vouchers.map((v) => (
+                {filteredVouchers.map((v) => (
                   <tr key={v.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
@@ -397,15 +445,20 @@ export function VouchersPage() {
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
                       {!v.plans || v.plans.length === 0 ? (
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">All Plans</span>
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">All Plans (All Products)</span>
                       ) : (
                         <div className="flex flex-wrap gap-1">
                           {v.plans.map((p) => (
                             <span
                               key={p.id}
-                              className="rounded-md bg-blue-50 px-2 py-0.5 font-medium text-blue-700"
+                              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium ${
+                                normalizeProduct(p.product) === "db"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-blue-50 text-blue-700"
+                              }`}
                             >
-                              {p.name}
+                              <span>{p.name}</span>
+                              <span className="text-[10px] opacity-75">· {productLabel(p.product)}</span>
                             </span>
                           ))}
                         </div>
@@ -442,6 +495,14 @@ export function VouchersPage() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => void openDetailModal(v)}
+                          className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-blue-600"
+                          title="Detail"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEditModal(v)}
@@ -670,6 +731,15 @@ export function VouchersPage() {
                             className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
                           />
                           <span className="font-medium">{p.name}</span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                              normalizeProduct(p.product) === "db"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-indigo-50 text-indigo-700"
+                            }`}
+                          >
+                            {productLabel(p.product)}
+                          </span>
                         </div>
                         <span className="text-slate-500">
                           {p.pricings && p.pricings.length > 0
@@ -758,6 +828,235 @@ export function VouchersPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Detail Modal */}
+      {detailVoucher && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Tag className="h-4 w-4 text-blue-600" />
+                  <h2 className="font-mono text-lg font-bold text-slate-900">
+                    {detailVoucher.code}
+                  </h2>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                      detailVoucher.is_active
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {detailVoucher.is_active ? "Active" : "Inactive"}
+                  </span>
+                </div>
+                {detailVoucher.description && (
+                  <p className="mt-1 text-xs text-slate-500">{detailVoucher.description}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailVoucher(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {detailError && (
+              <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {detailError}
+              </div>
+            )}
+
+            <div className="mt-4 space-y-5">
+              {/* Summary grid */}
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs sm:grid-cols-4">
+                <div>
+                  <div className="text-[11px] text-slate-400">Discount / Trial</div>
+                  <div className="mt-0.5 font-semibold text-slate-900">
+                    {detailVoucher.discount_type === "free_trial"
+                      ? `Free Trial (${detailVoucher.trial_days} days)`
+                      : detailVoucher.discount_type === "percentage"
+                        ? `${detailVoucher.discount_value}%`
+                        : formatCurrency(detailVoucher.discount_value)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-slate-400">Usage / Quota</div>
+                  <div className="mt-0.5 font-semibold text-slate-900">
+                    {detailVoucher.used_count ?? 0} /{" "}
+                    {detailVoucher.quota > 0 ? detailVoucher.quota : "∞"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-slate-400">Max / User</div>
+                  <div className="mt-0.5 font-semibold text-slate-900">
+                    {detailVoucher.max_used_per_user > 0 ? detailVoucher.max_used_per_user : "∞"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-slate-400">Active Period</div>
+                  <div className="mt-0.5 font-medium text-slate-900">
+                    {formatDate(detailVoucher.start_date)} – {formatDate(detailVoucher.end_date)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Eligible Plans & Products */}
+              <div className="rounded-xl border border-slate-200 p-4">
+                <div className="text-xs font-semibold text-slate-900">
+                  Eligible Products &amp; Plans
+                </div>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Vouchers can be assigned to multiple plans across any product, or left unrestricted for all paid plans.
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {!detailVoucher.plans || detailVoucher.plans.length === 0 ? (
+                    <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                      All Products &amp; Paid Plans (Koda API &amp; Koda DB)
+                    </span>
+                  ) : (
+                    detailVoucher.plans.map((p) => (
+                      <span
+                        key={p.id}
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${
+                          normalizeProduct(p.product) === "db"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-blue-50 text-blue-700"
+                        }`}
+                      >
+                        <span>{p.name}</span>
+                        <span className="text-[10px] opacity-80">· {productLabel(p.product)}</span>
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Eligible Users */}
+              <div className="rounded-xl border border-slate-200 p-4">
+                <div className="text-xs font-semibold text-slate-900">Eligible Users</div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {!detailVoucher.users || detailVoucher.users.length === 0 ? (
+                    <span className="text-xs text-slate-500">All Users</span>
+                  ) : (
+                    detailVoucher.users.map((u) => (
+                      <span
+                        key={u.id}
+                        className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800"
+                      >
+                        <Users className="h-3 w-3" />
+                        <span>{u.name || u.email}</span>
+                        {u.name && <span className="text-[10px] opacity-75">({u.email})</span>}
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Where voucher has been used (redemptions) */}
+              <div className="rounded-xl border border-slate-200 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-900">
+                      Usage History ({detailVoucher.redemptions?.length ?? 0})
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      Invoices and products where this voucher has been redeemed.
+                    </p>
+                  </div>
+                </div>
+
+                {detailLoading ? (
+                  <div className="flex items-center justify-center py-8 text-xs text-slate-500">
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+                    Loading redemption history...
+                  </div>
+                ) : !detailVoucher.redemptions || detailVoucher.redemptions.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-slate-400">
+                    This voucher has not been redeemed yet.
+                  </div>
+                ) : (
+                  <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200">
+                    <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+                      <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
+                        <tr>
+                          <th className="px-3 py-2">User</th>
+                          <th className="px-3 py-2">Product / Plan</th>
+                          <th className="px-3 py-2">Invoice</th>
+                          <th className="px-3 py-2">Discount / Total</th>
+                          <th className="px-3 py-2">Status</th>
+                          <th className="px-3 py-2">Redeemed At</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {detailVoucher.redemptions.map((r) => (
+                          <tr key={r.id} className="hover:bg-slate-50/70">
+                            <td className="px-3 py-2">
+                              <div className="font-medium text-slate-900">{r.user_name || "—"}</div>
+                              <div className="text-[11px] text-slate-500">{r.user_email || r.user_id}</div>
+                            </td>
+                            <td className="px-3 py-2">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                    normalizeProduct(r.product) === "db"
+                                      ? "bg-emerald-50 text-emerald-700"
+                                      : "bg-indigo-50 text-indigo-700"
+                                  }`}
+                                >
+                                  {productLabel(r.product)}
+                                </span>
+                                <span className="font-medium text-slate-700">
+                                  {r.plan_name || r.plan_id || "—"}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 font-mono text-[11px] text-slate-600">
+                              {r.invoice_id}
+                            </td>
+                            <td className="px-3 py-2">
+                              <div className="font-semibold text-emerald-600">
+                                -{formatCurrency(r.discount_amount)}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                Total: {formatCurrency(r.total_amount)}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 capitalize">
+                              <span
+                                className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                  r.invoice_status === "paid"
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-slate-100 text-slate-600"
+                                }`}
+                              >
+                                {r.invoice_status || "—"}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 text-slate-500">{formatDate(r.created_at)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end border-t border-slate-200 pt-4">
+              <button
+                type="button"
+                onClick={() => setDetailVoucher(null)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

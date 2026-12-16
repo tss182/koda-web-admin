@@ -271,8 +271,8 @@ export function InvoicesPage() {
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500 focus:bg-white"
           >
             <option value="">All Products</option>
-            <option value="koda-api">koda-api</option>
-            <option value="koda-db">koda-db</option>
+            <option value="api">Koda API</option>
+            <option value="db">Koda DB</option>
           </select>
         </div>
 
@@ -355,8 +355,14 @@ export function InvoicesPage() {
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                         <span>{inv.plan_id || inv.workspace_name || "—"}</span>
                         {inv.product && (
-                          <span className="rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-700">
-                            {inv.product}
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                              inv.product === "db" || inv.product === "koda-db"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-indigo-50 text-indigo-700"
+                            }`}
+                          >
+                            {inv.product === "db" || inv.product === "koda-db" ? "Koda DB" : "Koda API"}
                           </span>
                         )}
                       </div>
@@ -507,7 +513,11 @@ export function InvoicesPage() {
               <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 p-3.5">
                 <div>
                   <div className="text-[11px] text-slate-400">Product</div>
-                  <div className="mt-0.5 font-mono font-medium text-slate-900">{detailTarget.product || "koda-api"}</div>
+                  <div className="mt-0.5 font-medium text-slate-900">
+                    {detailTarget.product === "db" || detailTarget.product === "koda-db"
+                      ? "Koda DB"
+                      : "Koda API"}
+                  </div>
                 </div>
                 <div>
                   <div className="text-[11px] text-slate-400">Type</div>
