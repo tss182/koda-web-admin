@@ -152,6 +152,7 @@ export interface AppReleaseHistory {
 
 export interface ReleaseDetail {
   id: string;
+  product?: string;
   version: string;
   title: string;
   changelog: string;
