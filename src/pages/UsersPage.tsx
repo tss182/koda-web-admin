@@ -4,10 +4,12 @@ import { Badge, statusVariant } from "../components/ui/Badge";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR, formatDate, formatDateTime } from "../lib/format";
+import { getPaymentMethodName, usePaymentMethodNames } from "../lib/paymentMethods";
 import type { AdminUserDetailResponse, AdminUserSummary } from "../types/admin";
 
 export function UsersPage() {
   const { t } = useI18n();
+  const paymentNameMap = usePaymentMethodNames();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [plan, setPlan] = useState("");
@@ -757,7 +759,7 @@ export function UsersPage() {
                                     Manual Confirmation
                                   </span>
                                 ) : (
-                                  <p>{inv.payment_method || "—"}</p>
+                                  <p>{getPaymentMethodName(inv.payment_method, paymentNameMap)}</p>
                                 )}
                                 {inv.note && (
                                   <p className="mt-0.5 text-[11px] text-slate-700">{inv.note}</p>

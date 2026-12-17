@@ -200,9 +200,13 @@ export const adminApi = {
     });
   },
 
-  getDashboard(start_date?: string, end_date?: string): Promise<AdminDashboardResponse> {
+  getDashboard(start_date?: string, end_date?: string, product?: string): Promise<AdminDashboardResponse> {
     return request<AdminDashboardResponse>(
-      `/v1/platform/admin/dashboard${buildQuery({ start_date, end_date })}`,
+      `/v1/platform/admin/dashboard${buildQuery({
+        start_date,
+        end_date,
+        product: product && product !== "all" ? product : undefined,
+      })}`,
     );
   },
 

@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, Loader2, Rec
 import { Badge, statusVariant } from "../components/ui/Badge";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR, formatDateTime } from "../lib/format";
+import { getPaymentMethodName, usePaymentMethodNames } from "../lib/paymentMethods";
 import type { AdminInvoiceSummary, AdminUserSummary } from "../types/admin";
 
 export function InvoicesPage() {
@@ -16,6 +17,7 @@ export function InvoicesPage() {
   const [productFilter, setProductFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const paymentNameMap = usePaymentMethodNames();
 
   // Multi-user filter state
   const [selectedUsers, setSelectedUsers] = useState<AdminUserSummary[]>([]);
@@ -386,7 +388,7 @@ export function InvoicesPage() {
                             Manual Confirmation
                           </span>
                         ) : (
-                          <span>{inv.payment_method || "—"}</span>
+                          <span>{getPaymentMethodName(inv.payment_method, paymentNameMap)}</span>
                         )}
                       </div>
                       {inv.note && <div className="mt-1 text-[11px] text-slate-500">{inv.note}</div>}
@@ -546,7 +548,16 @@ export function InvoicesPage() {
                 </div>
                 <div>
                   <div className="text-[11px] text-slate-400">Payment Method</div>
-                  <div className="mt-0.5 font-medium text-slate-900">{detailTarget.payment_method || "—"}</div>
+                  <div className="mt-0.5 font-medium text-slate-900">
+                    {detailTarget.payment_method === "manual_confirmation" ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                        <ShieldCheck className="h-3 w-3" />
+                        Manual Confirmation
+                      </span>
+                    ) : (
+                      getPaymentMethodName(detailTarget.payment_method, paymentNameMap)
+                    )}
+                  </div>
                 </div>
                 {(detailTarget.period_start || detailTarget.period_end) && (
                   <div className="col-span-2">
