@@ -201,12 +201,35 @@ export interface FeedbackListResponse {
   total_pages: number;
 }
 
+export interface PaymentGroup {
+  id: string;
+  name: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface AdminPaymentMethodItem {
+  provider?: string;
   payment_method: string;
   payment_name: string;
   payment_image: string;
   total_fee: string;
   is_active: boolean;
+  min_amount: number;
+  sort_order: number;
+  group_id?: string | null;
+  group_name?: string;
+}
+
+export interface SavePaymentMethodConfigItem {
+  code: string;
+  provider?: string;
+  name: string;
+  is_enabled: boolean;
+  min_amount: number;
+  sort_order: number;
+  group_id?: string | null;
 }
 
 export interface DockerContainerInfo {
@@ -242,6 +265,7 @@ export interface AdminPlanPricing {
 export interface AdminPlan {
   id: string;
   product?: string;
+  products?: string[];
   name: string;
   type: string;
   min_seats: number;
@@ -258,6 +282,7 @@ export interface AdminPlan {
 export interface AdminCreatePlanPayload {
   id?: string;
   product?: string;
+  products?: string[];
   name: string;
   type: string;
   min_seats: number;
@@ -270,6 +295,7 @@ export interface AdminCreatePlanPayload {
 
 export interface AdminUpdatePlanPayload {
   product?: string;
+  products?: string[];
   name?: string;
   type?: string;
   min_seats?: number;
@@ -397,6 +423,7 @@ export interface AdminInvoiceSummary {
   plan_pricing_id?: string;
   billing_period?: string;
   product: string;
+  products?: string[];
   type: string;
   seats: number;
   price: number;

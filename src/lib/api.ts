@@ -334,6 +334,51 @@ export const adminApi = {
     });
   },
 
+  savePaymentConfigs(methods: import("../types/admin").SavePaymentMethodConfigItem[]): Promise<AdminPaymentMethodItem[]> {
+    return request<AdminPaymentMethodItem[]>("/v1/platform/admin/payments/configs", {
+      method: "PUT",
+      body: JSON.stringify({ methods }),
+    });
+  },
+
+  listPaymentGroups(): Promise<import("../types/admin").PaymentGroup[]> {
+    return request<import("../types/admin").PaymentGroup[]>("/v1/platform/admin/payment-groups");
+  },
+
+  createPaymentGroup(name: string, sort_order?: number): Promise<import("../types/admin").PaymentGroup> {
+    return request<import("../types/admin").PaymentGroup>("/v1/platform/admin/payment-groups", {
+      method: "POST",
+      body: JSON.stringify({ name, sort_order: sort_order ?? 0 }),
+    });
+  },
+
+  updatePaymentGroup(id: string, name: string, sort_order?: number): Promise<import("../types/admin").PaymentGroup> {
+    return request<import("../types/admin").PaymentGroup>(`/v1/platform/admin/payment-groups/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({ name, sort_order: sort_order ?? 0 }),
+    });
+  },
+
+  deletePaymentGroup(id: string): Promise<void> {
+    return request<void>(`/v1/platform/admin/payment-groups/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+
+  reorderPaymentGroups(group_ids: string[]): Promise<import("../types/admin").PaymentGroup[]> {
+    return request<import("../types/admin").PaymentGroup[]>("/v1/platform/admin/payment-groups/reorder", {
+      method: "PUT",
+      body: JSON.stringify({ group_ids }),
+    });
+  },
+
+  setGroupMinAmount(id: string, min_amount: number): Promise<void> {
+    return request<void>(`/v1/platform/admin/payment-groups/${encodeURIComponent(id)}/min-amount`, {
+      method: "PUT",
+      body: JSON.stringify({ min_amount }),
+    });
+  },
+
   listDockerContainers(): Promise<DockerContainerInfo[]> {
     return request<DockerContainerInfo[]>("/v1/platform/admin/docker/containers");
   },

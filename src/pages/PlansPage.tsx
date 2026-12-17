@@ -31,14 +31,23 @@ const PRODUCT_OPTIONS: Array<{ value: "api" | "db"; label: string }> = [
   { value: "db", label: "Koda DB" },
 ];
 
-function normalizePlanProduct(product?: string): string {
+function normalizePlanProduct(product?: string): "api" | "db" {
   const p = (product || "api").trim().toLowerCase();
-  if (p === "db" || p === "koda-db") return "db";
+  if (p === "db" || p === "koda-db" || p === "koda_db") return "db";
   return "api";
 }
 
+function getPlanProducts(plan: { product?: string; products?: string[] }): Array<"api" | "db"> {
+  const raw = plan.products && plan.products.length > 0 ? plan.products : [plan.product || "api"];
+  const set = new Set<"api" | "db">(raw.map((p) => normalizePlanProduct(p)));
+  const out: Array<"api" | "db"> = [];
+  if (set.has("api")) out.push("api");
+  if (set.has("db")) out.push("db");
+  return out.length > 0 ? out : ["api"];
+}
+
 interface PlanFormState {
-  product: "api" | "db";
+  products: Array<"api" | "db">;
   name: string;
   type: string;
   min_seats: string;
@@ -73,7 +82,7 @@ function formatPrice(amount: number, currency: string): string {
 
 function buildEmptyPlanForm(nextSortOrder: number, defaultProduct: "api" | "db" = "api"): PlanFormState {
   return {
-    product: defaultProduct,
+    products: [defaultProduct],
     name: "",
     type: "pro",
     min_seats: "0",
@@ -87,7 +96,7 @@ function buildEmptyPlanForm(nextSortOrder: number, defaultProduct: "api" | "db" 
 
 function buildEditPlanForm(plan: AdminPlan): PlanFormState {
   return {
-    product: normalizePlanProduct(plan.product) === "db" ? "db" : "api",
+    products: getPlanProducts(plan),
     name: plan.name,
     type: plan.type,
     min_seats: String(plan.min_seats),
@@ -169,7 +178,7 @@ export function PlansPage() {
 
   const filteredPlans = useMemo(() => {
     return plans.filter((p) => {
-      if (productFilter !== "all" && normalizePlanProduct(p.product) !== productFilter) {
+      if (productFilter !== "all" && !getPlanProducts(p).includes(productFilter)) {
         return false;
       }
       if (statusFilter === "active" && !p.is_active) return false;
@@ -210,6 +219,10 @@ export function PlansPage() {
       setPlanFormError("Plan name and type are required.");
       return;
     }
+    if (planForm.products.length === 0) {
+      setPlanFormError("Select at least one product.");
+      return;
+    }
 
     const minSeats = Number.parseInt(planForm.min_seats, 10) || 0;
     const maxSeats = Number.parseInt(planForm.max_seats, 10) || 0;
@@ -230,7 +243,8 @@ export function PlansPage() {
     try {
       if (editingPlan) {
         const payload: AdminUpdatePlanPayload = {
-          product: planForm.product,
+          product: planForm.products[0],
+          products: planForm.products,
           name,
           type,
           min_seats: minSeats,
@@ -244,7 +258,8 @@ export function PlansPage() {
         setSuccessMsg(t("plans.updateSuccess"));
       } else {
         const payload: AdminCreatePlanPayload = {
-          product: planForm.product,
+          product: planForm.products[0],
+          products: planForm.products,
           name,
           type,
           min_seats: minSeats,
@@ -589,15 +604,18 @@ export function PlansPage() {
                     <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
                       {plan.id}
                     </span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                        normalizePlanProduct(plan.product) === "db"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-indigo-50 text-indigo-700"
-                      }`}
-                    >
-                      {normalizePlanProduct(plan.product) === "db" ? "Koda DB" : "Koda API"}
-                    </span>
+                    {getPlanProducts(plan).map((prod) => (
+                      <span
+                        key={prod}
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                          prod === "db"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-indigo-50 text-indigo-700"
+                        }`}
+                      >
+                        {prod === "db" ? "Koda DB" : "Koda API"}
+                      </span>
+                    ))}
                     <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium uppercase text-blue-700">
                       {plan.type}
                     </span>
@@ -774,23 +792,37 @@ export function PlansPage() {
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Product</label>
-                  <select
-                    value={planForm.product}
-                    onChange={(e) =>
-                      setPlanForm((prev) => ({
-                        ...prev,
-                        product: e.target.value === "db" ? "db" : "api",
-                      }))
-                    }
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  >
-                    {PRODUCT_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="block text-xs font-medium text-slate-700">Products</label>
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    {PRODUCT_OPTIONS.map((opt) => {
+                      const checked = planForm.products.includes(opt.value);
+                      return (
+                        <label
+                          key={opt.value}
+                          className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                            checked
+                              ? "border-blue-500 bg-blue-50 text-blue-700"
+                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setPlanForm((prev) => {
+                                const next = checked
+                                  ? prev.products.filter((p) => p !== opt.value)
+                                  : [...prev.products, opt.value];
+                                return { ...prev, products: next };
+                              })
+                            }
+                            className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          {opt.label}
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div>

@@ -354,17 +354,18 @@ export function InvoicesPage() {
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                         <span>{inv.plan_id || inv.workspace_name || "—"}</span>
-                        {inv.product && (
+                        {(inv.products && inv.products.length > 0 ? inv.products : inv.product ? [inv.product] : []).map((prod) => (
                           <span
+                            key={prod}
                             className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
-                              inv.product === "db" || inv.product === "koda-db"
+                              prod === "db" || prod === "koda-db"
                                 ? "bg-emerald-50 text-emerald-700"
                                 : "bg-indigo-50 text-indigo-700"
                             }`}
                           >
-                            {inv.product === "db" || inv.product === "koda-db" ? "Koda DB" : "Koda API"}
+                            {prod === "db" || prod === "koda-db" ? "Koda DB" : "Koda API"}
                           </span>
-                        )}
+                        ))}
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -512,11 +513,23 @@ export function InvoicesPage() {
               {/* Subscription & Billing */}
               <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 p-3.5">
                 <div>
-                  <div className="text-[11px] text-slate-400">Product</div>
-                  <div className="mt-0.5 font-medium text-slate-900">
-                    {detailTarget.product === "db" || detailTarget.product === "koda-db"
-                      ? "Koda DB"
-                      : "Koda API"}
+                  <div className="text-[11px] text-slate-400">Products</div>
+                  <div className="mt-0.5 flex flex-wrap gap-1 font-medium text-slate-900">
+                    {(detailTarget.products && detailTarget.products.length > 0
+                      ? detailTarget.products
+                      : [detailTarget.product]
+                    ).map((prod) => (
+                      <span
+                        key={prod}
+                        className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${
+                          prod === "db" || prod === "koda-db"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-indigo-50 text-indigo-700"
+                        }`}
+                      >
+                        {prod === "db" || prod === "koda-db" ? "Koda DB" : "Koda API"}
+                      </span>
+                    ))}
                   </div>
                 </div>
                 <div>
