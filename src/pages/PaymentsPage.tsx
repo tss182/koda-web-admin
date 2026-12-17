@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
   Check,
   CreditCard,
   FolderPlus,
+  GripVertical,
   Loader2,
   Pencil,
   RefreshCw,
@@ -40,6 +37,23 @@ export function PaymentsPage() {
 
   // Batch min payment input per group
   const [batchMinByGroup, setBatchMinByGroup] = useState<Record<string, string>>({});
+
+  // Drag and drop state
+  const [groupDragHandleId, setGroupDragHandleId] = useState<string | null>(null);
+  const [draggedGroupId, setDraggedGroupId] = useState<string | null>(null);
+  const [dragOverGroupId, setDragOverGroupId] = useState<string | null>(null);
+  const [draggedMethodCode, setDraggedMethodCode] = useState<string | null>(null);
+  const [dragOverMethodCode, setDragOverMethodCode] = useState<string | null>(null);
+  const [dragOverSectionKey, setDragOverSectionKey] = useState<string | null>(null);
+
+  const resetDragState = useCallback(() => {
+    setGroupDragHandleId(null);
+    setDraggedGroupId(null);
+    setDragOverGroupId(null);
+    setDraggedMethodCode(null);
+    setDragOverMethodCode(null);
+    setDragOverSectionKey(null);
+  }, []);
 
   const loadPayments = useCallback(async () => {
     setLoading(true);
@@ -120,11 +134,12 @@ export function PaymentsPage() {
     }
   };
 
-  const moveGroup = async (index: number, direction: -1 | 1) => {
-    const targetIndex = index + direction;
-    if (targetIndex < 0 || targetIndex >= groups.length) return;
+  const reorderGroupsById = async (sourceGroupId: string, targetGroupId: string) => {
+    const sourceIndex = groups.findIndex((g) => g.id === sourceGroupId);
+    const targetIndex = groups.findIndex((g) => g.id === targetGroupId);
+    if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
     const reordered = [...groups];
-    const [moved] = reordered.splice(index, 1);
+    const [moved] = reordered.splice(sourceIndex, 1);
     reordered.splice(targetIndex, 0, moved);
     const withSort = reordered.map((g, idx) => ({ ...g, sort_order: idx + 1 }));
     setGroups(withSort);
@@ -199,29 +214,78 @@ export function PaymentsPage() {
     );
   };
 
-  const moveMethodInGroup = (groupKey: string, code: string, direction: -1 | 1) => {
+  const moveMethodToTarget = (
+    sourceCode: string,
+    targetGroupKey: string,
+    targetMethodCode?: string,
+  ) => {
     setSavedMsg(null);
-    const groupItems = methods
-      .filter((m) => (m.group_id || UNGROUPED_KEY) === groupKey)
-      .sort((a, b) => a.sort_order - b.sort_order || a.payment_name.localeCompare(b.payment_name));
+    const targetGroupId = targetGroupKey === UNGROUPED_KEY ? null : targetGroupKey;
+    const targetGroup = groups.find((g) => g.id === targetGroupId);
 
-    const idx = groupItems.findIndex((m) => m.payment_method === code);
-    const targetIdx = idx + direction;
-    if (idx < 0 || targetIdx < 0 || targetIdx >= groupItems.length) return;
+    setMethods((prev) => {
+      const sourceItem = prev.find((m) => m.payment_method === sourceCode);
+      if (!sourceItem) return prev;
 
-    const reordered = [...groupItems];
-    const [moved] = reordered.splice(idx, 1);
-    reordered.splice(targetIdx, 0, moved);
+      const sourceGroupKey =
+        sourceItem.group_id && groups.some((g) => g.id === sourceItem.group_id)
+          ? sourceItem.group_id
+          : UNGROUPED_KEY;
 
-    const newOrderByCode = new Map<string, number>();
-    reordered.forEach((m, i) => newOrderByCode.set(m.payment_method, i + 1));
+      const sortList = (list: AdminPaymentMethodItem[]) =>
+        [...list].sort((a, b) => a.sort_order - b.sort_order || a.payment_name.localeCompare(b.payment_name));
 
-    setMethods((prev) =>
-      prev.map((m) => {
+      const currentTargetFull = sortList(
+        prev.filter((m) => {
+          const mKey = m.group_id && groups.some((g) => g.id === m.group_id) ? m.group_id : UNGROUPED_KEY;
+          return mKey === targetGroupKey;
+        }),
+      );
+
+      const sourceIdxInTarget =
+        sourceGroupKey === targetGroupKey
+          ? currentTargetFull.findIndex((m) => m.payment_method === sourceCode)
+          : -1;
+      const targetIdxInFull = targetMethodCode
+        ? currentTargetFull.findIndex((m) => m.payment_method === targetMethodCode)
+        : -1;
+
+      const targetItems = currentTargetFull.filter((m) => m.payment_method !== sourceCode);
+      const updatedSource: AdminPaymentMethodItem = {
+        ...sourceItem,
+        group_id: targetGroupId,
+        group_name: targetGroup?.name ?? "",
+      };
+
+      if (targetMethodCode) {
+        const idxWithoutSource = targetItems.findIndex((m) => m.payment_method === targetMethodCode);
+        if (idxWithoutSource >= 0) {
+          const insertIdx =
+            sourceIdxInTarget >= 0 && targetIdxInFull > sourceIdxInTarget
+              ? idxWithoutSource + 1
+              : idxWithoutSource;
+          targetItems.splice(insertIdx, 0, updatedSource);
+        } else {
+          targetItems.push(updatedSource);
+        }
+      } else {
+        targetItems.push(updatedSource);
+      }
+
+      const newOrderByCode = new Map<string, number>();
+      targetItems.forEach((m, i) => newOrderByCode.set(m.payment_method, i + 1));
+
+      return prev.map((m) => {
+        if (m.payment_method === sourceCode) {
+          return {
+            ...updatedSource,
+            sort_order: newOrderByCode.get(sourceCode) ?? m.sort_order,
+          };
+        }
         const nextOrder = newOrderByCode.get(m.payment_method);
         return nextOrder !== undefined ? { ...m, sort_order: nextOrder } : m;
-      }),
-    );
+      });
+    });
   };
 
   const sections = useMemo(() => {
@@ -371,38 +435,76 @@ export function PaymentsPage() {
           {sections.map((section) => {
             const activeInGroup = section.items.filter((m) => m.is_active).length;
             const allSelected = section.items.length > 0 && activeInGroup === section.items.length;
-            const groupIdx = section.group ? groups.findIndex((g) => g.id === section.group?.id) : -1;
             const isEditing = section.group && editingGroupId === section.group.id;
+            const isGroupDragging = Boolean(section.group && draggedGroupId === section.group.id);
+            const isGroupDropTarget = Boolean(
+              (section.group && dragOverGroupId === section.group.id) ||
+                (draggedMethodCode && dragOverSectionKey === section.key && !dragOverMethodCode),
+            );
 
             return (
               <section
                 key={section.key}
-                className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:p-5"
+                draggable={Boolean(section.group && groupDragHandleId === section.group.id)}
+                onDragStart={(e) => {
+                  if (!section.group || groupDragHandleId !== section.group.id) return;
+                  setDraggedGroupId(section.group.id);
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", `group:${section.group.id}`);
+                }}
+                onDragOver={(e) => {
+                  if (draggedGroupId && section.group && draggedGroupId !== section.group.id) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    setDragOverGroupId(section.group.id);
+                  } else if (draggedMethodCode) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    setDragOverSectionKey(section.key);
+                  }
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                    if (section.group && dragOverGroupId === section.group.id) {
+                      setDragOverGroupId(null);
+                    }
+                    if (dragOverSectionKey === section.key) {
+                      setDragOverSectionKey(null);
+                    }
+                  }
+                }}
+                onDrop={(e) => {
+                  if (draggedGroupId && section.group && draggedGroupId !== section.group.id) {
+                    e.preventDefault();
+                    void reorderGroupsById(draggedGroupId, section.group.id);
+                    resetDragState();
+                  } else if (draggedMethodCode) {
+                    e.preventDefault();
+                    moveMethodToTarget(draggedMethodCode, section.key);
+                    resetDragState();
+                  }
+                }}
+                onDragEnd={resetDragState}
+                className={`space-y-4 rounded-2xl border p-4 transition sm:p-5 ${
+                  isGroupDragging
+                    ? "border-blue-300 bg-slate-50/50 opacity-60"
+                    : isGroupDropTarget
+                      ? "border-blue-400 bg-blue-50/30 ring-2 ring-blue-400/40"
+                      : "border-slate-200/80 bg-slate-50/50"
+                }`}
               >
                 {/* Section Header */}
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex flex-wrap items-center gap-2">
                     {section.group && (
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={groupIdx <= 0}
-                          onClick={() => void moveGroup(groupIdx, -1)}
-                          title="Move group up"
-                          className="rounded border border-slate-200 bg-white p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-                        >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={groupIdx < 0 || groupIdx >= groups.length - 1}
-                          onClick={() => void moveGroup(groupIdx, 1)}
-                          title="Move group down"
-                          className="rounded border border-slate-200 bg-white p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-                        >
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      <span
+                        onMouseDown={() => setGroupDragHandleId(section.group!.id)}
+                        onMouseUp={() => setGroupDragHandleId(null)}
+                        title="Drag to reorder group"
+                        className="cursor-grab rounded p-1 text-slate-400 hover:bg-white hover:text-slate-600 active:cursor-grabbing"
+                      >
+                        <GripVertical className="h-4 w-4" />
+                      </span>
                     )}
 
                     {isEditing && section.group ? (
@@ -517,13 +619,56 @@ export function PaymentsPage() {
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {section.items.map((m, idx) => {
                       const active = m.is_active;
+                      const isDragging = draggedMethodCode === m.payment_method;
+                      const isDropTarget = dragOverMethodCode === m.payment_method;
                       return (
                         <div
                           key={m.payment_method}
-                          className={`flex flex-col justify-between gap-3 rounded-xl border p-4 transition ${
-                            active
-                              ? "border-blue-500 bg-white ring-1 ring-blue-500/20"
-                              : "border-slate-200 bg-white/80"
+                          draggable
+                          onDragStart={(e) => {
+                            e.stopPropagation();
+                            const target = e.target as HTMLElement;
+                            if (target.closest("input, select, button")) {
+                              e.preventDefault();
+                              return;
+                            }
+                            setDraggedMethodCode(m.payment_method);
+                            e.dataTransfer.effectAllowed = "move";
+                            e.dataTransfer.setData("text/plain", `method:${m.payment_method}`);
+                          }}
+                          onDragOver={(e) => {
+                            if (!draggedMethodCode || draggedMethodCode === m.payment_method) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            e.dataTransfer.dropEffect = "move";
+                            setDragOverMethodCode(m.payment_method);
+                            setDragOverSectionKey(section.key);
+                          }}
+                          onDragLeave={(e) => {
+                            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                              if (dragOverMethodCode === m.payment_method) {
+                                setDragOverMethodCode(null);
+                              }
+                            }
+                          }}
+                          onDrop={(e) => {
+                            if (!draggedMethodCode) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (draggedMethodCode !== m.payment_method) {
+                              moveMethodToTarget(draggedMethodCode, section.key, m.payment_method);
+                            }
+                            resetDragState();
+                          }}
+                          onDragEnd={resetDragState}
+                          className={`flex cursor-grab flex-col justify-between gap-3 rounded-xl border p-4 transition active:cursor-grabbing ${
+                            isDragging
+                              ? "scale-[0.98] opacity-50"
+                              : isDropTarget
+                                ? "border-blue-500 bg-blue-50/40 ring-2 ring-blue-500/40"
+                                : active
+                                  ? "border-blue-500 bg-white ring-1 ring-blue-500/20"
+                                  : "border-slate-200 bg-white/80"
                           }`}
                         >
                           {/* Top Row: Logo, Name, Active Toggle */}
@@ -604,26 +749,10 @@ export function PaymentsPage() {
                           {/* Sort within group */}
                           <div className="flex items-center justify-between text-[11px] text-slate-400">
                             <span>Order #{idx + 1}</span>
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                disabled={idx === 0}
-                                onClick={() => moveMethodInGroup(section.key, m.payment_method, -1)}
-                                title="Move earlier"
-                                className="rounded border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
-                              >
-                                <ArrowLeft className="h-3 w-3" />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={idx === section.items.length - 1}
-                                onClick={() => moveMethodInGroup(section.key, m.payment_method, 1)}
-                                title="Move later"
-                                className="rounded border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
-                              >
-                                <ArrowRight className="h-3 w-3" />
-                              </button>
-                            </div>
+                            <span className="inline-flex items-center gap-1 text-slate-400">
+                              <GripVertical className="h-3.5 w-3.5" />
+                              Drag to sort
+                            </span>
                           </div>
                         </div>
                       );
