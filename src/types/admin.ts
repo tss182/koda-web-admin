@@ -348,6 +348,22 @@ export interface VoucherPlanSummary {
   type: string;
 }
 
+export interface VoucherProductSummary {
+  code: string;
+  name: string;
+}
+
+export interface VoucherPricingSummary {
+  id: string;
+  plan_id: string;
+  plan_name: string;
+  product?: string;
+  billing_period: string;
+  duration_days: number;
+  discounted_price_per_seat: number;
+  currency: string;
+}
+
 export interface VoucherUserSummary {
   id: string;
   name: string;
@@ -384,6 +400,10 @@ export interface Voucher {
   is_active: boolean;
   plan_ids: string[];
   plans?: VoucherPlanSummary[];
+  product_codes?: string[];
+  products?: VoucherProductSummary[];
+  pricing_ids?: string[];
+  pricings?: VoucherPricingSummary[];
   user_ids: string[];
   users?: VoucherUserSummary[];
   redemptions?: VoucherRedemptionSummary[];
@@ -410,6 +430,8 @@ export interface CreateVoucherPayload {
   end_date: string;
   is_active: boolean;
   plan_ids: string[];
+  product_codes?: string[];
+  pricing_ids?: string[];
   user_ids: string[];
 }
 

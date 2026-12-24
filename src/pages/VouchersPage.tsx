@@ -86,7 +86,8 @@ export function VouchersPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [isActive, setIsActive] = useState(true);
-  const [selectedPlanIds, setSelectedPlanIds] = useState<string[]>([]);
+  const [selectedProductCodes, setSelectedProductCodes] = useState<string[]>([]);
+  const [selectedPricingIds, setSelectedPricingIds] = useState<string[]>([]);
   const [selectedUsers, setSelectedUsers] = useState<VoucherUserSummary[]>([]);
 
   // Optional user search
@@ -123,10 +124,41 @@ export function VouchersPage() {
   const filteredVouchers = useMemo(() => {
     if (productFilter.length === 0) return vouchers;
     return vouchers.filter((v) => {
+      if (v.products && v.products.length > 0) {
+        return v.products.some((p) => productFilter.includes(normalizeProduct(p.code)));
+      }
+      if (v.pricings && v.pricings.length > 0) {
+        return v.pricings.some((p) => !p.product || productFilter.includes(normalizeProduct(p.product)));
+      }
       if (!v.plans || v.plans.length === 0) return true;
       return v.plans.some((p) => productFilter.includes(normalizeProduct(p.product)));
     });
   }, [vouchers, productFilter]);
+
+  const pricingOptions = useMemo(() => {
+    const out: Array<{
+      id: string;
+      planName: string;
+      productId?: string | null;
+      billingPeriod: string;
+      durationDays: number;
+      price: number;
+    }> = [];
+    for (const plan of plans) {
+      for (const pr of plan.pricings ?? []) {
+        if (pr.is_active === false) continue;
+        out.push({
+          id: pr.id,
+          planName: plan.name,
+          productId: plan.product_id,
+          billingPeriod: pr.billing_period,
+          durationDays: pr.duration_days,
+          price: pr.discounted_price_per_seat,
+        });
+      }
+    }
+    return out;
+  }, [plans]);
 
   useEffect(() => {
     const q = userSearch.trim();
@@ -168,7 +200,8 @@ export function VouchersPage() {
     setStartDate(toLocalDatetimeInput(now.toISOString()));
     setEndDate(toLocalDatetimeInput(nextMonth.toISOString()));
     setIsActive(true);
-    setSelectedPlanIds([]);
+    setSelectedProductCodes([]);
+    setSelectedPricingIds([]);
     setSelectedUsers([]);
     setUserSearch("");
     setUserResults([]);
@@ -188,7 +221,8 @@ export function VouchersPage() {
     setStartDate(toLocalDatetimeInput(v.start_date));
     setEndDate(toLocalDatetimeInput(v.end_date));
     setIsActive(v.is_active);
-    setSelectedPlanIds(v.plan_ids ?? []);
+    setSelectedProductCodes(v.product_codes ?? []);
+    setSelectedPricingIds(v.pricing_ids ?? []);
     setSelectedUsers(v.users ?? []);
     setUserSearch("");
     setUserResults([]);
@@ -196,9 +230,15 @@ export function VouchersPage() {
     setModalOpen(true);
   };
 
-  const togglePlan = (planId: string) => {
-    setSelectedPlanIds((prev) =>
-      prev.includes(planId) ? prev.filter((id) => id !== planId) : [...prev, planId],
+  const toggleProduct = (productCode: string) => {
+    setSelectedProductCodes((prev) =>
+      prev.includes(productCode) ? prev.filter((c) => c !== productCode) : [...prev, productCode],
+    );
+  };
+
+  const togglePricing = (pricingId: string) => {
+    setSelectedPricingIds((prev) =>
+      prev.includes(pricingId) ? prev.filter((id) => id !== pricingId) : [...prev, pricingId],
     );
   };
 
@@ -273,7 +313,9 @@ export function VouchersPage() {
       start_date: startISO,
       end_date: endISO,
       is_active: isActive,
-      plan_ids: selectedPlanIds,
+      plan_ids: [],
+      product_codes: discountType === "free_trial" ? selectedProductCodes : [],
+      pricing_ids: discountType === "free_trial" ? [] : selectedPricingIds,
       user_ids: selectedUsers.map((u) => u.id),
     };
 
@@ -436,8 +478,47 @@ export function VouchersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
-                      {!v.plans || v.plans.length === 0 ? (
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">All Plans (All Products)</span>
+                      {v.discount_type === "free_trial" ? (
+                        !v.products || v.products.length === 0 ? (
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">All Products</span>
+                        ) : (
+                          <div className="flex flex-wrap gap-1">
+                            {v.products.map((p) => (
+                              <span
+                                key={p.code}
+                                className={`inline-flex items-center rounded-md px-2 py-0.5 font-medium ${
+                                  normalizeProduct(p.code) === "db"
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-indigo-50 text-indigo-700"
+                                }`}
+                              >
+                                {p.name || formatProductName(p.code, products)}
+                              </span>
+                            ))}
+                          </div>
+                        )
+                      ) : v.pricings && v.pricings.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {v.pricings.map((pr) => (
+                            <span
+                              key={pr.id}
+                              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium ${
+                                normalizeProduct(pr.product) === "db"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-blue-50 text-blue-700"
+                              }`}
+                            >
+                              <span>
+                                {pr.plan_name} ({pr.billing_period})
+                              </span>
+                              <span className="text-[10px] opacity-75">
+                                · {pr.product ? formatProductName(pr.product, products) : "All"}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      ) : !v.plans || v.plans.length === 0 ? (
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">All Pricings</span>
                       ) : (
                         <div className="flex flex-wrap gap-1">
                           {v.plans.map((p) => (
@@ -698,55 +779,106 @@ export function VouchersPage() {
                 />
               </div>
 
-              {/* Plan selection */}
-              <div>
-                <label className="block text-xs font-medium text-slate-700">
-                  Eligible Plans (leave unchecked to allow all paid plans)
-                </label>
-                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {plans.map((p) => {
-                    const checked = selectedPlanIds.includes(p.id);
-                    return (
-                      <label
-                        key={p.id}
-                        className={`flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-xs transition-colors ${
-                          checked
-                            ? "border-blue-500 bg-blue-50 text-blue-900"
-                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => togglePlan(p.id)}
-                            className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
-                          />
-                          <span className="font-medium">{p.name}</span>
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                              !p.product_id
-                                ? "bg-indigo-100 text-indigo-800"
-                                : normalizeProduct(p.product_id) === "db"
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-indigo-50 text-indigo-700"
+              {/* Eligible products (for free_trial) or pricings (for percentage / fixed) */}
+              {discountType === "free_trial" ? (
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Eligible Products (leave unchecked to allow all products)
+                  </label>
+                  {products.length === 0 ? (
+                    <p className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-3 text-xs text-slate-400">
+                      No products available.
+                    </p>
+                  ) : (
+                    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {products.map((prod) => {
+                        const checked = selectedProductCodes.includes(prod.code);
+                        return (
+                          <label
+                            key={prod.code}
+                            className={`flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-xs transition-colors ${
+                              checked
+                                ? "border-blue-500 bg-blue-50 text-blue-900"
+                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                             }`}
                           >
-                            {p.product_id ? formatProductName(p.product_id, products) : "All Products"}
-                          </span>
-                        </div>
-                        <span className="text-slate-500">
-                          {p.pricings && p.pricings.length > 0
-                            ? p.pricings
-                                .map((pr) => `${pr.billing_period}: ${formatCurrency(pr.discounted_price_per_seat)}`)
-                                .join(" · ")
-                            : p.type}
-                        </span>
-                      </label>
-                    );
-                  })}
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleProduct(prod.code)}
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                              />
+                              <span className="font-medium">{prod.name}</span>
+                            </div>
+                            <span className="font-mono text-[10px] uppercase text-slate-500">
+                              {prod.code}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Eligible Pricings (leave unchecked to allow all paid pricings)
+                  </label>
+                  {pricingOptions.length === 0 ? (
+                    <p className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-3 text-xs text-slate-400">
+                      No paid pricings available.
+                    </p>
+                  ) : (
+                    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {pricingOptions.map((pr) => {
+                        const checked = selectedPricingIds.includes(pr.id);
+                        return (
+                          <label
+                            key={pr.id}
+                            className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+                              checked
+                                ? "border-blue-500 bg-blue-50 text-blue-900"
+                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                            }`}
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => togglePricing(pr.id)}
+                                className="h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-blue-600"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="truncate font-medium">{pr.planName}</span>
+                                  <span
+                                    className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                      !pr.productId
+                                        ? "bg-indigo-100 text-indigo-800"
+                                        : normalizeProduct(pr.productId) === "db"
+                                          ? "bg-emerald-50 text-emerald-700"
+                                          : "bg-indigo-50 text-indigo-700"
+                                    }`}
+                                  >
+                                    {pr.productId ? formatProductName(pr.productId, products) : "All"}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] capitalize text-slate-500">
+                                  {pr.billingPeriod} ({pr.durationDays}d)
+                                </div>
+                              </div>
+                            </div>
+                            <span className="shrink-0 font-medium text-slate-700">
+                              {formatCurrency(pr.price)}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Optional specific users */}
               <div>
@@ -900,18 +1032,59 @@ export function VouchersPage() {
                 </div>
               </div>
 
-              {/* Eligible Plans & Products */}
+              {/* Eligible Products / Pricings */}
               <div className="rounded-xl border border-slate-200 p-4">
                 <div className="text-xs font-semibold text-slate-900">
-                  Eligible Products &amp; Plans
+                  {detailVoucher.discount_type === "free_trial"
+                    ? "Eligible Products"
+                    : "Eligible Pricings"}
                 </div>
                 <p className="mt-0.5 text-[11px] text-slate-500">
-                  Vouchers can be assigned to multiple plans across any product, or left unrestricted for all paid plans.
+                  {detailVoucher.discount_type === "free_trial"
+                    ? "Free trial vouchers can be scoped to specific products, or left unrestricted for all products."
+                    : "Discount vouchers can be scoped to specific plan pricings, or left unrestricted for all paid pricings."}
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {!detailVoucher.plans || detailVoucher.plans.length === 0 ? (
+                  {detailVoucher.discount_type === "free_trial" ? (
+                    !detailVoucher.products || detailVoucher.products.length === 0 ? (
+                      <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                        All Products
+                      </span>
+                    ) : (
+                      detailVoucher.products.map((p) => (
+                        <span
+                          key={p.code}
+                          className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium ${
+                            normalizeProduct(p.code) === "db"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-indigo-50 text-indigo-700"
+                          }`}
+                        >
+                          {p.name || formatProductName(p.code, products)}
+                        </span>
+                      ))
+                    )
+                  ) : detailVoucher.pricings && detailVoucher.pricings.length > 0 ? (
+                    detailVoucher.pricings.map((pr) => (
+                      <span
+                        key={pr.id}
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${
+                          normalizeProduct(pr.product) === "db"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-blue-50 text-blue-700"
+                        }`}
+                      >
+                        <span>
+                          {pr.plan_name} ({pr.billing_period}) · {formatCurrency(pr.discounted_price_per_seat)}
+                        </span>
+                        <span className="text-[10px] opacity-80">
+                          · {pr.product ? formatProductName(pr.product, products) : "All"}
+                        </span>
+                      </span>
+                    ))
+                  ) : !detailVoucher.plans || detailVoucher.plans.length === 0 ? (
                     <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                      All Products &amp; Paid Plans
+                      All Pricings
                     </span>
                   ) : (
                     detailVoucher.plans.map((p) => (
