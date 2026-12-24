@@ -277,8 +277,7 @@ export interface AdminPlanPricing {
 
 export interface AdminPlan {
   id: string;
-  product?: string;
-  products?: string[];
+  product_id?: string | null;
   name: string;
   type: string;
   min_seats: number;
@@ -294,8 +293,7 @@ export interface AdminPlan {
 
 export interface AdminCreatePlanPayload {
   id?: string;
-  product?: string;
-  products?: string[];
+  product_id?: string | null;
   name: string;
   type: string;
   min_seats: number;
@@ -307,8 +305,7 @@ export interface AdminCreatePlanPayload {
 }
 
 export interface AdminUpdatePlanPayload {
-  product?: string;
-  products?: string[];
+  product_id?: string | null;
   name?: string;
   type?: string;
   min_seats?: number;

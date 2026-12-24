@@ -32,18 +32,10 @@ function normalizePlanProduct(product?: string): string {
   return p || "api";
 }
 
-function getPlanProducts(plan: { product?: string; products?: string[] }): string[] {
-  const raw = plan.products && plan.products.length > 0 ? plan.products : [plan.product || "api"];
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const item of raw) {
-    const code = normalizePlanProduct(item);
-    if (!seen.has(code)) {
-      seen.add(code);
-      out.push(code);
-    }
-  }
-  return out.length > 0 ? out : ["api"];
+function getPlanProductID(plan: { product_id?: string | null }): string | null {
+  const raw = (plan.product_id || "").trim().toLowerCase();
+  if (!raw) return null;
+  return normalizePlanProduct(raw);
 }
 
 function findPricing(plan: AdminPlan | null, period: "monthly" | "yearly"): AdminPlanPricing | null {
@@ -136,14 +128,13 @@ export function PlansPage() {
       map.set(code, { code, name: p.name || code.toUpperCase(), sortOrder: p.sort_order ?? 99 });
     }
     for (const plan of plans) {
-      for (const code of getPlanProducts(plan)) {
-        if (!map.has(code)) {
-          map.set(code, {
-            code,
-            name: code === "api" ? "Koda API" : code === "db" ? "Koda DB" : code === "term" ? "Koda Term" : code.toUpperCase(),
-            sortOrder: 100,
-          });
-        }
+      const code = getPlanProductID(plan);
+      if (code && !map.has(code)) {
+        map.set(code, {
+          code,
+          name: code === "api" ? "Koda API" : code === "db" ? "Koda DB" : code === "term" ? "Koda Term" : code.toUpperCase(),
+          sortOrder: 100,
+        });
       }
     }
     return Array.from(map.values()).sort((a, b) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code));
@@ -159,9 +150,8 @@ export function PlansPage() {
     const map = new Map<string, AdminPlan>();
     for (const plan of plans) {
       if ((plan.type || "").toLowerCase() !== "free") continue;
-      for (const code of getPlanProducts(plan)) {
-        if (!map.has(code)) map.set(code, plan);
-      }
+      const code = getPlanProductID(plan);
+      if (code && !map.has(code)) map.set(code, plan);
     }
     return map;
   }, [plans]);
@@ -170,14 +160,8 @@ export function PlansPage() {
     const map = new Map<string, AdminPlan>();
     for (const plan of plans) {
       if ((plan.type || "").toLowerCase() !== "pro") continue;
-      const prods = getPlanProducts(plan);
-      if (prods.length === 1) {
-        map.set(prods[0], plan);
-      } else {
-        for (const code of prods) {
-          if (!map.has(code)) map.set(code, plan);
-        }
-      }
+      const code = getPlanProductID(plan);
+      if (code && !map.has(code)) map.set(code, plan);
     }
     return map;
   }, [plans]);
@@ -350,8 +334,7 @@ export function PlansPage() {
       let savedPlan: AdminPlan;
       if (modal.existingPlan) {
         savedPlan = await adminApi.updatePlan(modal.existingPlan.id, {
-          product: modal.products[0],
-          products: modal.planType === "all" ? allProductCodes : modal.existingPlan.products ?? modal.products,
+          product_id: modal.planType === "all" ? null : modal.productCode,
           name: modal.existingPlan.name,
           type: modal.planType,
           features,
@@ -362,16 +345,8 @@ export function PlansPage() {
           modal.planType === "all"
             ? "All Products"
             : `${modal.productName} ${modal.planType === "free" ? "Free" : "Pro"}`;
-        const defaultId =
-          modal.planType === "all"
-            ? "plan_all"
-            : modal.productCode === "api"
-              ? `plan_${modal.planType}`
-              : `plan_${modal.productCode}_${modal.planType}`;
         savedPlan = await adminApi.createPlan({
-          id: defaultId,
-          product: modal.products[0],
-          products: modal.planType === "all" ? allProductCodes : modal.products,
+          product_id: modal.planType === "all" ? null : modal.productCode,
           name: defaultName,
           type: modal.planType,
           min_seats: 0,

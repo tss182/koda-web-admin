@@ -725,12 +725,14 @@ export function VouchersPage() {
                           <span className="font-medium">{p.name}</span>
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                              normalizeProduct(p.product) === "db"
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-indigo-50 text-indigo-700"
+                              !p.product_id
+                                ? "bg-indigo-100 text-indigo-800"
+                                : normalizeProduct(p.product_id) === "db"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-indigo-50 text-indigo-700"
                             }`}
                           >
-                            {formatProductName(p.product, products)}
+                            {p.product_id ? formatProductName(p.product_id, products) : "All Products"}
                           </span>
                         </div>
                         <span className="text-slate-500">
