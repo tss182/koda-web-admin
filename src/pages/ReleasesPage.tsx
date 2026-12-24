@@ -2,27 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
+import { formatProductName, ProductFilterDropdown, useProducts } from "../components/ui/ProductFilterDropdown";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatDateTime } from "../lib/format";
 import type { ReleaseDetail } from "../types/admin";
 
-type ProductFilter = "all" | "api" | "db";
-
-const PRODUCT_TABS: Array<{ key: ProductFilter; label: string }> = [
-  { key: "all", label: "All" },
-  { key: "api", label: "Koda API" },
-  { key: "db", label: "Koda DB" },
-];
-
-function normalizeReleaseProduct(product?: string): "api" | "db" {
+function normalizeReleaseProduct(product?: string): string {
   const p = (product || "api").trim().toLowerCase();
   if (p === "db" || p === "koda-db" || p === "koda_db") return "db";
-  return "api";
-}
-
-function productLabel(product?: string): string {
-  return normalizeReleaseProduct(product) === "db" ? "Koda DB" : "Koda API";
+  if (p === "term" || p === "koda-term" || p === "koda_term") return "term";
+  if (p === "api" || p === "koda-api" || p === "koda_api") return "api";
+  return p || "api";
 }
 
 const STATUS_TABS = [
@@ -34,7 +25,8 @@ const STATUS_TABS = [
 
 export function ReleasesPage() {
   const { t } = useI18n();
-  const [productFilter, setProductFilter] = useState<ProductFilter>("all");
+  const products = useProducts();
+  const [productFilter, setProductFilter] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
   const [releases, setReleases] = useState<ReleaseDetail[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,8 +34,8 @@ export function ReleasesPage() {
   const [error, setError] = useState<string | null>(null);
 
   const filteredReleases = useMemo(() => {
-    if (productFilter === "all") return releases;
-    return releases.filter((r) => normalizeReleaseProduct(r.product) === productFilter);
+    if (productFilter.length === 0) return releases;
+    return releases.filter((r) => productFilter.includes(normalizeReleaseProduct(r.product)));
   }, [releases, productFilter]);
 
   const loadReleases = useCallback(async (status: string) => {
@@ -109,22 +101,7 @@ export function ReleasesPage() {
 
       {/* Filter tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 pb-3">
-        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-sm font-medium">
-          {PRODUCT_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setProductFilter(tab.key)}
-              className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition ${
-                productFilter === tab.key
-                  ? "bg-blue-600 text-white"
-                  : "text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <ProductFilterDropdown selected={productFilter} onChange={setProductFilter} />
 
         <div className="flex flex-wrap gap-2">
           {STATUS_TABS.map((tab) => (
@@ -170,7 +147,7 @@ export function ReleasesPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-slate-900">v{rel.version}</span>
                   <Badge variant={normalizeReleaseProduct(rel.product) === "db" ? "indigo" : "blue"}>
-                    {productLabel(rel.product)}
+                    {formatProductName(rel.product, products)}
                   </Badge>
                   {rel.is_latest && <Badge variant="blue">Latest</Badge>}
                 </div>
@@ -247,7 +224,7 @@ export function ReleasesPage() {
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={normalizeReleaseProduct(rel.product) === "db" ? "indigo" : "blue"}>
-                        {productLabel(rel.product)}
+                        {formatProductName(rel.product, products)}
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-slate-700">{rel.title || "—"}</td>

@@ -244,7 +244,7 @@ export const adminApi = {
 
   grantUserPro(
     id: string,
-    payload: { days: number; note: string },
+    payload: { days: number; note: string; products?: string[] },
   ): Promise<AdminUserDetailResponse> {
     return request<AdminUserDetailResponse>(`/v1/platform/admin/users/${encodeURIComponent(id)}/pro`, {
       method: "POST",

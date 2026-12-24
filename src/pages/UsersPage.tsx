@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Ban, CheckCircle2, Crown, Loader2, RefreshCw, Search, ShieldCheck, User, X } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
+import { formatProductName, useProducts } from "../components/ui/ProductFilterDropdown";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR, formatDate, formatDateTime } from "../lib/format";
@@ -9,6 +10,7 @@ import type { AdminUserDetailResponse, AdminUserSummary } from "../types/admin";
 
 export function UsersPage() {
   const { t } = useI18n();
+  const products = useProducts();
   const paymentNameMap = usePaymentMethodNames();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -27,6 +29,7 @@ export function UsersPage() {
   const [detailTab, setDetailTab] = useState<"overview" | "invoices">("overview");
 
   const [proDays, setProDays] = useState<number>(7);
+  const [proProducts, setProProducts] = useState<string[]>(["api"]);
   const [proNote, setProNote] = useState("");
   const [proSubmitting, setProSubmitting] = useState(false);
   const [proError, setProError] = useState<string | null>(null);
@@ -69,6 +72,7 @@ export function UsersPage() {
     setDetailLoading(true);
     setDetail(null);
     setProDays(7);
+    setProProducts(["api"]);
     setProNote("");
     setProError(null);
     setProSuccess(null);
@@ -103,12 +107,17 @@ export function UsersPage() {
       setProError(t("users.proDaysMin"));
       return;
     }
+    if (proProducts.length === 0) {
+      setProError("Please select at least one product.");
+      return;
+    }
 
     setProSubmitting(true);
     try {
       const updated = await adminApi.grantUserPro(detail.user.id, {
         days: proDays,
         note: trimmedNote,
+        products: proProducts,
       });
       setDetail(updated);
       setProNote("");
@@ -500,6 +509,60 @@ export function UsersPage() {
                   </div>
                 </div>
 
+                {/* Subscriptions grouped by Product & Status */}
+                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-slate-900">Subscriptions by Product</h3>
+                    <span className="text-[11px] text-slate-500">
+                      {products.length > 0 ? `${products.length} products` : `${detail.subscriptions?.length ?? 0} subscriptions`}
+                    </span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {(() => {
+                      const subMap = new Map(
+                        (detail.subscriptions ?? []).map((s) => [s.product.toLowerCase(), s]),
+                      );
+                      const codes = Array.from(
+                        new Set([
+                          ...products.map((p) => p.code.toLowerCase()),
+                          ...(detail.subscriptions ?? []).map((s) => s.product.toLowerCase()),
+                        ]),
+                      );
+                      if (codes.length === 0) {
+                        codes.push("api");
+                      }
+                      const now = Date.now();
+                      return codes.map((code) => {
+                        const sub = subMap.get(code);
+                        const isLegacyApi = !sub && code === "api";
+                        const planVal = sub?.plan ?? (isLegacyApi ? detail.user.plan : "free");
+                        const endAt = sub?.subscription_end_at ?? (isLegacyApi ? detail.user.subscription_end_at : undefined);
+                        const isPro = (planVal || "").toLowerCase() === "pro";
+                        const isExpired = isPro && Boolean(endAt) && Date.parse(endAt!) < now;
+                        const statusText = isPro ? (isExpired ? "Expired Pro" : "Active Pro") : "Free";
+                        const badgeVariant = isPro ? (isExpired ? "rose" : "emerald") : "slate";
+
+                        return (
+                          <div
+                            key={code}
+                            className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate font-semibold text-slate-900">
+                                {formatProductName(code, products)}
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-slate-500">
+                                {endAt ? `Valid until ${formatDate(endAt)}` : isPro ? "Active" : "No active subscription"}
+                              </div>
+                            </div>
+                            <Badge variant={badgeVariant}>{statusText}</Badge>
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                </div>
+
                 {/* Grant / Extend Pro */}
                 <form
                   onSubmit={handleGrantPro}
@@ -527,6 +590,41 @@ export function UsersPage() {
                       {proSuccess}
                     </div>
                   )}
+
+                  <div className="mb-3">
+                    <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+                      Products
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {products.map((prod) => {
+                        const checked = proProducts.includes(prod.code);
+                        return (
+                          <label
+                            key={prod.code}
+                            className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                              checked
+                                ? "border-blue-600 bg-blue-50 text-blue-700"
+                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setProProducts((prev) =>
+                                  checked
+                                    ? prev.filter((c) => c !== prod.code)
+                                    : [...prev, prod.code],
+                                )
+                              }
+                              className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                            />
+                            {prod.name}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
 
                   <div className="mb-3 flex flex-wrap items-center gap-2">
                     {[7, 14, 30, 90].map((d) => (

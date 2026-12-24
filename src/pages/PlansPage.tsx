@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
+import { formatProductName, ProductFilterDropdown, useProducts } from "../components/ui/ProductFilterDropdown";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR } from "../lib/format";
@@ -24,30 +25,31 @@ import type {
 } from "../types/admin";
 
 type StatusFilter = "all" | "active" | "inactive";
-type ProductFilter = "all" | "api" | "db";
 
-const PRODUCT_OPTIONS: Array<{ value: "api" | "db"; label: string }> = [
-  { value: "api", label: "Koda API" },
-  { value: "db", label: "Koda DB" },
-];
-
-function normalizePlanProduct(product?: string): "api" | "db" {
+function normalizePlanProduct(product?: string): string {
   const p = (product || "api").trim().toLowerCase();
   if (p === "db" || p === "koda-db" || p === "koda_db") return "db";
-  return "api";
+  if (p === "term" || p === "koda-term" || p === "koda_term") return "term";
+  if (p === "api" || p === "koda-api" || p === "koda_api") return "api";
+  return p || "api";
 }
 
-function getPlanProducts(plan: { product?: string; products?: string[] }): Array<"api" | "db"> {
+function getPlanProducts(plan: { product?: string; products?: string[] }): string[] {
   const raw = plan.products && plan.products.length > 0 ? plan.products : [plan.product || "api"];
-  const set = new Set<"api" | "db">(raw.map((p) => normalizePlanProduct(p)));
-  const out: Array<"api" | "db"> = [];
-  if (set.has("api")) out.push("api");
-  if (set.has("db")) out.push("db");
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const code = normalizePlanProduct(item);
+    if (!seen.has(code)) {
+      seen.add(code);
+      out.push(code);
+    }
+  }
   return out.length > 0 ? out : ["api"];
 }
 
 interface PlanFormState {
-  products: Array<"api" | "db">;
+  products: string[];
   name: string;
   type: string;
   min_seats: string;
@@ -80,7 +82,7 @@ function formatPrice(amount: number, currency: string): string {
   return `${currency} ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 }
 
-function buildEmptyPlanForm(nextSortOrder: number, defaultProduct: "api" | "db" = "api"): PlanFormState {
+function buildEmptyPlanForm(nextSortOrder: number, defaultProduct = "api"): PlanFormState {
   return {
     products: [defaultProduct],
     name: "",
@@ -138,10 +140,12 @@ export function PlansPage() {
   const { t } = useI18n();
   const [plans, setPlans] = useState<AdminPlan[]>([]);
   const [loading, setLoading] = useState(true);
+  const products = useProducts();
+  const [productOptions, setProductOptions] = useState<Array<{ value: string; label: string }>>([]);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [productFilter, setProductFilter] = useState<ProductFilter>("all");
+  const [productFilter, setProductFilter] = useState<string[]>([]);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // Master Plan Modal
@@ -163,8 +167,12 @@ export function PlansPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await adminApi.listPlans();
+      const [data, products] = await Promise.all([
+        adminApi.listPlans(),
+        adminApi.listProducts().catch(() => []),
+      ]);
       setPlans(data ?? []);
+      setProductOptions((products ?? []).map((p) => ({ value: p.code, label: p.name })));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load plans");
     } finally {
@@ -178,7 +186,7 @@ export function PlansPage() {
 
   const filteredPlans = useMemo(() => {
     return plans.filter((p) => {
-      if (productFilter !== "all" && !getPlanProducts(p).includes(productFilter)) {
+      if (productFilter.length > 0 && !getPlanProducts(p).some((prod) => productFilter.includes(prod))) {
         return false;
       }
       if (statusFilter === "active" && !p.is_active) return false;
@@ -190,7 +198,12 @@ export function PlansPage() {
   // Master Plan modal handlers
   const openCreatePlanModal = () => {
     setEditingPlan(null);
-    setPlanForm(buildEmptyPlanForm(plans.length + 1, productFilter === "db" ? "db" : "api"));
+    setPlanForm(
+      buildEmptyPlanForm(
+        plans.length + 1,
+        productFilter.length === 1 && productFilter[0] === "db" ? "db" : "api",
+      ),
+    );
     setPlanFormError(null);
     setPlanModalOpen(true);
   };
@@ -495,28 +508,7 @@ export function PlansPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
-            {(
-              [
-                { key: "all", label: "All Products" },
-                { key: "api", label: "Koda API" },
-                { key: "db", label: "Koda DB" },
-              ] as Array<{ key: ProductFilter; label: string }>
-            ).map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setProductFilter(key)}
-                className={`rounded-md px-3 py-1.5 transition ${
-                  productFilter === key
-                    ? "bg-blue-600 text-white"
-                    : "text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <ProductFilterDropdown selected={productFilter} onChange={setProductFilter} />
 
           <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
             {(["all", "active", "inactive"] as StatusFilter[]).map((key) => (
@@ -613,7 +605,7 @@ export function PlansPage() {
                             : "bg-indigo-50 text-indigo-700"
                         }`}
                       >
-                        {prod === "db" ? "Koda DB" : "Koda API"}
+                        {formatProductName(prod, products)}
                       </span>
                     ))}
                     <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium uppercase text-blue-700">
@@ -794,7 +786,7 @@ export function PlansPage() {
                 <div>
                   <label className="block text-xs font-medium text-slate-700">Products</label>
                   <div className="mt-1.5 flex flex-wrap gap-2">
-                    {PRODUCT_OPTIONS.map((opt) => {
+                    {productOptions.map((opt) => {
                       const checked = planForm.products.includes(opt.value);
                       return (
                         <label

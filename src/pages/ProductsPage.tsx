@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
+import { invalidateProductFilterCache } from "../components/ui/ProductFilterDropdown";
 import { adminApi } from "../lib/api";
 import type { AdminProduct, ProductStatus } from "../types/admin";
 
@@ -214,6 +215,7 @@ export function ProductsPage() {
       }
       setModalOpen(false);
       setEditingCode(null);
+      invalidateProductFilterCache();
       await loadProducts();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Failed to save product");
@@ -229,6 +231,7 @@ export function ProductsPage() {
       const updated = await adminApi.updateProductStatus(product.code, {
         is_hidden: !product.is_hidden,
       });
+      invalidateProductFilterCache();
       setProducts((prev) => prev.map((p) => (p.code === product.code ? updated : p)));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update visibility");
@@ -243,6 +246,7 @@ export function ProductsPage() {
     setError("");
     try {
       await adminApi.deleteProduct(deleteTarget.code);
+      invalidateProductFilterCache();
       setDeleteTarget(null);
       await loadProducts();
     } catch (err) {

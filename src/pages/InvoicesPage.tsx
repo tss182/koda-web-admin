@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, Loader2, Receipt, Search, ShieldCheck, Users, X } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
+import { formatProductName, ProductFilterDropdown, useProducts } from "../components/ui/ProductFilterDropdown";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR, formatDateTime } from "../lib/format";
 import { getPaymentMethodName, usePaymentMethodNames } from "../lib/paymentMethods";
@@ -14,7 +15,8 @@ export function InvoicesPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
-  const [productFilter, setProductFilter] = useState("");
+  const [productFilter, setProductFilter] = useState<string[]>([]);
+  const products = useProducts();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const paymentNameMap = usePaymentMethodNames();
@@ -77,7 +79,7 @@ export function InvoicesPage() {
         search: search.trim() || undefined,
         status: statusFilter || undefined,
         type: typeFilter || undefined,
-        product: productFilter || undefined,
+        product: productFilter.length === 1 ? productFilter[0] : undefined,
         user_ids: selectedUsers.map((u) => u.id),
       });
       setInvoices(res.invoices || []);
@@ -264,18 +266,13 @@ export function InvoicesPage() {
           </select>
 
           {/* Product filter */}
-          <select
-            value={productFilter}
-            onChange={(e) => {
+          <ProductFilterDropdown
+            selected={productFilter}
+            onChange={(next) => {
               setPage(1);
-              setProductFilter(e.target.value);
+              setProductFilter(next);
             }}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500 focus:bg-white"
-          >
-            <option value="">All Products</option>
-            <option value="api">Koda API</option>
-            <option value="db">Koda DB</option>
-          </select>
+          />
         </div>
 
         {/* Selected users chips */}
@@ -365,7 +362,7 @@ export function InvoicesPage() {
                                 : "bg-indigo-50 text-indigo-700"
                             }`}
                           >
-                            {prod === "db" || prod === "koda-db" ? "Koda DB" : "Koda API"}
+                            {formatProductName(prod, products)}
                           </span>
                         ))}
                       </div>
@@ -529,7 +526,7 @@ export function InvoicesPage() {
                             : "bg-indigo-50 text-indigo-700"
                         }`}
                       >
-                        {prod === "db" || prod === "koda-db" ? "Koda DB" : "Koda API"}
+                        {formatProductName(prod, products)}
                       </span>
                     ))}
                   </div>

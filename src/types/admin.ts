@@ -113,8 +113,20 @@ export interface Invoice {
   updated_at: string;
 }
 
+export interface UserSubscription {
+  id: string;
+  user_id: string;
+  product: string;
+  plan: string;
+  current_period_start?: string;
+  subscription_end_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface AdminUserDetailResponse {
   user: AdminUserSummary;
+  subscriptions?: UserSubscription[];
   workspace_count?: number;
   workspaces: Workspace[];
   invoices: Invoice[];

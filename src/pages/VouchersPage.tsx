@@ -12,6 +12,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { formatProductName, ProductFilterDropdown, useProducts } from "../components/ui/ProductFilterDropdown";
 import { adminApi, ApiError } from "../lib/api";
 import type {
   AdminPlan,
@@ -45,24 +46,23 @@ function formatCurrency(val: number): string {
   return `Rp ${Number(val || 0).toLocaleString("id-ID")}`;
 }
 
-function normalizeProduct(product?: string): "api" | "db" {
+function normalizeProduct(product?: string): string {
   const p = (product || "api").trim().toLowerCase();
-  if (p === "db" || p === "koda-db") return "db";
-  return "api";
-}
-
-function productLabel(product?: string): string {
-  return normalizeProduct(product) === "db" ? "Koda DB" : "Koda API";
+  if (p === "db" || p === "koda-db" || p === "koda_db") return "db";
+  if (p === "term" || p === "koda-term" || p === "koda_term") return "term";
+  if (p === "api" || p === "koda-api" || p === "koda_api") return "api";
+  return p || "api";
 }
 
 export function VouchersPage() {
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
+  const products = useProducts();
   const [plans, setPlans] = useState<AdminPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
-  const [productFilter, setProductFilter] = useState<string>("");
+  const [productFilter, setProductFilter] = useState<string[]>([]);
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -121,10 +121,10 @@ export function VouchersPage() {
   }, [loadData]);
 
   const filteredVouchers = useMemo(() => {
-    if (!productFilter) return vouchers;
+    if (productFilter.length === 0) return vouchers;
     return vouchers.filter((v) => {
       if (!v.plans || v.plans.length === 0) return true;
-      return v.plans.some((p) => normalizeProduct(p.product) === productFilter);
+      return v.plans.some((p) => productFilter.includes(normalizeProduct(p.product)));
     });
   }, [vouchers, productFilter]);
 
@@ -359,15 +359,7 @@ export function VouchersPage() {
             className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
           />
         </div>
-        <select
-          value={productFilter}
-          onChange={(e) => setProductFilter(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
-        >
-          <option value="">All Products</option>
-          <option value="api">Koda API</option>
-          <option value="db">Koda DB</option>
-        </select>
+        <ProductFilterDropdown selected={productFilter} onChange={setProductFilter} />
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -458,7 +450,7 @@ export function VouchersPage() {
                               }`}
                             >
                               <span>{p.name}</span>
-                              <span className="text-[10px] opacity-75">· {productLabel(p.product)}</span>
+                              <span className="text-[10px] opacity-75">· {formatProductName(p.product, products)}</span>
                             </span>
                           ))}
                         </div>
@@ -738,7 +730,7 @@ export function VouchersPage() {
                                 : "bg-indigo-50 text-indigo-700"
                             }`}
                           >
-                            {productLabel(p.product)}
+                            {formatProductName(p.product, products)}
                           </span>
                         </div>
                         <span className="text-slate-500">
@@ -917,7 +909,7 @@ export function VouchersPage() {
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {!detailVoucher.plans || detailVoucher.plans.length === 0 ? (
                     <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                      All Products &amp; Paid Plans (Koda API &amp; Koda DB)
+                      All Products &amp; Paid Plans
                     </span>
                   ) : (
                     detailVoucher.plans.map((p) => (
@@ -930,7 +922,7 @@ export function VouchersPage() {
                         }`}
                       >
                         <span>{p.name}</span>
-                        <span className="text-[10px] opacity-80">· {productLabel(p.product)}</span>
+                        <span className="text-[10px] opacity-80">· {formatProductName(p.product, products)}</span>
                       </span>
                     ))
                   )}
@@ -1009,7 +1001,7 @@ export function VouchersPage() {
                                       : "bg-indigo-50 text-indigo-700"
                                   }`}
                                 >
-                                  {productLabel(r.product)}
+                                  {formatProductName(r.product, products)}
                                 </span>
                                 <span className="font-medium text-slate-700">
                                   {r.plan_name || r.plan_id || "—"}
