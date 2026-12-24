@@ -1,30 +1,28 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   CheckCircle2,
+  Crown,
+  Gift,
   Layers,
   Loader2,
+  Lock,
   Pencil,
-  Plus,
   Power,
   RefreshCw,
-  Trash2,
+  Sparkles,
   X,
 } from "lucide-react";
 import { Badge, statusVariant } from "../components/ui/Badge";
-import { formatProductName, ProductFilterDropdown, useProducts } from "../components/ui/ProductFilterDropdown";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR } from "../lib/format";
 import type {
-  AdminCreatePlanPayload,
-  AdminCreatePlanPricingPayload,
   AdminPlan,
   AdminPlanPricing,
-  AdminUpdatePlanPayload,
-  AdminUpdatePlanPricingPayload,
+  AdminProduct,
 } from "../types/admin";
 
-type StatusFilter = "all" | "active" | "inactive";
+type PlanTab = "free" | "pro" | "all";
 
 function normalizePlanProduct(product?: string): string {
   const p = (product || "api").trim().toLowerCase();
@@ -48,131 +46,77 @@ function getPlanProducts(plan: { product?: string; products?: string[] }): strin
   return out.length > 0 ? out : ["api"];
 }
 
-interface PlanFormState {
-  products: string[];
-  name: string;
-  type: string;
-  min_seats: string;
-  max_seats: string;
-  included_seats: string;
-  sort_order: string;
-  featuresText: string;
-  is_active: boolean;
-}
-
-interface PricingFormState {
-  billing_period: string;
-  duration_days: string;
-  currency: string;
-  original_price_per_seat: string;
-  discount_percentage: string;
-  discounted_price_per_seat: string;
-  sort_order: string;
-  is_active: boolean;
+function findPricing(plan: AdminPlan | null, period: "monthly" | "yearly"): AdminPlanPricing | null {
+  if (!plan?.pricings) return null;
+  return (
+    plan.pricings.find((pr) => (pr.billing_period || "").toLowerCase() === period) ?? null
+  );
 }
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-function formatPrice(amount: number, currency: string): string {
+function formatPrice(amount: number, currency = "IDR"): string {
   if ((currency || "IDR").toUpperCase() === "IDR") {
     return formatCurrencyIDR(amount);
   }
   return `${currency} ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 }
 
-function buildEmptyPlanForm(nextSortOrder: number, defaultProduct = "api"): PlanFormState {
-  return {
-    products: [defaultProduct],
-    name: "",
-    type: "pro",
-    min_seats: "0",
-    max_seats: "0",
-    included_seats: "0",
-    sort_order: String(nextSortOrder),
-    featuresText: "",
-    is_active: true,
-  };
+interface PeriodPriceState {
+  original: string;
+  discountPct: string;
+  final: string;
 }
 
-function buildEditPlanForm(plan: AdminPlan): PlanFormState {
-  return {
-    products: getPlanProducts(plan),
-    name: plan.name,
-    type: plan.type,
-    min_seats: String(plan.min_seats),
-    max_seats: String(plan.max_seats),
-    included_seats: String(plan.included_seats),
-    sort_order: String(plan.sort_order),
-    featuresText: (plan.features || []).join("\n"),
-    is_active: plan.is_active,
-  };
+interface EditModalState {
+  planType: PlanTab;
+  productCode: string; // for free / pro; "all" for all tab
+  productName: string;
+  products: string[];
+  existingPlan: AdminPlan | null;
+  featuresText: string;
+  isActive: boolean;
+  monthly: PeriodPriceState;
+  yearly: PeriodPriceState;
 }
 
-function buildEmptyPricingForm(nextSortOrder: number): PricingFormState {
+function buildPeriodState(pricing: AdminPlanPricing | null): PeriodPriceState {
+  if (!pricing) {
+    return { original: "", discountPct: "0", final: "" };
+  }
   return {
-    billing_period: "monthly",
-    duration_days: "30",
-    currency: "IDR",
-    original_price_per_seat: "0",
-    discount_percentage: "0",
-    discounted_price_per_seat: "0",
-    sort_order: String(nextSortOrder),
-    is_active: true,
-  };
-}
-
-function buildEditPricingForm(pricing: AdminPlanPricing): PricingFormState {
-  return {
-    billing_period: pricing.billing_period,
-    duration_days: String(pricing.duration_days),
-    currency: pricing.currency || "IDR",
-    original_price_per_seat: String(pricing.original_price_per_seat),
-    discount_percentage: String(pricing.discount_percentage),
-    discounted_price_per_seat: String(pricing.discounted_price_per_seat),
-    sort_order: String(pricing.sort_order),
-    is_active: pricing.is_active,
+    original: String(pricing.original_price_per_seat),
+    discountPct: String(pricing.discount_percentage),
+    final: String(pricing.discounted_price_per_seat),
   };
 }
 
 export function PlansPage() {
   const { t } = useI18n();
+  const [activeTab, setActiveTab] = useState<PlanTab>("free");
   const [plans, setPlans] = useState<AdminPlan[]>([]);
+  const [products, setProducts] = useState<AdminProduct[]>([]);
   const [loading, setLoading] = useState(true);
-  const products = useProducts();
-  const [productOptions, setProductOptions] = useState<Array<{ value: string; label: string }>>([]);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [productFilter, setProductFilter] = useState<string[]>([]);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  // Master Plan Modal
-  const [planModalOpen, setPlanModalOpen] = useState(false);
-  const [editingPlan, setEditingPlan] = useState<AdminPlan | null>(null);
-  const [planForm, setPlanForm] = useState<PlanFormState>(() => buildEmptyPlanForm(1));
-  const [savingPlan, setSavingPlan] = useState(false);
-  const [planFormError, setPlanFormError] = useState<string | null>(null);
+  const [modal, setModal] = useState<EditModalState | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  // Plan Pricing Modal
-  const [pricingModalOpen, setPricingModalOpen] = useState(false);
-  const [pricingTargetPlan, setPricingTargetPlan] = useState<AdminPlan | null>(null);
-  const [editingPricing, setEditingPricing] = useState<AdminPlanPricing | null>(null);
-  const [pricingForm, setPricingForm] = useState<PricingFormState>(() => buildEmptyPricingForm(1));
-  const [savingPricing, setSavingPricing] = useState(false);
-  const [pricingFormError, setPricingFormError] = useState<string | null>(null);
-
-  const loadPlans = useCallback(async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [data, products] = await Promise.all([
+      const [planData, productData] = await Promise.all([
         adminApi.listPlans(),
         adminApi.listProducts().catch(() => []),
       ]);
-      setPlans(data ?? []);
-      setProductOptions((products ?? []).map((p) => ({ value: p.code, label: p.name })));
+      setPlans(planData ?? []);
+      setProducts(productData ?? []);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load plans");
     } finally {
@@ -181,117 +125,294 @@ export function PlansPage() {
   }, []);
 
   useEffect(() => {
-    void loadPlans();
-  }, [loadPlans]);
+    void loadData();
+  }, [loadData]);
 
-  const filteredPlans = useMemo(() => {
-    return plans.filter((p) => {
-      if (productFilter.length > 0 && !getPlanProducts(p).some((prod) => productFilter.includes(prod))) {
-        return false;
+  // Catalog of all known products (from products API + fallback from existing plans)
+  const catalogProducts = useMemo(() => {
+    const map = new Map<string, { code: string; name: string; sortOrder: number }>();
+    for (const p of products) {
+      const code = normalizePlanProduct(p.code);
+      map.set(code, { code, name: p.name || code.toUpperCase(), sortOrder: p.sort_order ?? 99 });
+    }
+    for (const plan of plans) {
+      for (const code of getPlanProducts(plan)) {
+        if (!map.has(code)) {
+          map.set(code, {
+            code,
+            name: code === "api" ? "Koda API" : code === "db" ? "Koda DB" : code === "term" ? "Koda Term" : code.toUpperCase(),
+            sortOrder: 100,
+          });
+        }
       }
-      if (statusFilter === "active" && !p.is_active) return false;
-      if (statusFilter === "inactive" && p.is_active) return false;
-      return true;
+    }
+    return Array.from(map.values()).sort((a, b) => a.sortOrder - b.sortOrder || a.code.localeCompare(b.code));
+  }, [products, plans]);
+
+  const allProductCodes = useMemo(
+    () => catalogProducts.map((p) => p.code),
+    [catalogProducts],
+  );
+
+  // Plans grouped by type
+  const freePlansByProduct = useMemo(() => {
+    const map = new Map<string, AdminPlan>();
+    for (const plan of plans) {
+      if ((plan.type || "").toLowerCase() !== "free") continue;
+      for (const code of getPlanProducts(plan)) {
+        if (!map.has(code)) map.set(code, plan);
+      }
+    }
+    return map;
+  }, [plans]);
+
+  const proPlansByProduct = useMemo(() => {
+    const map = new Map<string, AdminPlan>();
+    for (const plan of plans) {
+      if ((plan.type || "").toLowerCase() !== "pro") continue;
+      const prods = getPlanProducts(plan);
+      if (prods.length === 1) {
+        map.set(prods[0], plan);
+      } else {
+        for (const code of prods) {
+          if (!map.has(code)) map.set(code, plan);
+        }
+      }
+    }
+    return map;
+  }, [plans]);
+
+  const allBundlePlan = useMemo(
+    () => plans.find((p) => (p.type || "").toLowerCase() === "all") ?? null,
+    [plans],
+  );
+
+  const otherPlans = useMemo(
+    () =>
+      plans.filter((p) => {
+        const tp = (p.type || "").toLowerCase();
+        return tp !== "free" && tp !== "pro" && tp !== "all";
+      }),
+    [plans],
+  );
+
+  const openFreeModal = (productCode: string, productName: string, existingPlan: AdminPlan | null) => {
+    setFormError(null);
+    setModal({
+      planType: "free",
+      productCode,
+      productName,
+      products: [productCode],
+      existingPlan,
+      featuresText: (existingPlan?.features ?? []).join("\n"),
+      isActive: existingPlan?.is_active ?? true,
+      monthly: { original: "0", discountPct: "0", final: "0" },
+      yearly: { original: "0", discountPct: "0", final: "0" },
     });
-  }, [plans, productFilter, statusFilter]);
-
-  // Master Plan modal handlers
-  const openCreatePlanModal = () => {
-    setEditingPlan(null);
-    setPlanForm(
-      buildEmptyPlanForm(
-        plans.length + 1,
-        productFilter.length === 1 && productFilter[0] === "db" ? "db" : "api",
-      ),
-    );
-    setPlanFormError(null);
-    setPlanModalOpen(true);
   };
 
-  const openEditPlanModal = (plan: AdminPlan) => {
-    setEditingPlan(plan);
-    setPlanForm(buildEditPlanForm(plan));
-    setPlanFormError(null);
-    setPlanModalOpen(true);
+  const openProModal = (productCode: string, productName: string, existingPlan: AdminPlan | null) => {
+    setFormError(null);
+    setModal({
+      planType: "pro",
+      productCode,
+      productName,
+      products: [productCode],
+      existingPlan,
+      featuresText: (existingPlan?.features ?? []).join("\n"),
+      isActive: existingPlan?.is_active ?? true,
+      monthly: buildPeriodState(findPricing(existingPlan, "monthly")),
+      yearly: buildPeriodState(findPricing(existingPlan, "yearly")),
+    });
   };
 
-  const closePlanModal = () => {
-    if (savingPlan) return;
-    setPlanModalOpen(false);
-    setEditingPlan(null);
-    setPlanFormError(null);
+  const openAllModal = () => {
+    setFormError(null);
+    setModal({
+      planType: "all",
+      productCode: "all",
+      productName: "All Products",
+      products: allProductCodes.length > 0 ? allProductCodes : ["api"],
+      existingPlan: allBundlePlan,
+      featuresText: (allBundlePlan?.features ?? []).join("\n"),
+      isActive: allBundlePlan?.is_active ?? true,
+      monthly: buildPeriodState(findPricing(allBundlePlan, "monthly")),
+      yearly: buildPeriodState(findPricing(allBundlePlan, "yearly")),
+    });
   };
 
-  const handlePlanSubmit = async (e: FormEvent) => {
+  const closeModal = () => {
+    if (saving) return;
+    setModal(null);
+    setFormError(null);
+  };
+
+  const updatePeriodPrice = (
+    period: "monthly" | "yearly",
+    field: "original" | "discountPct" | "final",
+    value: string,
+  ) => {
+    setModal((prev) => {
+      if (!prev) return prev;
+      const current = prev[period];
+      const next: PeriodPriceState = { ...current, [field]: value };
+
+      if (field === "original") {
+        const orig = Number.parseFloat(value);
+        const pct = Number.parseFloat(current.discountPct);
+        if (!Number.isNaN(orig) && orig >= 0 && !Number.isNaN(pct) && pct >= 0 && pct <= 100) {
+          next.final = String(round2(orig * (1 - pct / 100)));
+        }
+      } else if (field === "discountPct") {
+        const orig = Number.parseFloat(current.original);
+        const pct = Number.parseFloat(value);
+        if (!Number.isNaN(orig) && orig >= 0 && !Number.isNaN(pct) && pct >= 0 && pct <= 100) {
+          next.final = String(round2(orig * (1 - pct / 100)));
+        }
+      } else if (field === "final") {
+        const orig = Number.parseFloat(current.original);
+        const disc = Number.parseFloat(value);
+        if (!Number.isNaN(orig) && orig > 0 && !Number.isNaN(disc) && disc >= 0 && disc <= orig) {
+          next.discountPct = String(round2(((orig - disc) / orig) * 100));
+        }
+      }
+
+      return { ...prev, [period]: next };
+    });
+  };
+
+  const upsertPricing = async (
+    plan: AdminPlan,
+    period: "monthly" | "yearly",
+    state: PeriodPriceState,
+    sortOrder: number,
+  ) => {
+    const rawOrig = state.original.trim();
+    const rawFinal = state.final.trim();
+    if (rawOrig === "" && rawFinal === "") {
+      return;
+    }
+
+    const orig = Number.parseFloat(rawOrig || rawFinal);
+    const pct = Number.parseFloat(state.discountPct || "0");
+    const disc = Number.parseFloat(rawFinal || rawOrig);
+
+    if (Number.isNaN(orig) || orig < 0) {
+      throw new Error(`${period} original price must be 0 or greater.`);
+    }
+    if (Number.isNaN(disc) || disc < 0 || disc > orig) {
+      throw new Error(`${period} final price must be between 0 and original price.`);
+    }
+    if (Number.isNaN(pct) || pct < 0 || pct > 100) {
+      throw new Error(`${period} discount percentage must be between 0 and 100.`);
+    }
+
+    const existing = findPricing(plan, period);
+    const durationDays = period === "yearly" ? 365 : 30;
+    if (existing) {
+      await adminApi.updatePlanPricing(plan.id, existing.id, {
+        billing_period: period,
+        duration_days: existing.duration_days || durationDays,
+        original_price_per_seat: orig,
+        discounted_price_per_seat: disc,
+        discount_percentage: pct,
+        currency: existing.currency || "IDR",
+        is_active: true,
+        sort_order: existing.sort_order ?? sortOrder,
+      });
+    } else {
+      await adminApi.createPlanPricing(plan.id, {
+        billing_period: period,
+        duration_days: durationDays,
+        original_price_per_seat: orig,
+        discounted_price_per_seat: disc,
+        discount_percentage: pct,
+        currency: "IDR",
+        is_active: true,
+        sort_order: sortOrder,
+      });
+    }
+  };
+
+  const handleSaveModal = async (e: FormEvent) => {
     e.preventDefault();
-    setPlanFormError(null);
+    if (!modal) return;
+    setFormError(null);
+    setSuccessMsg(null);
 
-    const name = planForm.name.trim();
-    const type = planForm.type.trim().toLowerCase();
-    if (!name || !type) {
-      setPlanFormError("Plan name and type are required.");
-      return;
-    }
-    if (planForm.products.length === 0) {
-      setPlanFormError("Select at least one product.");
-      return;
-    }
-
-    const minSeats = Number.parseInt(planForm.min_seats, 10) || 0;
-    const maxSeats = Number.parseInt(planForm.max_seats, 10) || 0;
-    const includedSeats = Number.parseInt(planForm.included_seats, 10) || 0;
-    const sortOrder = Number.parseInt(planForm.sort_order, 10) || 0;
-
-    if (maxSeats > 0 && minSeats > maxSeats) {
-      setPlanFormError("Min seats cannot exceed max seats.");
-      return;
-    }
-
-    const features = planForm.featuresText
+    const features = modal.featuresText
       .split("\n")
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
 
-    setSavingPlan(true);
+    setSaving(true);
     try {
-      if (editingPlan) {
-        const payload: AdminUpdatePlanPayload = {
-          product: planForm.products[0],
-          products: planForm.products,
-          name,
-          type,
-          min_seats: minSeats,
-          max_seats: maxSeats,
-          included_seats: includedSeats,
+      let savedPlan: AdminPlan;
+      if (modal.existingPlan) {
+        savedPlan = await adminApi.updatePlan(modal.existingPlan.id, {
+          product: modal.products[0],
+          products: modal.planType === "all" ? allProductCodes : modal.existingPlan.products ?? modal.products,
+          name: modal.existingPlan.name,
+          type: modal.planType,
           features,
-          is_active: planForm.is_active,
-          sort_order: sortOrder,
-        };
-        await adminApi.updatePlan(editingPlan.id, payload);
-        setSuccessMsg(t("plans.updateSuccess"));
+          is_active: modal.isActive,
+        });
       } else {
-        const payload: AdminCreatePlanPayload = {
-          product: planForm.products[0],
-          products: planForm.products,
-          name,
-          type,
-          min_seats: minSeats,
-          max_seats: maxSeats,
-          included_seats: includedSeats,
+        const defaultName =
+          modal.planType === "all"
+            ? "All Products"
+            : `${modal.productName} ${modal.planType === "free" ? "Free" : "Pro"}`;
+        const defaultId =
+          modal.planType === "all"
+            ? "plan_all"
+            : modal.productCode === "api"
+              ? `plan_${modal.planType}`
+              : `plan_${modal.productCode}_${modal.planType}`;
+        savedPlan = await adminApi.createPlan({
+          id: defaultId,
+          product: modal.products[0],
+          products: modal.planType === "all" ? allProductCodes : modal.products,
+          name: defaultName,
+          type: modal.planType,
+          min_seats: 0,
+          max_seats: 0,
+          included_seats: 0,
           features,
-          is_active: planForm.is_active,
-          sort_order: sortOrder,
-        };
-        await adminApi.createPlan(payload);
-        setSuccessMsg(t("plans.createSuccess"));
+          is_active: modal.isActive,
+          sort_order: modal.planType === "free" ? 1 : modal.planType === "pro" ? 2 : 3,
+        });
       }
-      setPlanModalOpen(false);
-      setEditingPlan(null);
-      await loadPlans();
+
+      if (modal.planType === "free") {
+        // Ensure free plan monthly/yearly pricing stays Rp 0 if pricing rows already exist
+        const monthly = findPricing(savedPlan, "monthly");
+        const yearly = findPricing(savedPlan, "yearly");
+        if (monthly && (monthly.original_price_per_seat !== 0 || monthly.discounted_price_per_seat !== 0)) {
+          await adminApi.updatePlanPricing(savedPlan.id, monthly.id, {
+            original_price_per_seat: 0,
+            discounted_price_per_seat: 0,
+            discount_percentage: 0,
+          });
+        }
+        if (yearly && (yearly.original_price_per_seat !== 0 || yearly.discounted_price_per_seat !== 0)) {
+          await adminApi.updatePlanPricing(savedPlan.id, yearly.id, {
+            original_price_per_seat: 0,
+            discounted_price_per_seat: 0,
+            discount_percentage: 0,
+          });
+        }
+      } else {
+        await upsertPricing(savedPlan, "monthly", modal.monthly, 1);
+        await upsertPricing(savedPlan, "yearly", modal.yearly, 2);
+      }
+
+      setSuccessMsg(modal.existingPlan ? t("plans.updateSuccess") : t("plans.createSuccess"));
+      setModal(null);
+      await loadData();
     } catch (err) {
-      setPlanFormError(err instanceof ApiError ? err.message : "Failed to save plan");
+      setFormError(err instanceof ApiError ? err.message : err instanceof Error ? err.message : "Failed to save plan");
     } finally {
-      setSavingPlan(false);
+      setSaving(false);
     }
   };
 
@@ -302,7 +423,7 @@ export function PlansPage() {
     try {
       await adminApi.updatePlanStatus(plan.id, !plan.is_active);
       setSuccessMsg(t("plans.statusSuccess"));
-      await loadPlans();
+      await loadData();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to update plan status");
     } finally {
@@ -310,241 +431,92 @@ export function PlansPage() {
     }
   };
 
-  // Plan Pricing modal handlers
-  const openCreatePricingModal = (plan: AdminPlan) => {
-    setPricingTargetPlan(plan);
-    setEditingPricing(null);
-    setPricingForm(buildEmptyPricingForm((plan.pricings?.length ?? 0) + 1));
-    setPricingFormError(null);
-    setPricingModalOpen(true);
-  };
+  const tabs: Array<{ key: PlanTab; label: string; icon: typeof Gift }> = [
+    { key: "free", label: t("plans.tabFree"), icon: Gift },
+    { key: "pro", label: t("plans.tabPro"), icon: Crown },
+    { key: "all", label: t("plans.tabAll"), icon: Sparkles },
+  ];
 
-  const openEditPricingModal = (plan: AdminPlan, pricing: AdminPlanPricing) => {
-    setPricingTargetPlan(plan);
-    setEditingPricing(pricing);
-    setPricingForm(buildEditPricingForm(pricing));
-    setPricingFormError(null);
-    setPricingModalOpen(true);
-  };
-
-  const closePricingModal = () => {
-    if (savingPricing) return;
-    setPricingModalOpen(false);
-    setPricingTargetPlan(null);
-    setEditingPricing(null);
-    setPricingFormError(null);
-  };
-
-  const handleOriginalPriceChange = (value: string) => {
-    const orig = Number.parseFloat(value);
-    const pct = Number.parseFloat(pricingForm.discount_percentage);
-    if (!Number.isNaN(orig) && orig >= 0 && !Number.isNaN(pct) && pct >= 0 && pct <= 100) {
-      const disc = round2(orig * (1 - pct / 100));
-      setPricingForm((prev) => ({
-        ...prev,
-        original_price_per_seat: value,
-        discounted_price_per_seat: String(disc),
-      }));
-      return;
+  const renderPriceBox = (label: string, pricing: AdminPlanPricing | null) => {
+    if (!pricing) {
+      return (
+        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-3">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            {label}
+          </div>
+          <div className="mt-1 text-sm font-medium text-slate-400">{t("plans.notSet")}</div>
+        </div>
+      );
     }
-    setPricingForm((prev) => ({ ...prev, original_price_per_seat: value }));
-  };
-
-  const handleDiscountPctChange = (value: string) => {
-    const orig = Number.parseFloat(pricingForm.original_price_per_seat);
-    const pct = Number.parseFloat(value);
-    if (!Number.isNaN(orig) && orig >= 0 && !Number.isNaN(pct) && pct >= 0 && pct <= 100) {
-      const disc = round2(orig * (1 - pct / 100));
-      setPricingForm((prev) => ({
-        ...prev,
-        discount_percentage: value,
-        discounted_price_per_seat: String(disc),
-      }));
-      return;
-    }
-    setPricingForm((prev) => ({ ...prev, discount_percentage: value }));
-  };
-
-  const handleDiscountedPriceChange = (value: string) => {
-    const orig = Number.parseFloat(pricingForm.original_price_per_seat);
-    const disc = Number.parseFloat(value);
-    if (!Number.isNaN(orig) && orig > 0 && !Number.isNaN(disc) && disc >= 0 && disc <= orig) {
-      const pct = round2(((orig - disc) / orig) * 100);
-      setPricingForm((prev) => ({
-        ...prev,
-        discounted_price_per_seat: value,
-        discount_percentage: String(pct),
-      }));
-      return;
-    }
-    setPricingForm((prev) => ({ ...prev, discounted_price_per_seat: value }));
-  };
-
-  const handleBillingPeriodChange = (value: string) => {
-    const defaultDays =
-      value === "yearly" ? "365" : value === "quarterly" ? "90" : value === "weekly" ? "7" : "30";
-    setPricingForm((prev) => ({
-      ...prev,
-      billing_period: value,
-      duration_days: editingPricing ? prev.duration_days : defaultDays,
-    }));
-  };
-
-  const handlePricingSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!pricingTargetPlan) return;
-    setPricingFormError(null);
-
-    const billingPeriod = pricingForm.billing_period.trim().toLowerCase();
-    if (!billingPeriod) {
-      setPricingFormError("Billing period is required.");
-      return;
-    }
-
-    const durationDays = Number.parseInt(pricingForm.duration_days, 10);
-    if (Number.isNaN(durationDays) || durationDays <= 0) {
-      setPricingFormError("Duration days must be greater than 0.");
-      return;
-    }
-
-    const orig = Number.parseFloat(pricingForm.original_price_per_seat);
-    const disc = Number.parseFloat(pricingForm.discounted_price_per_seat);
-    const pct = Number.parseFloat(pricingForm.discount_percentage);
-
-    if (Number.isNaN(orig) || orig < 0) {
-      setPricingFormError("Original price must be 0 or greater.");
-      return;
-    }
-    if (Number.isNaN(disc) || disc < 0 || disc > orig) {
-      setPricingFormError("Final price must be between 0 and original price.");
-      return;
-    }
-    if (Number.isNaN(pct) || pct < 0 || pct > 100) {
-      setPricingFormError("Discount percentage must be between 0 and 100.");
-      return;
-    }
-
-    const sortOrder = Number.parseInt(pricingForm.sort_order, 10) || 0;
-
-    setSavingPricing(true);
-    try {
-      if (editingPricing) {
-        const payload: AdminUpdatePlanPricingPayload = {
-          billing_period: billingPeriod,
-          duration_days: durationDays,
-          original_price_per_seat: orig,
-          discounted_price_per_seat: disc,
-          discount_percentage: pct,
-          currency: pricingForm.currency.trim().toUpperCase() || "IDR",
-          is_active: pricingForm.is_active,
-          sort_order: sortOrder,
-        };
-        await adminApi.updatePlanPricing(pricingTargetPlan.id, editingPricing.id, payload);
-        setSuccessMsg("Plan pricing updated successfully.");
-      } else {
-        const payload: AdminCreatePlanPricingPayload = {
-          billing_period: billingPeriod,
-          duration_days: durationDays,
-          original_price_per_seat: orig,
-          discounted_price_per_seat: disc,
-          discount_percentage: pct,
-          currency: pricingForm.currency.trim().toUpperCase() || "IDR",
-          is_active: pricingForm.is_active,
-          sort_order: sortOrder,
-        };
-        await adminApi.createPlanPricing(pricingTargetPlan.id, payload);
-        setSuccessMsg("Plan pricing created successfully.");
-      }
-      setPricingModalOpen(false);
-      setPricingTargetPlan(null);
-      setEditingPricing(null);
-      await loadPlans();
-    } catch (err) {
-      setPricingFormError(err instanceof ApiError ? err.message : "Failed to save plan pricing");
-    } finally {
-      setSavingPricing(false);
-    }
-  };
-
-  const handleTogglePricingStatus = async (plan: AdminPlan, pricing: AdminPlanPricing) => {
-    setTogglingId(pricing.id);
-    setError(null);
-    setSuccessMsg(null);
-    try {
-      await adminApi.updatePlanPricingStatus(plan.id, pricing.id, !pricing.is_active);
-      setSuccessMsg("Plan pricing status updated.");
-      await loadPlans();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to update plan pricing status");
-    } finally {
-      setTogglingId(null);
-    }
-  };
-
-  const handleDeletePricing = async (plan: AdminPlan, pricing: AdminPlanPricing) => {
-    if (!window.confirm(`Delete ${pricing.billing_period} pricing from ${plan.name}?`)) {
-      return;
-    }
-    setTogglingId(pricing.id);
-    setError(null);
-    setSuccessMsg(null);
-    try {
-      await adminApi.deletePlanPricing(plan.id, pricing.id);
-      setSuccessMsg("Plan pricing deleted.");
-      await loadPlans();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to delete plan pricing");
-    } finally {
-      setTogglingId(null);
-    }
+    return (
+      <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+            {label}
+          </span>
+          <span className="text-[11px] text-slate-400">{pricing.duration_days}d</span>
+        </div>
+        <div className="mt-1 flex flex-wrap items-baseline gap-2">
+          <span className="text-lg font-extrabold text-slate-900">
+            {formatPrice(pricing.discounted_price_per_seat, pricing.currency)}
+          </span>
+          {pricing.original_price_per_seat > pricing.discounted_price_per_seat && (
+            <>
+              <span className="text-xs text-slate-400 line-through">
+                {formatPrice(pricing.original_price_per_seat, pricing.currency)}
+              </span>
+              <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                -{pricing.discount_percentage}%
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+    );
   };
 
   return (
     <div className="space-y-6">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t("plans.title")}</h1>
           <p className="mt-1 text-sm text-slate-600">{t("plans.subtitle")}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <ProductFilterDropdown selected={productFilter} onChange={setProductFilter} />
+        <button
+          type="button"
+          onClick={() => void loadData()}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          Refresh
+        </button>
+      </div>
 
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
-            {(["all", "active", "inactive"] as StatusFilter[]).map((key) => (
+      {/* Tabs: Free / Pro / All */}
+      <div className="border-b border-slate-200">
+        <nav className="-mb-px flex gap-2" aria-label="Plan type tabs">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.key;
+            return (
               <button
-                key={key}
+                key={tab.key}
                 type="button"
-                onClick={() => setStatusFilter(key)}
-                className={`rounded-md px-3 py-1.5 capitalize transition ${
-                  statusFilter === key
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-600 hover:bg-slate-50"
+                onClick={() => setActiveTab(tab.key)}
+                className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
+                  active
+                    ? "border-blue-600 text-blue-600"
+                    : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
                 }`}
               >
-                {key === "all" ? "All" : key === "active" ? t("plans.active") : t("plans.inactive")}
+                <Icon className="h-4 w-4" />
+                {tab.label}
               </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void loadPlans()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
-
-          <button
-            type="button"
-            onClick={openCreatePlanModal}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700"
-          >
-            <Plus className="h-4 w-4" />
-            {t("plans.addPlan")}
-          </button>
-        </div>
+            );
+          })}
+        </nav>
       </div>
 
       {error && (
@@ -570,336 +542,522 @@ export function PlansPage() {
           <Loader2 className="mr-2 h-5 w-5 animate-spin text-blue-600" />
           Loading plans...
         </div>
-      ) : filteredPlans.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center text-sm text-slate-500">
-          {t("plans.empty")}
-        </div>
       ) : (
-        <div className="space-y-5">
-          {filteredPlans.map((plan) => (
-            <div
-              key={plan.id}
-              className={`rounded-2xl border bg-white p-5 shadow-xs transition ${
-                plan.is_active ? "border-slate-200" : "border-slate-200/70 bg-slate-50/70 opacity-80"
-              }`}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                      <Layers className="h-4 w-4" />
-                    </span>
-                    <h2 className="text-base font-bold text-slate-900">{plan.name}</h2>
-                    <Badge variant={statusVariant(plan.is_active ? "active" : "inactive")}>
-                      {plan.is_active ? t("plans.active") : t("plans.inactive")}
-                    </Badge>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
-                      {plan.id}
-                    </span>
-                    {getPlanProducts(plan).map((prod) => (
-                      <span
-                        key={prod}
-                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                          prod === "db"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-indigo-50 text-indigo-700"
-                        }`}
-                      >
-                        {formatProductName(prod, products)}
-                      </span>
-                    ))}
-                    <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium uppercase text-blue-700">
-                      {plan.type}
-                    </span>
-                    <span className="text-xs text-slate-500">
-                      {t("plans.seatsInfo", {
-                        min: plan.min_seats,
-                        max: plan.max_seats,
-                        included: plan.included_seats,
-                      })}
-                    </span>
-                  </div>
-
-                  {plan.features && plan.features.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {plan.features.map((feat) => (
-                        <span
-                          key={feat}
-                          className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-600"
-                        >
-                          {feat}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openCreatePricingModal(plan)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add Pricing
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openEditPlanModal(plan)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    {t("plans.edit")}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={togglingId === plan.id}
-                    onClick={() => void handleTogglePlanStatus(plan)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-                      plan.is_active
-                        ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                    } disabled:opacity-50`}
-                  >
-                    {togglingId === plan.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Power className="h-3.5 w-3.5" />
-                    )}
-                    {plan.is_active ? t("plans.deactivate") : t("plans.activate")}
-                  </button>
-                </div>
+        <>
+          {/* TAB: FREE */}
+          {activeTab === "free" && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
+                <Lock className="h-4 w-4 shrink-0" />
+                <span>{t("plans.freeHint")}</span>
               </div>
 
-              {/* Plan Pricings List */}
-              <div className="mt-4">
-                {!plan.pricings || plan.pricings.length === 0 ? (
-                  <p className="text-xs italic text-slate-400">
-                    No pricing/duration options configured yet.
-                  </p>
-                ) : (
-                  <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                    {plan.pricings.map((pricing) => (
-                      <div
-                        key={pricing.id}
-                        className={`flex flex-col justify-between rounded-xl border p-3.5 ${
-                          pricing.is_active
-                            ? "border-slate-200 bg-slate-50/50"
-                            : "border-slate-200/60 bg-slate-100/60 opacity-70"
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {catalogProducts.map((prod) => {
+                  const plan = freePlansByProduct.get(prod.code) ?? null;
+                  return (
+                    <div
+                      key={prod.code}
+                      className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs ${
+                        plan && !plan.is_active ? "border-slate-200/70 bg-slate-50/70 opacity-80" : "border-slate-200"
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
                             <div className="flex items-center gap-2">
-                              <span className="rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-semibold uppercase text-white">
-                                {pricing.billing_period}
+                              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                                <Gift className="h-4 w-4" />
                               </span>
-                              <span className="text-xs text-slate-500">
-                                {pricing.duration_days} days
-                              </span>
+                              <div>
+                                <h2 className="text-sm font-bold text-slate-900">{prod.name}</h2>
+                                <span className="font-mono text-[10px] uppercase text-slate-400">
+                                  {prod.code} • FREE
+                                </span>
+                              </div>
                             </div>
-                            <Badge variant={statusVariant(pricing.is_active ? "active" : "inactive")}>
-                              {pricing.is_active ? t("plans.active") : t("plans.inactive")}
+                          </div>
+                          {plan ? (
+                            <Badge variant={statusVariant(plan.is_active ? "active" : "inactive")}>
+                              {plan.is_active ? t("plans.active") : t("plans.inactive")}
                             </Badge>
-                          </div>
-
-                          <div className="mt-2.5 flex items-baseline gap-2">
-                            <span className="text-lg font-extrabold text-slate-900">
-                              {formatPrice(pricing.discounted_price_per_seat, pricing.currency)}
-                            </span>
-                            {pricing.original_price_per_seat > pricing.discounted_price_per_seat && (
-                              <>
-                                <span className="text-xs text-slate-400 line-through">
-                                  {formatPrice(pricing.original_price_per_seat, pricing.currency)}
-                                </span>
-                                <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                                  -{pricing.discount_percentage}%
-                                </span>
-                              </>
-                            )}
-                          </div>
-                          <div className="mt-1 font-mono text-[10px] text-slate-400">{pricing.id}</div>
+                          ) : (
+                            <Badge variant="slate">{t("plans.notConfigured")}</Badge>
+                          )}
                         </div>
 
-                        <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-slate-200/70 pt-2.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditPricingModal(plan, pricing)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            <Pencil className="h-3 w-3" />
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            disabled={togglingId === pricing.id}
-                            onClick={() => void handleTogglePricingStatus(plan, pricing)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                          >
-                            <Power className="h-3 w-3" />
-                            {pricing.is_active ? "Disable" : "Enable"}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={togglingId === pricing.id}
-                            onClick={() => void handleDeletePricing(plan, pricing)}
-                            className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
+                        {/* Locked Rp 0 price */}
+                        <div className="mt-4 flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-2.5">
+                          <div>
+                            <div className="text-[11px] font-medium text-emerald-700">Price</div>
+                            <div className="text-xl font-extrabold text-emerald-900">Rp 0</div>
+                          </div>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-700 shadow-xs">
+                            <Lock className="h-3 w-3" />
+                            Auto Rp 0
+                          </span>
+                        </div>
+
+                        <div className="mt-4">
+                          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                            Features
+                          </div>
+                          {plan?.features && plan.features.length > 0 ? (
+                            <ul className="mt-1.5 space-y-1">
+                              {plan.features.map((feat) => (
+                                <li key={feat} className="flex items-start gap-1.5 text-xs text-slate-600">
+                                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                                  <span>{feat}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="mt-1 text-xs italic text-slate-400">—</p>
+                          )}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
+
+                      <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-3.5">
+                        <button
+                          type="button"
+                          onClick={() => openFreeModal(prod.code, prod.name, plan)}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          {plan ? t("plans.edit") : t("plans.setup")}
+                        </button>
+                        {plan && (
+                          <button
+                            type="button"
+                            disabled={togglingId === plan.id}
+                            onClick={() => void handleTogglePlanStatus(plan)}
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-medium transition disabled:opacity-50 ${
+                              plan.is_active
+                                ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                                : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            }`}
+                            title={plan.is_active ? t("plans.deactivate") : t("plans.activate")}
+                          >
+                            {togglingId === plan.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Power className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          ))}
-        </div>
+          )}
+
+          {/* TAB: PRO */}
+          {activeTab === "pro" && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800">
+                <Crown className="h-4 w-4 shrink-0" />
+                <span>{t("plans.proHint")}</span>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                {catalogProducts.map((prod) => {
+                  const plan = proPlansByProduct.get(prod.code) ?? null;
+                  const monthly = findPricing(plan, "monthly");
+                  const yearly = findPricing(plan, "yearly");
+                  return (
+                    <div
+                      key={prod.code}
+                      className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs ${
+                        plan && !plan.is_active ? "border-slate-200/70 bg-slate-50/70 opacity-80" : "border-slate-200"
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                              <Crown className="h-4 w-4" />
+                            </span>
+                            <div>
+                              <h2 className="text-base font-bold text-slate-900">{prod.name}</h2>
+                              <span className="font-mono text-[10px] uppercase text-slate-400">
+                                {prod.code} • PRO
+                                {plan ? ` • ${plan.id}` : ""}
+                              </span>
+                            </div>
+                          </div>
+                          {plan ? (
+                            <Badge variant={statusVariant(plan.is_active ? "active" : "inactive")}>
+                              {plan.is_active ? t("plans.active") : t("plans.inactive")}
+                            </Badge>
+                          ) : (
+                            <Badge variant="slate">{t("plans.notConfigured")}</Badge>
+                          )}
+                        </div>
+
+                        {/* Monthly & Yearly Prices */}
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                          {renderPriceBox(t("plans.monthly"), monthly)}
+                          {renderPriceBox(t("plans.yearly"), yearly)}
+                        </div>
+
+                        {plan?.features && plan.features.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {plan.features.map((feat) => (
+                              <span
+                                key={feat}
+                                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-600"
+                              >
+                                {feat}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-3.5">
+                        <button
+                          type="button"
+                          onClick={() => openProModal(prod.code, prod.name, plan)}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          {plan ? t("plans.edit") : t("plans.setup")}
+                        </button>
+                        {plan && (
+                          <button
+                            type="button"
+                            disabled={togglingId === plan.id}
+                            onClick={() => void handleTogglePlanStatus(plan)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition disabled:opacity-50 ${
+                              plan.is_active
+                                ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                                : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            }`}
+                          >
+                            {togglingId === plan.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Power className="h-3.5 w-3.5" />
+                            )}
+                            {plan.is_active ? t("plans.deactivate") : t("plans.activate")}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TAB: ALL */}
+          {activeTab === "all" && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs text-indigo-800">
+                <Sparkles className="h-4 w-4 shrink-0" />
+                <span>{t("plans.allHint")}</span>
+              </div>
+
+              <div
+                className={`rounded-2xl border bg-white p-6 shadow-xs ${
+                  allBundlePlan && !allBundlePlan.is_active
+                    ? "border-slate-200/70 bg-slate-50/70 opacity-80"
+                    : "border-indigo-200"
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                      <Sparkles className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lg font-bold text-slate-900">
+                          {allBundlePlan?.name || "All Products"}
+                        </h2>
+                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold uppercase text-indigo-700">
+                          ALL
+                        </span>
+                        {allBundlePlan ? (
+                          <Badge variant={statusVariant(allBundlePlan.is_active ? "active" : "inactive")}>
+                            {allBundlePlan.is_active ? t("plans.active") : t("plans.inactive")}
+                          </Badge>
+                        ) : (
+                          <Badge variant="slate">{t("plans.notConfigured")}</Badge>
+                        )}
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] text-slate-500">{t("plans.includedProducts")}:</span>
+                        {catalogProducts.map((p) => (
+                          <span
+                            key={p.code}
+                            className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                          >
+                            {p.name}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={openAllModal}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      {allBundlePlan ? t("plans.edit") : t("plans.setup")}
+                    </button>
+                    {allBundlePlan && (
+                      <button
+                        type="button"
+                        disabled={togglingId === allBundlePlan.id}
+                        onClick={() => void handleTogglePlanStatus(allBundlePlan)}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition disabled:opacity-50 ${
+                          allBundlePlan.is_active
+                            ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                        }`}
+                      >
+                        {togglingId === allBundlePlan.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Power className="h-3.5 w-3.5" />
+                        )}
+                        {allBundlePlan.is_active ? t("plans.deactivate") : t("plans.activate")}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                  {renderPriceBox(t("plans.monthly"), findPricing(allBundlePlan, "monthly"))}
+                  {renderPriceBox(t("plans.yearly"), findPricing(allBundlePlan, "yearly"))}
+                </div>
+
+                <div className="mt-5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Features
+                  </div>
+                  {allBundlePlan?.features && allBundlePlan.features.length > 0 ? (
+                    <ul className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+                      {allBundlePlan.features.map((feat) => (
+                        <li key={feat} className="flex items-start gap-1.5 text-xs text-slate-600">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-xs italic text-slate-400">—</p>
+                  )}
+                </div>
+              </div>
+
+              {otherPlans.length > 0 && (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                    <Layers className="h-3.5 w-3.5" />
+                    Other legacy plans
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {otherPlans.map((p) => (
+                      <span
+                        key={p.id}
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600"
+                      >
+                        {p.name} ({p.type})
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </>
       )}
 
-      {/* Master Plan Create/Edit Modal */}
-      {planModalOpen && (
+      {/* Unified Edit / Setup Modal */}
+      {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <h2 className="text-lg font-bold text-slate-900">
-                {editingPlan ? t("plans.editPlan") : t("plans.addPlan")}
-              </h2>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  {modal.planType === "all"
+                    ? "All Products Plan"
+                    : `${modal.productName} — ${modal.planType === "free" ? "Free" : "Pro"} Plan`}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {modal.planType === "free"
+                    ? t("plans.freeHint")
+                    : modal.planType === "pro"
+                      ? t("plans.proHint")
+                      : t("plans.allHint")}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={closePlanModal}
+                onClick={closeModal}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={(e) => void handlePlanSubmit(e)} className="mt-5 space-y-4">
-              {planFormError && (
+            <form onSubmit={(e) => void handleSaveModal(e)} className="mt-5 space-y-5">
+              {formError && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                  {planFormError}
+                  {formError}
                 </div>
               )}
 
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">Products</label>
-                  <div className="mt-1.5 flex flex-wrap gap-2">
-                    {productOptions.map((opt) => {
-                      const checked = planForm.products.includes(opt.value);
-                      return (
-                        <label
-                          key={opt.value}
-                          className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                            checked
-                              ? "border-blue-500 bg-blue-50 text-blue-700"
-                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              setPlanForm((prev) => {
-                                const next = checked
-                                  ? prev.products.filter((p) => p !== opt.value)
-                                  : [...prev.products, opt.value];
-                                return { ...prev, products: next };
-                              })
-                            }
-                            className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                          />
-                          {opt.label}
+              {modal.planType === "free" ? (
+                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                  <div>
+                    <div className="text-xs font-semibold text-emerald-800">Price</div>
+                    <div className="text-lg font-extrabold text-emerald-900">Rp 0</div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-xs">
+                    <Lock className="h-3.5 w-3.5" />
+                    {t("plans.freePriceLocked")}
+                  </span>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Monthly Pricing */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                        {t("plans.monthly")} (30 days)
+                      </span>
+                      <span className="text-[11px] text-slate-400">IDR</span>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          {t("plans.originalPrice")}
                         </label>
-                      );
-                    })}
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={modal.monthly.original}
+                          onChange={(e) => updatePeriodPrice("monthly", "original", e.target.value)}
+                          placeholder="0"
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          {t("plans.discountPct")}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          value={modal.monthly.discountPct}
+                          onChange={(e) => updatePeriodPrice("monthly", "discountPct", e.target.value)}
+                          placeholder="0"
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          {t("plans.finalPrice")}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={modal.monthly.final}
+                          onChange={(e) => updatePeriodPrice("monthly", "final", e.target.value)}
+                          placeholder="0"
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Yearly Pricing */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                        {t("plans.yearly")} (365 days)
+                      </span>
+                      <span className="text-[11px] text-slate-400">IDR</span>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          {t("plans.originalPrice")}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={modal.yearly.original}
+                          onChange={(e) => updatePeriodPrice("yearly", "original", e.target.value)}
+                          placeholder="0"
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          {t("plans.discountPct")}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          value={modal.yearly.discountPct}
+                          onChange={(e) => updatePeriodPrice("yearly", "discountPct", e.target.value)}
+                          placeholder="0"
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600">
+                          {t("plans.finalPrice")}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={modal.yearly.final}
+                          onChange={(e) => updatePeriodPrice("yearly", "final", e.target.value)}
+                          placeholder="0"
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.name")}</label>
-                  <input
-                    type="text"
-                    required
-                    value={planForm.name}
-                    onChange={(e) => setPlanForm((prev) => ({ ...prev, name: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                    placeholder="Pro"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.type")}</label>
-                  <input
-                    type="text"
-                    required
-                    value={planForm.type}
-                    onChange={(e) => setPlanForm((prev) => ({ ...prev, type: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                    placeholder="pro"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.minSeats")}</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={planForm.min_seats}
-                    onChange={(e) => setPlanForm((prev) => ({ ...prev, min_seats: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.maxSeats")}</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={planForm.max_seats}
-                    onChange={(e) => setPlanForm((prev) => ({ ...prev, max_seats: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.includedSeats")}</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={planForm.included_seats}
-                    onChange={(e) => setPlanForm((prev) => ({ ...prev, included_seats: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.sortOrder")}</label>
-                  <input
-                    type="number"
-                    value={planForm.sort_order}
-                    onChange={(e) => setPlanForm((prev) => ({ ...prev, sort_order: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-              </div>
+              )}
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">{t("plans.features")}</label>
+                <label className="block text-xs font-medium text-slate-700">
+                  {t("plans.features")}
+                </label>
                 <textarea
-                  rows={4}
-                  value={planForm.featuresText}
-                  onChange={(e) => setPlanForm((prev) => ({ ...prev, featuresText: e.target.value }))}
+                  rows={5}
+                  value={modal.featuresText}
+                  onChange={(e) => setModal((prev) => (prev ? { ...prev, featuresText: e.target.value } : prev))}
+                  placeholder={"Unlimited Team Members\nHigh-speed Cloud Sync"}
                   className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  placeholder="Unlimited Team Members&#10;High-speed Cloud Sync"
                 />
               </div>
 
               <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
                 <input
                   type="checkbox"
-                  checked={planForm.is_active}
-                  onChange={(e) => setPlanForm((prev) => ({ ...prev, is_active: e.target.checked }))}
+                  checked={modal.isActive}
+                  onChange={(e) => setModal((prev) => (prev ? { ...prev, isActive: e.target.checked } : prev))}
                   className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                 />
                 {t("plans.isActive")}
@@ -908,175 +1066,19 @@ export function PlansPage() {
               <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
                 <button
                   type="button"
-                  onClick={closePlanModal}
-                  disabled={savingPlan}
+                  onClick={closeModal}
+                  disabled={saving}
                   className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   {t("plans.cancel")}
                 </button>
                 <button
                   type="submit"
-                  disabled={savingPlan}
+                  disabled={saving}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {savingPlan && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {t("plans.savePlan")}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Plan Pricing Create/Edit Modal */}
-      {pricingModalOpen && pricingTargetPlan && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  {editingPricing ? "Edit Pricing" : "Add Pricing"}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Plan: <span className="font-semibold text-slate-700">{pricingTargetPlan.name}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closePricingModal}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={(e) => void handlePricingSubmit(e)} className="mt-5 space-y-4">
-              {pricingFormError && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                  {pricingFormError}
-                </div>
-              )}
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.billingPeriod")}</label>
-                  <select
-                    value={pricingForm.billing_period}
-                    onChange={(e) => handleBillingPeriodChange(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  >
-                    <option value="monthly">{t("plans.monthly")}</option>
-                    <option value="yearly">{t("plans.yearly")}</option>
-                    <option value="quarterly">Quarterly</option>
-                    <option value="weekly">Weekly</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">Duration (Days)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    value={pricingForm.duration_days}
-                    onChange={(e) => setPricingForm((prev) => ({ ...prev, duration_days: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.currency")}</label>
-                  <input
-                    type="text"
-                    value={pricingForm.currency}
-                    onChange={(e) => setPricingForm((prev) => ({ ...prev, currency: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm uppercase focus:border-blue-500 focus:outline-none"
-                    placeholder="IDR"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.originalPrice")}</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    required
-                    value={pricingForm.original_price_per_seat}
-                    onChange={(e) => handleOriginalPriceChange(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.discountPct")}</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.01"
-                    value={pricingForm.discount_percentage}
-                    onChange={(e) => handleDiscountPctChange(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.finalPrice")}</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    required
-                    value={pricingForm.discounted_price_per_seat}
-                    onChange={(e) => handleDiscountedPriceChange(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700">{t("plans.sortOrder")}</label>
-                  <input
-                    type="number"
-                    value={pricingForm.sort_order}
-                    onChange={(e) => setPricingForm((prev) => ({ ...prev, sort_order: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex items-end pb-2">
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={pricingForm.is_active}
-                      onChange={(e) => setPricingForm((prev) => ({ ...prev, is_active: e.target.checked }))}
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    {t("plans.isActive")}
-                  </label>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
-                <button
-                  type="button"
-                  onClick={closePricingModal}
-                  disabled={savingPricing}
-                  className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  {t("plans.cancel")}
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingPricing}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {savingPricing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Save Pricing
                 </button>
               </div>
             </form>
