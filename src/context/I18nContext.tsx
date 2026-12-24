@@ -15,6 +15,7 @@ const TRANSLATIONS = {
     // Navigation & Layout
     "nav.dashboard": "Dashboard",
     "nav.users": "Users",
+    "nav.products": "Products",
     "nav.plans": "Plans",
     "nav.payments": "Payments",
     "nav.invoices": "Invoices",
@@ -229,6 +230,7 @@ const TRANSLATIONS = {
     // Navigation & Layout
     "nav.dashboard": "Dashboard",
     "nav.users": "Pengguna",
+    "nav.products": "Produk",
     "nav.plans": "Paket",
     "nav.payments": "Pembayaran",
     "nav.invoices": "Invoice",

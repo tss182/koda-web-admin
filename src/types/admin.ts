@@ -492,4 +492,49 @@ export interface BlogUploadResponse {
   size_bytes: number;
 }
 
+export type ProductStatus = "active" | "beta" | "coming_soon" | "inactive";
+
+export interface AdminProduct {
+  code: string;
+  slug: string;
+  name: string;
+  description: string;
+  path: string;
+  status: ProductStatus;
+  is_hidden: boolean;
+  aliases: string[];
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateProductPayload {
+  code: string;
+  slug: string;
+  name: string;
+  description?: string;
+  path?: string;
+  status?: ProductStatus;
+  is_hidden?: boolean;
+  aliases?: string[];
+  sort_order?: number;
+}
+
+export interface UpdateProductPayload {
+  slug?: string;
+  name?: string;
+  description?: string;
+  path?: string;
+  status?: ProductStatus;
+  is_hidden?: boolean;
+  aliases?: string[];
+  sort_order?: number;
+}
+
+export interface UpdateProductStatusPayload {
+  status?: ProductStatus;
+  is_hidden?: boolean;
+}
+
+
 

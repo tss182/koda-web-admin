@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
+  Boxes,
   ChevronDown,
   CreditCard,
   FileText,
@@ -34,6 +35,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { to: "/", labelKey: "nav.dashboard", icon: LayoutDashboard, end: true },
   { to: "/users", labelKey: "nav.users", icon: Users },
+  { to: "/products", labelKey: "nav.products", icon: Boxes },
   { to: "/plans", labelKey: "nav.plans", icon: Layers },
   { to: "/vouchers", labelKey: "nav.vouchers", icon: Tag },
   { to: "/payments", labelKey: "nav.payments", icon: CreditCard },

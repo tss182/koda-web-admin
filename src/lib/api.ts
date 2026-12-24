@@ -8,6 +8,7 @@ import type {
   AdminPaymentMethodItem,
   AdminPlan,
   AdminPlanPricing,
+  AdminProduct,
   AdminProfile,
   AdminUpdatePlanPayload,
   AdminUpdatePlanPricingPayload,
@@ -17,6 +18,7 @@ import type {
   BlogPost,
   BlogPostListResponse,
   BlogUploadResponse,
+  CreateProductPayload,
   DockerContainerInfo,
   DockerLogsResponse,
   Feedback,
@@ -25,6 +27,8 @@ import type {
   FeedbackStatus,
   ReleaseDetail,
   SaveBlogPostPayload,
+  UpdateProductPayload,
+  UpdateProductStatusPayload,
   Voucher,
   VoucherListResponse,
   CreateVoucherPayload,
@@ -583,6 +587,41 @@ export const adminApi = {
     return request<BlogUploadResponse>("/v1/platform/admin/blog/media", {
       method: "POST",
       body: formData,
+    });
+  },
+
+  listProducts(): Promise<AdminProduct[]> {
+    return request<AdminProduct[]>("/v1/platform/admin/products");
+  },
+
+  getProduct(code: string): Promise<AdminProduct> {
+    return request<AdminProduct>(`/v1/platform/admin/products/${encodeURIComponent(code)}`);
+  },
+
+  createProduct(payload: CreateProductPayload): Promise<AdminProduct> {
+    return request<AdminProduct>("/v1/platform/admin/products", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateProduct(code: string, payload: UpdateProductPayload): Promise<AdminProduct> {
+    return request<AdminProduct>(`/v1/platform/admin/products/${encodeURIComponent(code)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateProductStatus(code: string, payload: UpdateProductStatusPayload): Promise<AdminProduct> {
+    return request<AdminProduct>(`/v1/platform/admin/products/${encodeURIComponent(code)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteProduct(code: string): Promise<void> {
+    return request<void>(`/v1/platform/admin/products/${encodeURIComponent(code)}`, {
+      method: "DELETE",
     });
   },
 };

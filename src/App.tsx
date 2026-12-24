@@ -10,6 +10,7 @@ import { InvoicesPage } from "./pages/InvoicesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { PlansPage } from "./pages/PlansPage";
+import { ProductsPage } from "./pages/ProductsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ReleaseDetailPage } from "./pages/ReleaseDetailPage";
 import { ReleasesPage } from "./pages/ReleasesPage";
@@ -50,6 +51,7 @@ export function App() {
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/feedbacks" element={<FeedbacksPage />} />
               <Route path="/users" element={<UsersPage />} />
+              <Route path="/products" element={<ProductsPage />} />
               <Route path="/plans" element={<PlansPage />} />
               <Route path="/payments" element={<PaymentsPage />} />
               <Route path="/invoices" element={<InvoicesPage />} />
