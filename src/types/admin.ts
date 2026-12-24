@@ -448,3 +448,48 @@ export interface AdminInvoiceListResponse {
   limit: number;
 }
 
+export type BlogPostStatus = "draft" | "published";
+
+export interface BlogPost {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  cover_image_url: string;
+  tags: string[];
+  status: BlogPostStatus;
+  author_id: string;
+  author_name: string;
+  published_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BlogPostListResponse {
+  posts: BlogPost[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}
+
+export interface SaveBlogPostPayload {
+  title: string;
+  slug?: string;
+  excerpt?: string;
+  content: string;
+  cover_image_url?: string;
+  tags: string[];
+  status: BlogPostStatus;
+}
+
+export interface BlogUploadResponse {
+  id: string;
+  url: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+}
+
+

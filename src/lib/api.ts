@@ -14,6 +14,9 @@ import type {
   AdminUserDetailResponse,
   AdminUserListResponse,
   ApiResponse,
+  BlogPost,
+  BlogPostListResponse,
+  BlogUploadResponse,
   DockerContainerInfo,
   DockerLogsResponse,
   Feedback,
@@ -21,6 +24,7 @@ import type {
   FeedbackMessage,
   FeedbackStatus,
   ReleaseDetail,
+  SaveBlogPostPayload,
   Voucher,
   VoucherListResponse,
   CreateVoucherPayload,
@@ -30,6 +34,16 @@ const API_BASE_URL =
   window.__ENV__?.API_BASE_URL ||
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
   "/api";
+
+export function resolveMediaUrl(url: string): string {
+  if (!url) return "";
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) {
+    return url;
+  }
+  const base = API_BASE_URL.replace(/\/+$/, "");
+  const path = url.startsWith("/") ? url : `/${url}`;
+  return `${base}${path}`;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -93,7 +107,7 @@ async function request<T>(
   isRetry = false,
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body && !headers.has("Content-Type")) {
+  if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   const method = (options.method || "GET").toUpperCase();
@@ -519,6 +533,56 @@ export const adminApi = {
     return request<AdminInvoiceSummary>(`/v1/platform/admin/invoices/${encodeURIComponent(id)}/confirm`, {
       method: "POST",
       body: JSON.stringify(payload),
+    });
+  },
+
+  listBlogPosts(params: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    tag?: string;
+    search?: string;
+  } = {}): Promise<BlogPostListResponse> {
+    const query = buildQuery({
+      page: params.page,
+      limit: params.limit,
+      status: params.status,
+      tag: params.tag,
+      search: params.search,
+    });
+    return request<BlogPostListResponse>(`/v1/platform/admin/blog${query}`);
+  },
+
+  getBlogPost(id: string): Promise<BlogPost> {
+    return request<BlogPost>(`/v1/platform/admin/blog/${encodeURIComponent(id)}`);
+  },
+
+  createBlogPost(payload: SaveBlogPostPayload): Promise<BlogPost> {
+    return request<BlogPost>("/v1/platform/admin/blog", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateBlogPost(id: string, payload: SaveBlogPostPayload): Promise<BlogPost> {
+    return request<BlogPost>(`/v1/platform/admin/blog/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteBlogPost(id: string): Promise<void> {
+    return request<void>(`/v1/platform/admin/blog/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+
+  uploadBlogMedia(file: File): Promise<BlogUploadResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+    return request<BlogUploadResponse>("/v1/platform/admin/blog/media", {
+      method: "POST",
+      body: formData,
     });
   },
 };

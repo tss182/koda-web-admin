@@ -4,6 +4,7 @@ import { AdminLayout } from "./components/AdminLayout";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { I18nProvider } from "./context/I18nContext";
 import { DashboardPage } from "./pages/DashboardPage";
+import { BlogPage } from "./pages/BlogPage";
 import { FeedbacksPage } from "./pages/FeedbacksPage";
 import { InvoicesPage } from "./pages/InvoicesPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -46,6 +47,7 @@ export function App() {
               <Route path="/" element={<DashboardPage />} />
               <Route path="/releases" element={<ReleasesPage />} />
               <Route path="/releases/:id" element={<ReleaseDetailPage />} />
+              <Route path="/blog" element={<BlogPage />} />
               <Route path="/feedbacks" element={<FeedbacksPage />} />
               <Route path="/users" element={<UsersPage />} />
               <Route path="/plans" element={<PlansPage />} />

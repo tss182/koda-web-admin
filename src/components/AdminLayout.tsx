@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import {
   ChevronDown,
   CreditCard,
+  FileText,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -39,6 +40,7 @@ const NAV_ITEMS: Array<{
   { to: "/invoices", labelKey: "nav.invoices", icon: Receipt },
   { to: "/feedbacks", labelKey: "nav.feedback", icon: MessageSquare },
   { to: "/releases", labelKey: "nav.releases", icon: Package },
+  { to: "/blog", labelKey: "nav.blog", icon: FileText },
   { to: "/profile", labelKey: "nav.settings", icon: Settings },
 ];
 
