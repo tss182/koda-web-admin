@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   CreditCard,
@@ -7,7 +7,6 @@ import {
   Loader2,
   Pencil,
   RefreshCw,
-  Save,
   Trash2,
   X,
 } from "lucide-react";
@@ -16,16 +15,162 @@ import { adminApi, ApiError } from "../lib/api";
 import type { AdminPaymentMethodItem, PaymentGroup, SavePaymentMethodConfigItem } from "../types/admin";
 
 const UNGROUPED_KEY = "__other__";
+const AUTO_SAVE_DEBOUNCE_MS = 600;
+
+interface PaymentSection {
+  key: string;
+  group: PaymentGroup | null;
+  title: string;
+  items: AdminPaymentMethodItem[];
+}
+
+function buildSections(methods: AdminPaymentMethodItem[], groups: PaymentGroup[]): PaymentSection[] {
+  const byGroup = new Map<string, AdminPaymentMethodItem[]>();
+  for (const m of methods) {
+    const key = m.group_id && groups.some((g) => g.id === m.group_id) ? m.group_id : UNGROUPED_KEY;
+    const list = byGroup.get(key) ?? [];
+    list.push(m);
+    byGroup.set(key, list);
+  }
+
+  const sortItems = (list: AdminPaymentMethodItem[]) =>
+    [...list].sort((a, b) => a.sort_order - b.sort_order || a.payment_name.localeCompare(b.payment_name));
+
+  const result: PaymentSection[] = groups.map((g) => ({
+    key: g.id,
+    group: g,
+    title: g.name,
+    items: sortItems(byGroup.get(g.id) ?? []),
+  }));
+
+  const ungrouped = sortItems(byGroup.get(UNGROUPED_KEY) ?? []);
+  result.push({
+    key: UNGROUPED_KEY,
+    group: null,
+    title: "Other (Ungrouped)",
+    items: ungrouped,
+  });
+
+  return result;
+}
+
+function buildConfigPayload(
+  methods: AdminPaymentMethodItem[],
+  groups: PaymentGroup[],
+): SavePaymentMethodConfigItem[] {
+  const payload: SavePaymentMethodConfigItem[] = [];
+  for (const sec of buildSections(methods, groups)) {
+    sec.items.forEach((m, idx) => {
+      payload.push({
+        code: m.payment_method,
+        provider: m.provider || "duitku",
+        name: m.payment_name,
+        is_enabled: m.is_active,
+        min_amount: Math.max(0, m.min_amount || 0),
+        sort_order: idx + 1,
+        group_id: sec.group ? sec.group.id : null,
+      });
+    });
+  }
+  return payload;
+}
+
+type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 export function PaymentsPage() {
   const { t } = useI18n();
   const [methods, setMethods] = useState<AdminPaymentMethodItem[]>([]);
   const [groups, setGroups] = useState<PaymentGroup[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [busyGroupId, setBusyGroupId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+
+  // Refs for race-free auto-save
+  const methodsRef = useRef<AdminPaymentMethodItem[]>([]);
+  const groupsRef = useRef<PaymentGroup[]>([]);
+  const debounceTimerRef = useRef<number | null>(null);
+  const saveVersionRef = useRef(0);
+  const savedVersionRef = useRef(0);
+  const inFlightRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const flushSave = useCallback(async () => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    if (inFlightRef.current) return;
+    if (methodsRef.current.length === 0) return;
+    if (saveVersionRef.current <= savedVersionRef.current) return;
+
+    inFlightRef.current = true;
+    if (mountedRef.current) {
+      setSaveStatus("saving");
+      setError(null);
+    }
+
+    try {
+      while (saveVersionRef.current > savedVersionRef.current) {
+        const targetVersion = saveVersionRef.current;
+        const payload = buildConfigPayload(methodsRef.current, groupsRef.current);
+        await adminApi.savePaymentConfigs(payload);
+        savedVersionRef.current = targetVersion;
+      }
+      if (mountedRef.current) {
+        setSaveStatus("saved");
+      }
+    } catch (err) {
+      if (mountedRef.current) {
+        setSaveStatus("error");
+        setError(err instanceof ApiError ? err.message : "Failed to save payment configs");
+      }
+    } finally {
+      inFlightRef.current = false;
+    }
+  }, []);
+
+  const scheduleSave = useCallback(
+    (immediate: boolean) => {
+      saveVersionRef.current += 1;
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      if (immediate) {
+        void flushSave();
+      } else {
+        setSaveStatus((prev) => (prev === "error" ? "idle" : prev));
+        debounceTimerRef.current = window.setTimeout(() => {
+          debounceTimerRef.current = null;
+          void flushSave();
+        }, AUTO_SAVE_DEBOUNCE_MS);
+      }
+    },
+    [flushSave],
+  );
+
+  const applyMethodsUpdate = useCallback(
+    (updater: (prev: AdminPaymentMethodItem[]) => AdminPaymentMethodItem[], immediate: boolean) => {
+      const next = updater(methodsRef.current);
+      if (next === methodsRef.current) return;
+      methodsRef.current = next;
+      setMethods(next);
+      scheduleSave(immediate);
+    },
+    [scheduleSave],
+  );
 
   // Add group state
   const [newGroupName, setNewGroupName] = useState("");
@@ -56,16 +201,25 @@ export function PaymentsPage() {
   }, []);
 
   const loadPayments = useCallback(async () => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
     setLoading(true);
     setError(null);
-    setSavedMsg(null);
+    setSaveStatus("idle");
     try {
       const [items, grpList] = await Promise.all([
         adminApi.listPayments(),
         adminApi.listPaymentGroups(),
       ]);
-      setMethods(items ?? []);
-      setGroups(grpList ?? []);
+      const nextItems = items ?? [];
+      const nextGroups = grpList ?? [];
+      methodsRef.current = nextItems;
+      groupsRef.current = nextGroups;
+      savedVersionRef.current = saveVersionRef.current;
+      setMethods(nextItems);
+      setGroups(nextGroups);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load payment methods");
     } finally {
@@ -83,11 +237,13 @@ export function PaymentsPage() {
     if (!name) return;
     setCreatingGroup(true);
     setError(null);
-    setSavedMsg(null);
     try {
-      const created = await adminApi.createPaymentGroup(name, groups.length + 1);
-      setGroups((prev) => [...prev, created]);
+      const created = await adminApi.createPaymentGroup(name, groupsRef.current.length + 1);
+      const nextGroups = [...groupsRef.current, created];
+      groupsRef.current = nextGroups;
+      setGroups(nextGroups);
       setNewGroupName("");
+      setSaveStatus("saved");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to create payment group");
     } finally {
@@ -102,12 +258,17 @@ export function PaymentsPage() {
     setError(null);
     try {
       const updated = await adminApi.updatePaymentGroup(group.id, name, group.sort_order);
-      setGroups((prev) => prev.map((g) => (g.id === group.id ? updated : g)));
-      setMethods((prev) =>
-        prev.map((m) => (m.group_id === group.id ? { ...m, group_name: updated.name } : m)),
+      const nextGroups = groupsRef.current.map((g) => (g.id === group.id ? updated : g));
+      const nextMethods = methodsRef.current.map((m) =>
+        m.group_id === group.id ? { ...m, group_name: updated.name } : m,
       );
+      groupsRef.current = nextGroups;
+      methodsRef.current = nextMethods;
+      setGroups(nextGroups);
+      setMethods(nextMethods);
       setEditingGroupId(null);
       setEditingGroupName("");
+      setSaveStatus("saved");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to rename payment group");
     } finally {
@@ -118,15 +279,17 @@ export function PaymentsPage() {
   const handleDeleteGroup = async (groupId: string) => {
     setBusyGroupId(groupId);
     setError(null);
-    setSavedMsg(null);
     try {
       await adminApi.deletePaymentGroup(groupId);
-      setGroups((prev) => prev.filter((g) => g.id !== groupId));
-      setMethods((prev) =>
-        prev.map((m) =>
-          m.group_id === groupId ? { ...m, group_id: null, group_name: "" } : m,
-        ),
+      const nextGroups = groupsRef.current.filter((g) => g.id !== groupId);
+      const nextMethods = methodsRef.current.map((m) =>
+        m.group_id === groupId ? { ...m, group_id: null, group_name: "" } : m,
       );
+      groupsRef.current = nextGroups;
+      methodsRef.current = nextMethods;
+      setGroups(nextGroups);
+      setMethods(nextMethods);
+      setSaveStatus("saved");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to delete payment group");
     } finally {
@@ -135,55 +298,61 @@ export function PaymentsPage() {
   };
 
   const reorderGroupsById = async (sourceGroupId: string, targetGroupId: string) => {
-    const sourceIndex = groups.findIndex((g) => g.id === sourceGroupId);
-    const targetIndex = groups.findIndex((g) => g.id === targetGroupId);
+    const currentGroups = groupsRef.current;
+    const sourceIndex = currentGroups.findIndex((g) => g.id === sourceGroupId);
+    const targetIndex = currentGroups.findIndex((g) => g.id === targetGroupId);
     if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
-    const reordered = [...groups];
+    const reordered = [...currentGroups];
     const [moved] = reordered.splice(sourceIndex, 1);
     reordered.splice(targetIndex, 0, moved);
     const withSort = reordered.map((g, idx) => ({ ...g, sort_order: idx + 1 }));
+    groupsRef.current = withSort;
     setGroups(withSort);
+    setSaveStatus("saving");
     setError(null);
     try {
       const updated = await adminApi.reorderPaymentGroups(withSort.map((g) => g.id));
+      groupsRef.current = updated;
       setGroups(updated);
+      setSaveStatus("saved");
     } catch (err) {
+      setSaveStatus("error");
       setError(err instanceof ApiError ? err.message : "Failed to reorder payment groups");
     }
   };
 
   const toggleActive = (code: string) => {
-    setSavedMsg(null);
-    setMethods((prev) =>
-      prev.map((m) => (m.payment_method === code ? { ...m, is_active: !m.is_active } : m)),
+    applyMethodsUpdate(
+      (prev) => prev.map((m) => (m.payment_method === code ? { ...m, is_active: !m.is_active } : m)),
+      true,
     );
   };
 
   const toggleGroupActive = (groupKey: string, allSelected: boolean) => {
-    setSavedMsg(null);
-    setMethods((prev) =>
-      prev.map((m) => {
-        const mKey = m.group_id || UNGROUPED_KEY;
-        if (mKey !== groupKey) return m;
-        return { ...m, is_active: !allSelected };
-      }),
+    applyMethodsUpdate(
+      (prev) =>
+        prev.map((m) => {
+          const mKey = m.group_id || UNGROUPED_KEY;
+          if (mKey !== groupKey) return m;
+          return { ...m, is_active: !allSelected };
+        }),
+      true,
     );
   };
 
   const updateMethodMinAmount = (code: string, rawVal: string) => {
-    setSavedMsg(null);
     const parsed = Math.max(0, parseInt(rawVal || "0", 10) || 0);
-    setMethods((prev) =>
-      prev.map((m) => (m.payment_method === code ? { ...m, min_amount: parsed } : m)),
+    applyMethodsUpdate(
+      (prev) => prev.map((m) => (m.payment_method === code ? { ...m, min_amount: parsed } : m)),
+      false,
     );
   };
 
   const assignMethodGroup = (code: string, groupId: string) => {
-    setSavedMsg(null);
     const targetGroupId = groupId === UNGROUPED_KEY ? null : groupId;
-    const targetGroup = groups.find((g) => g.id === targetGroupId);
+    const targetGroup = groupsRef.current.find((g) => g.id === targetGroupId);
 
-    setMethods((prev) => {
+    applyMethodsUpdate((prev) => {
       const maxSortInTarget = prev
         .filter((m) => (m.group_id || null) === targetGroupId)
         .reduce((max, m) => Math.max(max, m.sort_order || 0), 0);
@@ -198,19 +367,20 @@ export function PaymentsPage() {
             }
           : m,
       );
-    });
+    }, true);
   };
 
   const applyBatchMinToGroup = (groupKey: string) => {
     const rawVal = batchMinByGroup[groupKey] ?? "";
     const parsed = Math.max(0, parseInt(rawVal || "0", 10) || 0);
-    setSavedMsg(null);
-    setMethods((prev) =>
-      prev.map((m) => {
-        const mKey = m.group_id || UNGROUPED_KEY;
-        if (mKey !== groupKey) return m;
-        return { ...m, min_amount: parsed };
-      }),
+    applyMethodsUpdate(
+      (prev) =>
+        prev.map((m) => {
+          const mKey = m.group_id || UNGROUPED_KEY;
+          if (mKey !== groupKey) return m;
+          return { ...m, min_amount: parsed };
+        }),
+      true,
     );
   };
 
@@ -219,16 +389,16 @@ export function PaymentsPage() {
     targetGroupKey: string,
     targetMethodCode?: string,
   ) => {
-    setSavedMsg(null);
+    const currentGroups = groupsRef.current;
     const targetGroupId = targetGroupKey === UNGROUPED_KEY ? null : targetGroupKey;
-    const targetGroup = groups.find((g) => g.id === targetGroupId);
+    const targetGroup = currentGroups.find((g) => g.id === targetGroupId);
 
-    setMethods((prev) => {
+    applyMethodsUpdate((prev) => {
       const sourceItem = prev.find((m) => m.payment_method === sourceCode);
       if (!sourceItem) return prev;
 
       const sourceGroupKey =
-        sourceItem.group_id && groups.some((g) => g.id === sourceItem.group_id)
+        sourceItem.group_id && currentGroups.some((g) => g.id === sourceItem.group_id)
           ? sourceItem.group_id
           : UNGROUPED_KEY;
 
@@ -237,7 +407,8 @@ export function PaymentsPage() {
 
       const currentTargetFull = sortList(
         prev.filter((m) => {
-          const mKey = m.group_id && groups.some((g) => g.id === m.group_id) ? m.group_id : UNGROUPED_KEY;
+          const mKey =
+            m.group_id && currentGroups.some((g) => g.id === m.group_id) ? m.group_id : UNGROUPED_KEY;
           return mKey === targetGroupKey;
         }),
       );
@@ -285,75 +456,12 @@ export function PaymentsPage() {
         const nextOrder = newOrderByCode.get(m.payment_method);
         return nextOrder !== undefined ? { ...m, sort_order: nextOrder } : m;
       });
-    });
+    }, true);
   };
 
-  const sections = useMemo(() => {
-    const byGroup = new Map<string, AdminPaymentMethodItem[]>();
-    for (const m of methods) {
-      const key = m.group_id && groups.some((g) => g.id === m.group_id) ? m.group_id : UNGROUPED_KEY;
-      const list = byGroup.get(key) ?? [];
-      list.push(m);
-      byGroup.set(key, list);
-    }
-
-    const sortItems = (list: AdminPaymentMethodItem[]) =>
-      [...list].sort((a, b) => a.sort_order - b.sort_order || a.payment_name.localeCompare(b.payment_name));
-
-    const result: Array<{
-      key: string;
-      group: PaymentGroup | null;
-      title: string;
-      items: AdminPaymentMethodItem[];
-    }> = groups.map((g) => ({
-      key: g.id,
-      group: g,
-      title: g.name,
-      items: sortItems(byGroup.get(g.id) ?? []),
-    }));
-
-    const ungrouped = sortItems(byGroup.get(UNGROUPED_KEY) ?? []);
-    result.push({
-      key: UNGROUPED_KEY,
-      group: null,
-      title: "Other (Ungrouped)",
-      items: ungrouped,
-    });
-
-    return result;
-  }, [methods, groups]);
+  const sections = useMemo(() => buildSections(methods, groups), [methods, groups]);
 
   const activeCount = useMemo(() => methods.filter((m) => m.is_active).length, [methods]);
-
-  const handleSave = async () => {
-    setSaving(true);
-    setError(null);
-    setSavedMsg(null);
-    try {
-      // Normalize sort_order within each section before saving
-      const payload: SavePaymentMethodConfigItem[] = [];
-      for (const sec of sections) {
-        sec.items.forEach((m, idx) => {
-          payload.push({
-            code: m.payment_method,
-            provider: m.provider || "duitku",
-            name: m.payment_name,
-            is_enabled: m.is_active,
-            min_amount: Math.max(0, m.min_amount || 0),
-            sort_order: idx + 1,
-            group_id: sec.group ? sec.group.id : null,
-          });
-        });
-      }
-      const updated = await adminApi.savePaymentConfigs(payload);
-      setMethods(updated ?? []);
-      setSavedMsg(t("payments.saved"));
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to save payment configs");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -363,7 +471,35 @@ export function PaymentsPage() {
           <p className="mt-1 text-sm text-slate-500">{t("payments.subtitle")}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600">
+            {t("payments.activeCount", { count: activeCount })}
+          </span>
+
+          {saveStatus === "saving" && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              {t("payments.saving")}
+            </span>
+          )}
+
+          {saveStatus === "saved" && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+              <Check className="h-3.5 w-3.5" />
+              {t("payments.autoSaved")}
+            </span>
+          )}
+
+          {saveStatus === "error" && (
+            <button
+              type="button"
+              onClick={() => void flushSave()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
+            >
+              {t("payments.retrySave")}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => void loadPayments()}
@@ -371,15 +507,6 @@ export function PaymentsPage() {
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             {t("common.refresh")}
-          </button>
-          <button
-            type="button"
-            disabled={saving || loading || methods.length === 0}
-            onClick={() => void handleSave()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-            {t("payments.saveActive", { count: activeCount })}
           </button>
         </div>
       </div>
@@ -412,12 +539,6 @@ export function PaymentsPage() {
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error}
-        </div>
-      )}
-
-      {savedMsg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          {savedMsg}
         </div>
       )}
 
@@ -741,6 +862,11 @@ export function PaymentsPage() {
                                 step={1000}
                                 value={m.min_amount ?? 0}
                                 onChange={(e) => updateMethodMinAmount(m.payment_method, e.target.value)}
+                                onBlur={() => {
+                                  if (saveVersionRef.current > savedVersionRef.current) {
+                                    void flushSave();
+                                  }
+                                }}
                                 className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
                               />
                             </div>

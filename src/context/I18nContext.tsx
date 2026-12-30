@@ -127,6 +127,10 @@ const TRANSLATIONS = {
     "payments.title": "Payment Methods",
     "payments.subtitle": "Enable or disable Duitku payment channels available during checkout.",
     "payments.saveActive": "Save Active ({count})",
+    "payments.activeCount": "{count} active",
+    "payments.saving": "Saving...",
+    "payments.autoSaved": "Auto-saved",
+    "payments.retrySave": "Retry save",
     "payments.saved": "Active payment methods updated.",
     "payments.empty": "No payment methods returned",
 
@@ -353,6 +357,10 @@ const TRANSLATIONS = {
     "payments.title": "Metode Pembayaran",
     "payments.subtitle": "Aktifkan atau nonaktifkan kanal pembayaran Duitku saat checkout.",
     "payments.saveActive": "Simpan Aktif ({count})",
+    "payments.activeCount": "{count} aktif",
+    "payments.saving": "Menyimpan...",
+    "payments.autoSaved": "Tersimpan otomatis",
+    "payments.retrySave": "Coba simpan lagi",
     "payments.saved": "Metode pembayaran aktif diperbarui.",
     "payments.empty": "Tidak ada metode pembayaran",
 
