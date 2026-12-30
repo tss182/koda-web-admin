@@ -526,6 +526,7 @@ export interface BlogUploadResponse {
 export type ProductStatus = "active" | "beta" | "coming_soon" | "inactive";
 
 export interface AdminProduct {
+  id?: string;
   code: string;
   slug: string;
   name: string;

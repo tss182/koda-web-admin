@@ -3,6 +3,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { adminApi } from "../../lib/api";
 
 export interface ProductFilterOption {
+  id?: string;
   code: string;
   name: string;
 }
@@ -21,7 +22,12 @@ export function formatProductName(code: string | undefined, products: ProductFil
     : raw === "koda-term" || raw === "koda_term" ? "term"
     : raw === "koda-api" || raw === "koda_api" ? "api"
     : raw;
-  const match = products.find((p) => p.code.toLowerCase() === normalized || p.code.toLowerCase() === raw);
+  const match = products.find(
+    (p) =>
+      (p.id && p.id.toLowerCase() === raw) ||
+      p.code.toLowerCase() === normalized ||
+      p.code.toLowerCase() === raw,
+  );
   if (match) return match.name;
   return normalized ? normalized.toUpperCase() : "API";
 }
@@ -47,7 +53,7 @@ function loadProductOptions(force = false): Promise<ProductFilterOption[]> {
       .listProducts()
       .then((rows) => {
         const mapped = Array.isArray(rows)
-          ? rows.map((r) => ({ code: r.code, name: r.name }))
+          ? rows.map((r) => ({ id: r.id, code: r.code, name: r.name }))
           : [];
         cachedProducts = mapped;
         return mapped;

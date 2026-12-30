@@ -856,9 +856,18 @@ export function VouchersPage() {
                                     className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                                       !pr.productId
                                         ? "bg-indigo-100 text-indigo-800"
-                                        : normalizeProduct(pr.productId) === "db"
-                                          ? "bg-emerald-50 text-emerald-700"
-                                          : "bg-indigo-50 text-indigo-700"
+                                        : (() => {
+                                            const rawId = pr.productId.trim().toLowerCase();
+                                            const matched = products.find(
+                                              (p) =>
+                                                (p.id && p.id.toLowerCase() === rawId) ||
+                                                p.code.toLowerCase() === rawId,
+                                            );
+                                            const code = normalizeProduct(matched?.code ?? rawId);
+                                            return code === "db"
+                                              ? "bg-emerald-50 text-emerald-700"
+                                              : "bg-indigo-50 text-indigo-700";
+                                          })()
                                     }`}
                                   >
                                     {pr.productId ? formatProductName(pr.productId, products) : "All"}

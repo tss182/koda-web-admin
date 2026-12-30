@@ -32,10 +32,31 @@ function normalizePlanProduct(product?: string): string {
   return p || "api";
 }
 
-function getPlanProductID(plan: { product_id?: string | null }): string | null {
+function getPlanProductID(plan: { product_id?: string | null }, products: AdminProduct[] = []): string | null {
   const raw = (plan.product_id || "").trim().toLowerCase();
   if (!raw) return null;
+  for (const p of products) {
+    const id = (p.id || "").trim().toLowerCase();
+    const code = (p.code || "").trim().toLowerCase();
+    const slug = (p.slug || "").trim().toLowerCase();
+    const aliases = (p.aliases ?? []).map((a) => a.trim().toLowerCase());
+    if ((id && raw === id) || raw === code || raw === slug || aliases.includes(raw)) {
+      return normalizePlanProduct(p.code);
+    }
+  }
   return normalizePlanProduct(raw);
+}
+
+function resolveProductUUID(productCode: string, products: AdminProduct[], fallbackID?: string | null): string | null {
+  const key = normalizePlanProduct(productCode);
+  const match = products.find((p) => {
+    const code = normalizePlanProduct(p.code);
+    const slug = normalizePlanProduct(p.slug);
+    const aliases = (p.aliases ?? []).map((a) => normalizePlanProduct(a));
+    return code === key || slug === key || aliases.includes(key);
+  });
+  if (match?.id && match.id.trim() !== "") return match.id.trim();
+  return fallbackID ?? null;
 }
 
 function findPricing(plan: AdminPlan | null, period: "monthly" | "yearly"): AdminPlanPricing | null {
@@ -128,7 +149,7 @@ export function PlansPage() {
       map.set(code, { code, name: p.name || code.toUpperCase(), sortOrder: p.sort_order ?? 99 });
     }
     for (const plan of plans) {
-      const code = getPlanProductID(plan);
+      const code = getPlanProductID(plan, products);
       if (code && !map.has(code)) {
         map.set(code, {
           code,
@@ -150,21 +171,21 @@ export function PlansPage() {
     const map = new Map<string, AdminPlan>();
     for (const plan of plans) {
       if ((plan.type || "").toLowerCase() !== "free") continue;
-      const code = getPlanProductID(plan);
+      const code = getPlanProductID(plan, products);
       if (code && !map.has(code)) map.set(code, plan);
     }
     return map;
-  }, [plans]);
+  }, [plans, products]);
 
   const proPlansByProduct = useMemo(() => {
     const map = new Map<string, AdminPlan>();
     for (const plan of plans) {
       if ((plan.type || "").toLowerCase() !== "pro") continue;
-      const code = getPlanProductID(plan);
+      const code = getPlanProductID(plan, products);
       if (code && !map.has(code)) map.set(code, plan);
     }
     return map;
-  }, [plans]);
+  }, [plans, products]);
 
   const allBundlePlan = useMemo(
     () => plans.find((p) => (p.type || "").toLowerCase() === "all") ?? null,
@@ -331,10 +352,14 @@ export function PlansPage() {
 
     setSaving(true);
     try {
+      const targetProductID =
+        modal.planType === "all"
+          ? null
+          : resolveProductUUID(modal.productCode, products, modal.existingPlan?.product_id ?? null);
       let savedPlan: AdminPlan;
       if (modal.existingPlan) {
         savedPlan = await adminApi.updatePlan(modal.existingPlan.id, {
-          product_id: modal.planType === "all" ? null : modal.productCode,
+          product_id: targetProductID,
           name: modal.existingPlan.name,
           type: modal.planType,
           features,
@@ -346,7 +371,7 @@ export function PlansPage() {
             ? "All Products"
             : `${modal.productName} ${modal.planType === "free" ? "Free" : "Pro"}`;
         savedPlan = await adminApi.createPlan({
-          product_id: modal.planType === "all" ? null : modal.productCode,
+          product_id: targetProductID,
           name: defaultName,
           type: modal.planType,
           min_seats: 0,

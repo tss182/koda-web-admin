@@ -552,7 +552,7 @@ export function PaymentsPage() {
           <p className="text-sm font-medium text-slate-700">No payment methods returned</p>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {sections.map((section) => {
             const activeInGroup = section.items.filter((m) => m.is_active).length;
             const allSelected = section.items.length > 0 && activeInGroup === section.items.length;
@@ -606,7 +606,7 @@ export function PaymentsPage() {
                   }
                 }}
                 onDragEnd={resetDragState}
-                className={`space-y-4 rounded-2xl border p-4 transition sm:p-5 ${
+                className={`space-y-2.5 rounded-xl border p-3 transition sm:p-3.5 ${
                   isGroupDragging
                     ? "border-blue-300 bg-slate-50/50 opacity-60"
                     : isGroupDropTarget
@@ -737,7 +737,7 @@ export function PaymentsPage() {
                     No payment methods in this group yet. Assign one using the group selector on any payment card.
                   </div>
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                     {section.items.map((m, idx) => {
                       const active = m.is_active;
                       const isDragging = draggedMethodCode === m.payment_method;
@@ -782,7 +782,7 @@ export function PaymentsPage() {
                             resetDragState();
                           }}
                           onDragEnd={resetDragState}
-                          className={`flex cursor-grab flex-col justify-between gap-3 rounded-xl border p-4 transition active:cursor-grabbing ${
+                          className={`flex cursor-grab select-none flex-col justify-between gap-2 rounded-lg border p-2.5 transition active:cursor-grabbing ${
                             isDragging
                               ? "scale-[0.98] opacity-50"
                               : isDropTarget
@@ -794,26 +794,27 @@ export function PaymentsPage() {
                         >
                           {/* Top Row: Logo, Name, Active Toggle */}
                           <div className="flex items-start justify-between gap-2">
-                            <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex min-w-0 items-center gap-2">
                               {m.payment_image ? (
                                 <img
                                   src={m.payment_image}
                                   alt={m.payment_name}
-                                  className="h-8 w-12 shrink-0 rounded border border-slate-100 bg-white object-contain p-1"
+                                  draggable={false}
+                                  className="h-6 w-9 shrink-0 rounded border border-slate-100 bg-white object-contain p-0.5 pointer-events-none"
                                 />
                               ) : (
-                                <div className="flex h-8 w-12 shrink-0 items-center justify-center rounded bg-slate-100 text-xs font-medium text-slate-500">
+                                <div className="flex h-6 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-[10px] font-medium text-slate-500">
                                   {m.payment_method}
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <div className="truncate text-sm font-medium text-slate-900">
+                                <div className="truncate text-xs font-medium leading-tight text-slate-900">
                                   {m.payment_name}
                                 </div>
-                                <div className="text-xs text-slate-500">
-                                  {m.provider ? <span className="uppercase font-medium text-slate-600">{m.provider}</span> : null}
+                                <div className="truncate text-[10px] leading-tight text-slate-500">
+                                  {m.provider ? <span className="font-medium uppercase text-slate-600">{m.provider}</span> : null}
                                   {m.provider ? " · " : ""}
-                                  {m.payment_method} · Fee Rp {Number(m.total_fee || 0).toLocaleString("id-ID")}
+                                  {m.payment_method} · Rp {Number(m.total_fee || 0).toLocaleString("id-ID")}
                                 </div>
                               </div>
                             </div>
@@ -822,26 +823,26 @@ export function PaymentsPage() {
                               type="button"
                               onClick={() => toggleActive(m.payment_method)}
                               title={active ? "Disable payment method" : "Enable payment method"}
-                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition ${
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
                                 active
                                   ? "border-blue-600 bg-blue-600 text-white"
                                   : "border-slate-300 bg-white text-transparent hover:border-slate-400"
                               }`}
                             >
-                              <Check className="h-3.5 w-3.5" />
+                              <Check className="h-3 w-3" />
                             </button>
                           </div>
 
                           {/* Controls Row: Group Selector, Individual Min Amount, Sort Order */}
-                          <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2.5">
+                          <div className="grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-2">
                             <div>
-                              <label className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                              <label className="mb-0.5 block text-[9px] font-medium uppercase tracking-wider text-slate-400">
                                 Group
                               </label>
                               <select
                                 value={section.group ? section.group.id : UNGROUPED_KEY}
                                 onChange={(e) => assignMethodGroup(m.payment_method, e.target.value)}
-                                className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
+                                className="w-full rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-700 focus:border-blue-500 focus:outline-none"
                               >
                                 <option value={UNGROUPED_KEY}>Other (Ungrouped)</option>
                                 {groups.map((g) => (
@@ -853,8 +854,8 @@ export function PaymentsPage() {
                             </div>
 
                             <div>
-                              <label className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                                Min Payment (Rp)
+                              <label className="mb-0.5 block text-[9px] font-medium uppercase tracking-wider text-slate-400">
+                                Min (Rp)
                               </label>
                               <input
                                 type="number"
@@ -867,17 +868,17 @@ export function PaymentsPage() {
                                     void flushSave();
                                   }
                                 }}
-                                className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                                className="w-full rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-900 focus:border-blue-500 focus:outline-none"
                               />
                             </div>
                           </div>
 
                           {/* Sort within group */}
-                          <div className="flex items-center justify-between text-[11px] text-slate-400">
-                            <span>Order #{idx + 1}</span>
-                            <span className="inline-flex items-center gap-1 text-slate-400">
-                              <GripVertical className="h-3.5 w-3.5" />
-                              Drag to sort
+                          <div className="flex items-center justify-between text-[10px] leading-none text-slate-400">
+                            <span>#{idx + 1}</span>
+                            <span className="inline-flex items-center gap-0.5 text-slate-400">
+                              <GripVertical className="h-3 w-3" />
+                              Drag
                             </span>
                           </div>
                         </div>
