@@ -237,6 +237,7 @@ export interface PaginatedReleasesResponse {
 }
 
 export type FeedbackStatus = "pending" | "done";
+export type FeedbackSource = "app" | "web";
 
 export interface FeedbackMessage {
   id: string;
@@ -253,6 +254,11 @@ export interface Feedback {
   user_id: string;
   user_name?: string;
   user_email?: string;
+  source?: FeedbackSource | string;
+  product?: string;
+  topic?: string;
+  contact_name?: string;
+  contact_email?: string;
   subject: string;
   status: FeedbackStatus | string;
   os: string;

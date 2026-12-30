@@ -21,33 +21,42 @@ export function FeedbacksPage() {
   const { t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialStatus = searchParams.get("status") || "";
+  const initialSource = searchParams.get("source") || "";
   const initialSearch = searchParams.get("search") || "";
   const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
 
   const [status, setStatusState] = useState<string>(initialStatus);
+  const [source, setSourceState] = useState<string>(initialSource);
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [search, setSearchState] = useState(initialSearch);
   const [page, setPageState] = useState(initialPage);
   const limit = 20;
 
   const syncUrl = useCallback(
-    (next: { status?: string; search?: string; page?: number }) => {
+    (next: { status?: string; source?: string; search?: string; page?: number }) => {
       const st = next.status ?? status;
+      const src = next.source ?? source;
       const s = next.search ?? search;
       const p = next.page ?? page;
       const params = new URLSearchParams();
       if (st) params.set("status", st);
+      if (src) params.set("source", src);
       if (s) params.set("search", s);
       if (p > 1) params.set("page", String(p));
       setSearchParams(params, { replace: true });
     },
-    [status, search, page, setSearchParams],
+    [status, source, search, page, setSearchParams],
   );
 
   const setStatus = (next: string) => {
     setStatusState(next);
     setPageState(1);
     syncUrl({ status: next, page: 1 });
+  };
+  const setSource = (next: string) => {
+    setSourceState(next);
+    setPageState(1);
+    syncUrl({ source: next, page: 1 });
   };
   const setSearch = (next: string) => {
     setSearchState(next);
@@ -79,6 +88,7 @@ export function FeedbacksPage() {
     try {
       const res = await adminApi.listFeedbacks({
         status: status || undefined,
+        source: source || undefined,
         search: search || undefined,
         page,
         limit,
@@ -91,7 +101,7 @@ export function FeedbacksPage() {
     } finally {
       setLoading(false);
     }
-  }, [status, search, page]);
+  }, [status, source, search, page]);
 
   useEffect(() => {
     void loadList();
@@ -198,7 +208,7 @@ export function FeedbacksPage() {
 
       {/* Filters */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {[
             { key: "", label: "All" },
             { key: "pending", label: "Pending" },
@@ -220,6 +230,17 @@ export function FeedbacksPage() {
               {tab.label}
             </button>
           ))}
+
+          <select
+            aria-label="Filter by source"
+            value={source}
+            onChange={(e) => setSource(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 focus:border-primary focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          >
+            <option value="">All Sources</option>
+            <option value="app">App</option>
+            <option value="web">Web</option>
+          </select>
         </div>
 
         <form onSubmit={handleSearch} className="flex gap-2">
@@ -272,10 +293,21 @@ export function FeedbacksPage() {
                           <p className="line-clamp-1 text-sm font-medium text-slate-900 dark:text-slate-100">
                             {fb.subject}
                           </p>
-                          <Badge variant={statusVariant(fb.status)}>{fb.status}</Badge>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <span
+                              className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                                fb.source === "web"
+                                  ? "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80 dark:bg-indigo-950/50 dark:text-indigo-300 dark:ring-indigo-800/60"
+                                  : "bg-slate-100 text-slate-600 ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+                              }`}
+                            >
+                              {fb.source || "app"}
+                            </span>
+                            <Badge variant={statusVariant(fb.status)}>{fb.status}</Badge>
+                          </div>
                         </div>
                         <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
-                          {fb.user_name || fb.user_email || fb.user_id}
+                          {fb.user_name || fb.contact_name || fb.user_email || fb.contact_email || fb.user_id || "Guest"}
                         </p>
                         {fb.last_message && (
                           <p className="mt-1.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
@@ -284,7 +316,9 @@ export function FeedbacksPage() {
                         )}
                         <div className="mt-2 flex items-center justify-between text-micro text-slate-400">
                           <span>
-                            {fb.os} {fb.app_version ? `· v${fb.app_version}` : ""}
+                            {fb.source === "web"
+                              ? [fb.product, fb.topic].filter(Boolean).join(" · ") || "Web Support"
+                              : `${fb.os}${fb.app_version ? ` · v${fb.app_version}` : ""}`}
                           </span>
                           <span>{formatDateTime(fb.updated_at)}</span>
                         </div>
@@ -351,11 +385,23 @@ export function FeedbacksPage() {
                   </button>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{selected.subject}</h2>
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                        selected.source === "web"
+                          ? "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80 dark:bg-indigo-950/50 dark:text-indigo-300 dark:ring-indigo-800/60"
+                          : "bg-slate-100 text-slate-600 ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+                      }`}
+                    >
+                      {selected.source || "app"}
+                    </span>
                     <Badge variant={statusVariant(selected.status)}>{selected.status}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {selected.user_name} ({selected.user_email}) ·{" "}
-                    {formatDateTime(selected.created_at)}
+                    {selected.user_name || selected.contact_name || "Guest"}
+                    {selected.user_email || selected.contact_email
+                      ? ` (${selected.user_email || selected.contact_email})`
+                      : ""}{" "}
+                    · {formatDateTime(selected.created_at)}
                   </p>
                 </div>
 
@@ -397,13 +443,20 @@ export function FeedbacksPage() {
 
               {/* System metadata */}
               <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-5 py-2.5 text-xs text-slate-600 dark:text-slate-400">
-                <span className="inline-flex items-center gap-1">
-                  <Monitor className="h-3.5 w-3.5 text-slate-400" />
-                  {selected.os || "—"} {selected.os_version}
-                  {selected.linux_distro ? ` (${selected.linux_distro})` : ""}
-                </span>
-                <span>App: {selected.app_version || "—"}</span>
-                {selected.hardware_info && <span>HW: {selected.hardware_info}</span>}
+                <span>Source: {(selected.source || "app").toUpperCase()}</span>
+                {selected.product ? <span>Product: {selected.product}</span> : null}
+                {selected.topic ? <span>Topic: {selected.topic}</span> : null}
+                {selected.source !== "web" ? (
+                  <>
+                    <span className="inline-flex items-center gap-1">
+                      <Monitor className="h-3.5 w-3.5 text-slate-400" />
+                      {selected.os || "—"} {selected.os_version}
+                      {selected.linux_distro ? ` (${selected.linux_distro})` : ""}
+                    </span>
+                    <span>App: {selected.app_version || "—"}</span>
+                    {selected.hardware_info && <span>HW: {selected.hardware_info}</span>}
+                  </>
+                ) : null}
               </div>
 
               {/* Messages */}
