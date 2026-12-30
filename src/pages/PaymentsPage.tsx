@@ -738,7 +738,7 @@ export function PaymentsPage() {
                   </div>
                 ) : (
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                    {section.items.map((m, idx) => {
+                    {section.items.map((m) => {
                       const active = m.is_active;
                       const isDragging = draggedMethodCode === m.payment_method;
                       const isDropTarget = dragOverMethodCode === m.payment_method;
@@ -871,15 +871,6 @@ export function PaymentsPage() {
                                 className="w-full rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-900 focus:border-blue-500 focus:outline-none"
                               />
                             </div>
-                          </div>
-
-                          {/* Sort within group */}
-                          <div className="flex items-center justify-between text-[10px] leading-none text-slate-400">
-                            <span>#{idx + 1}</span>
-                            <span className="inline-flex items-center gap-0.5 text-slate-400">
-                              <GripVertical className="h-3 w-3" />
-                              Drag
-                            </span>
                           </div>
                         </div>
                       );
