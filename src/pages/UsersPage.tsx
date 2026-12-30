@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Ban, CheckCircle2, Crown, Loader2, RefreshCw, Search, ShieldCheck, User } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Ban, CheckCircle2, ChevronLeft, ChevronRight, Crown, Loader2, RefreshCw, Search, ShieldCheck, User } from "lucide-react";
 import {
   Badge,
   Button,
@@ -18,16 +19,81 @@ import { formatCurrencyIDR, formatDate, formatDateTime } from "../lib/format";
 import { getPaymentMethodName, usePaymentMethodNames } from "../lib/paymentMethods";
 import type { AdminUserDetailResponse, AdminUserSummary } from "../types/admin";
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
+
+function normalizeSubProduct(code?: string): string {
+  const raw = (code || "api").trim().toLowerCase();
+  if (raw === "koda-api" || raw === "koda_api" || raw === "api") return "api";
+  if (raw === "koda-db" || raw === "koda_db" || raw === "db") return "db";
+  if (raw === "koda-term" || raw === "koda_term" || raw === "term") return "term";
+  return raw;
+}
+
 export function UsersPage() {
   const { t } = useI18n();
   const products = useProducts();
   const paymentNameMap = usePaymentMethodNames();
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [plan, setPlan] = useState("");
-  const [status, setStatus] = useState("");
-  const [page, setPage] = useState(1);
-  const limit = 15;
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const initialSearch = searchParams.get("search") || "";
+  const initialPlan = searchParams.get("plan") || "";
+  const initialStatus = searchParams.get("status") || "";
+  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const initialLimitRaw = parseInt(searchParams.get("limit") || "20", 10);
+  const initialLimit = (PAGE_SIZE_OPTIONS as readonly number[]).includes(initialLimitRaw)
+    ? initialLimitRaw
+    : 20;
+
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearchState] = useState(initialSearch);
+  const [plan, setPlanState] = useState(initialPlan);
+  const [status, setStatusState] = useState(initialStatus);
+  const [page, setPageState] = useState(initialPage);
+  const [limit, setLimitState] = useState<number>(initialLimit);
+
+  const syncUrl = useCallback(
+    (next: { search?: string; plan?: string; status?: string; page?: number; limit?: number }) => {
+      const s = next.search ?? search;
+      const pl = next.plan ?? plan;
+      const st = next.status ?? status;
+      const p = next.page ?? page;
+      const l = next.limit ?? limit;
+      const params = new URLSearchParams();
+      if (s) params.set("search", s);
+      if (pl) params.set("plan", pl);
+      if (st) params.set("status", st);
+      if (p > 1) params.set("page", String(p));
+      if (l !== 20) params.set("limit", String(l));
+      setSearchParams(params, { replace: true });
+    },
+    [search, plan, status, page, limit, setSearchParams],
+  );
+
+  const setSearch = (next: string) => {
+    setSearchState(next);
+    setPageState(1);
+    syncUrl({ search: next, page: 1 });
+  };
+  const setPlan = (next: string) => {
+    setPlanState(next);
+    setPageState(1);
+    syncUrl({ plan: next, page: 1 });
+  };
+  const setStatus = (next: string) => {
+    setStatusState(next);
+    setPageState(1);
+    syncUrl({ status: next, page: 1 });
+  };
+  const setPage = (next: number | ((prev: number) => number)) => {
+    const resolved = typeof next === "function" ? next(page) : next;
+    setPageState(resolved);
+    syncUrl({ page: resolved });
+  };
+  const setLimit = (next: number) => {
+    setLimitState(next);
+    setPageState(1);
+    syncUrl({ limit: next, page: 1 });
+  };
 
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
   const [total, setTotal] = useState(0);
@@ -39,7 +105,7 @@ export function UsersPage() {
   const [detailTab, setDetailTab] = useState<"overview" | "invoices">("overview");
 
   const [proDays, setProDays] = useState<number>(7);
-  const [proProducts, setProProducts] = useState<string[]>(["api"]);
+  const [proProducts, setProProducts] = useState<string[]>([]);
   const [proNote, setProNote] = useState("");
   const [proSubmitting, setProSubmitting] = useState(false);
   const [proError, setProError] = useState<string | null>(null);
@@ -71,7 +137,7 @@ export function UsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, plan, status]);
+  }, [page, limit, search, plan, status]);
 
   useEffect(() => {
     void loadUsers();
@@ -82,7 +148,7 @@ export function UsersPage() {
     setDetailLoading(true);
     setDetail(null);
     setProDays(7);
-    setProProducts(["api"]);
+    setProProducts([]);
     setProNote("");
     setProError(null);
     setProSuccess(null);
@@ -397,30 +463,59 @@ export function UsersPage() {
         </div>
       </Card>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-          <span>
-            Page {page} of {totalPages} ({total} users)
-          </span>
-          <div className="flex gap-2">
+      {!loading && total > 0 && (
+        <Card
+          padded={false}
+          className="flex flex-col gap-2 px-3 py-2 text-xs text-slate-600 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <span>
+              Page {page} of {totalPages} ({total.toLocaleString()} users)
+            </span>
+            <div className="flex items-center gap-1.5">
+              <span>Rows:</span>
+              <Select
+                selectSize="sm"
+                value={limit}
+                onChange={(e) => {
+                  setLimit(Number(e.target.value));
+                  setPage(1);
+                }}
+                className="w-20 rounded-md px-2 py-1 text-xs"
+                aria-label="Rows per page"
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="gap-1 px-2.5"
             >
-              Previous
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
             </Button>
             <Button
               variant="outline"
               size="sm"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="gap-1 px-2.5"
             >
               Next
+              <ChevronRight className="h-3.5 w-3.5" />
             </Button>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* User Detail Modal */}
@@ -519,21 +614,31 @@ export function UsersPage() {
                   <div className="grid gap-2 sm:grid-cols-2">
                     {(() => {
                       const subMap = new Map(
-                        (detail.subscriptions ?? []).map((s) => [s.product.toLowerCase(), s]),
+                        (detail.subscriptions ?? []).map((s) => [normalizeSubProduct(s.product), s]),
                       );
-                      const codes = Array.from(
-                        new Set([
-                          ...products.map((p) => p.code.toLowerCase()),
-                          ...(detail.subscriptions ?? []).map((s) => s.product.toLowerCase()),
-                        ]),
-                      );
-                      if (codes.length === 0) {
-                        codes.push("api");
+                      const seen = new Set<string>();
+                      const items: Array<{ key: string; label: string }> = [];
+                      for (const p of products) {
+                        const key = normalizeSubProduct(p.code);
+                        if (!seen.has(key)) {
+                          seen.add(key);
+                          items.push({ key, label: p.name });
+                        }
+                      }
+                      for (const s of detail.subscriptions ?? []) {
+                        const key = normalizeSubProduct(s.product);
+                        if (!seen.has(key)) {
+                          seen.add(key);
+                          items.push({ key, label: formatProductName(s.product, products) });
+                        }
+                      }
+                      if (items.length === 0) {
+                        items.push({ key: "api", label: "Koda API" });
                       }
                       const now = Date.now();
-                      return codes.map((code) => {
-                        const sub = subMap.get(code);
-                        const isLegacyApi = !sub && code === "api";
+                      return items.map(({ key, label }) => {
+                        const sub = subMap.get(key);
+                        const isLegacyApi = !sub && key === "api";
                         const planVal = sub?.plan ?? (isLegacyApi ? detail.user.plan : "free");
                         const endAt = sub?.subscription_end_at ?? (isLegacyApi ? detail.user.subscription_end_at : undefined);
                         const isPro = (planVal || "").toLowerCase() === "pro";
@@ -543,12 +648,12 @@ export function UsersPage() {
 
                         return (
                           <div
-                            key={code}
-                            className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 px-3 py-2.5 text-xs"
+                            key={key}
+                            className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-800/50"
                           >
                             <div className="min-w-0">
                               <div className="truncate font-semibold text-slate-900 dark:text-slate-100">
-                                {formatProductName(code, products)}
+                                {label}
                               </div>
                               <div className="mt-0.5 text-micro text-slate-500 dark:text-slate-400">
                                 {endAt ? `Valid until ${formatDate(endAt)}` : isPro ? "Active" : "No active subscription"}
@@ -565,11 +670,11 @@ export function UsersPage() {
                 {/* Grant / Extend Pro */}
                 <form
                   onSubmit={handleGrantPro}
-                  className="rounded-xl border border-blue-100 bg-blue-50/40 p-4"
+                  className="rounded-xl border border-blue-200/80 bg-blue-50/40 p-4 dark:border-blue-900/60 dark:bg-blue-950/25"
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Crown className="h-4 w-4 text-primary" />
+                      <Crown className="h-4 w-4 text-primary dark:text-blue-400" />
                       <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {detail.user.plan === "pro" ? t("users.extendPro") : t("users.upgradeToPro")}
                       </h3>
@@ -580,30 +685,37 @@ export function UsersPage() {
                   </div>
 
                   {proError && (
-                    <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
                       {proError}
                     </div>
                   )}
                   {proSuccess && (
-                    <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                    <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
                       {proSuccess}
                     </div>
                   )}
 
                   <div className="mb-3">
                     <div className="mb-1.5 text-micro font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                      Products
+                      Select target product(s)
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {products.map((prod) => {
-                        const checked = proProducts.includes(prod.code);
+                        const normCode = normalizeSubProduct(prod.code);
+                        const checked = proProducts.includes(normCode);
+                        const sub = (detail.subscriptions ?? []).find(
+                          (s) => normalizeSubProduct(s.product) === normCode,
+                        );
+                        const isCurrentlyPro =
+                          (sub?.plan || "").toLowerCase() === "pro" &&
+                          (!sub?.subscription_end_at || Date.parse(sub.subscription_end_at) >= Date.now());
                         return (
                           <label
                             key={prod.code}
-                            className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                            className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                               checked
-                                ? "border-primary bg-blue-50 text-blue-700"
-                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                                ? "border-primary bg-blue-50 text-blue-700 dark:border-blue-500 dark:bg-blue-500/20 dark:text-blue-300"
+                                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                             }`}
                           >
                             <input
@@ -612,13 +724,22 @@ export function UsersPage() {
                               onChange={() =>
                                 setProProducts((prev) =>
                                   checked
-                                    ? prev.filter((c) => c !== prod.code)
-                                    : [...prev, prod.code],
+                                    ? prev.filter((c) => c !== normCode)
+                                    : [...prev, normCode],
                                 )
                               }
-                              className="h-3.5 w-3.5 rounded border-slate-300 text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
+                              className="h-3.5 w-3.5 rounded border-slate-300 text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40 dark:border-slate-600 dark:bg-slate-800"
                             />
-                            {prod.name}
+                            <span>{prod.name}</span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-nano font-semibold ${
+                                isCurrentlyPro
+                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                                  : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                              }`}
+                            >
+                              {isCurrentlyPro ? "Pro" : "Free"}
+                            </span>
                           </label>
                         );
                       })}
@@ -634,7 +755,7 @@ export function UsersPage() {
                         onClick={() => setProDays(d)}
                         className={`rounded-lg ${
                           proDays === d
-                            ? "border-primary bg-blue-50/60 text-blue-700 hover:bg-blue-50/80"
+                            ? "border-primary bg-blue-50/60 text-blue-700 hover:bg-blue-50/80 dark:border-blue-500 dark:bg-blue-500/20 dark:text-blue-300"
                             : ""
                         }`}
                       >

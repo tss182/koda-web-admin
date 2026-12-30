@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -18,11 +19,46 @@ import type { Feedback, FeedbackStatus } from "../types/admin";
 
 export function FeedbacksPage() {
   const { t } = useI18n();
-  const [status, setStatus] = useState<string>("");
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialStatus = searchParams.get("status") || "";
+  const initialSearch = searchParams.get("search") || "";
+  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+
+  const [status, setStatusState] = useState<string>(initialStatus);
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearchState] = useState(initialSearch);
+  const [page, setPageState] = useState(initialPage);
   const limit = 20;
+
+  const syncUrl = useCallback(
+    (next: { status?: string; search?: string; page?: number }) => {
+      const st = next.status ?? status;
+      const s = next.search ?? search;
+      const p = next.page ?? page;
+      const params = new URLSearchParams();
+      if (st) params.set("status", st);
+      if (s) params.set("search", s);
+      if (p > 1) params.set("page", String(p));
+      setSearchParams(params, { replace: true });
+    },
+    [status, search, page, setSearchParams],
+  );
+
+  const setStatus = (next: string) => {
+    setStatusState(next);
+    setPageState(1);
+    syncUrl({ status: next, page: 1 });
+  };
+  const setSearch = (next: string) => {
+    setSearchState(next);
+    setPageState(1);
+    syncUrl({ search: next, page: 1 });
+  };
+  const setPage = (next: number | ((prev: number) => number)) => {
+    const resolved = typeof next === "function" ? next(page) : next;
+    setPageState(resolved);
+    syncUrl({ page: resolved });
+  };
 
   const [items, setItems] = useState<Feedback[]>([]);
   const [total, setTotal] = useState(0);

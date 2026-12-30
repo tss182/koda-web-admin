@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, Loader2, Receipt, Search, ShieldCheck, Users, X } from "lucide-react";
 import {
   Badge,
@@ -18,14 +19,68 @@ import { getPaymentMethodName, usePaymentMethodNames } from "../lib/paymentMetho
 import type { AdminInvoiceSummary, AdminUserSummary } from "../types/admin";
 
 export function InvoicesPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialSearch = searchParams.get("search") || "";
+  const initialStatus = searchParams.get("status") || "";
+  const initialType = searchParams.get("type") || "";
+  const initialProducts = (searchParams.get("products") || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+
   const [invoices, setInvoices] = useState<AdminInvoiceSummary[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  const [page, setPageState] = useState(initialPage);
   const limit = 20;
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
-  const [productFilter, setProductFilter] = useState<string[]>([]);
+  const [search, setSearchState] = useState(initialSearch);
+  const [statusFilter, setStatusFilterState] = useState(initialStatus);
+  const [typeFilter, setTypeFilterState] = useState(initialType);
+  const [productFilter, setProductFilterState] = useState<string[]>(initialProducts);
+
+  const syncUrl = useCallback(
+    (next: { search?: string; status?: string; type?: string; products?: string[]; page?: number }) => {
+      const s = next.search ?? search;
+      const st = next.status ?? statusFilter;
+      const ty = next.type ?? typeFilter;
+      const prods = next.products ?? productFilter;
+      const p = next.page ?? page;
+      const params = new URLSearchParams();
+      if (s) params.set("search", s);
+      if (st) params.set("status", st);
+      if (ty) params.set("type", ty);
+      if (prods.length > 0) params.set("products", prods.join(","));
+      if (p > 1) params.set("page", String(p));
+      setSearchParams(params, { replace: true });
+    },
+    [search, statusFilter, typeFilter, productFilter, page, setSearchParams],
+  );
+
+  const setSearch = (next: string) => {
+    setSearchState(next);
+    setPageState(1);
+    syncUrl({ search: next, page: 1 });
+  };
+  const setStatusFilter = (next: string) => {
+    setStatusFilterState(next);
+    setPageState(1);
+    syncUrl({ status: next, page: 1 });
+  };
+  const setTypeFilter = (next: string) => {
+    setTypeFilterState(next);
+    setPageState(1);
+    syncUrl({ type: next, page: 1 });
+  };
+  const setProductFilter = (next: string[]) => {
+    setProductFilterState(next);
+    setPageState(1);
+    syncUrl({ products: next, page: 1 });
+  };
+  const setPage = (next: number | ((prev: number) => number)) => {
+    const resolved = typeof next === "function" ? next(page) : next;
+    setPageState(resolved);
+    syncUrl({ page: resolved });
+  };
   const products = useProducts();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

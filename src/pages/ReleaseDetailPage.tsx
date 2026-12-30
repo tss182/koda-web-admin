@@ -21,6 +21,14 @@ import { adminApi, ApiError } from "../lib/api";
 import { formatBytes, formatDateTime } from "../lib/format";
 import type { ReleaseDetail, ReleasePlatform } from "../types/admin";
 
+function toDateTimeLocalValue(value?: string): string {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function ReleaseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -38,6 +46,9 @@ export function ReleaseDetailPage() {
 
   const [isEditingChangelog, setIsEditingChangelog] = useState(false);
   const [changelogDraft, setChangelogDraft] = useState("");
+  const [releasedAtDraft, setReleasedAtDraft] = useState("");
+  const [isEditingReleasedAt, setIsEditingReleasedAt] = useState(false);
+  const [releasedAtSaving, setReleasedAtSaving] = useState(false);
   const [changelogSaving, setChangelogSaving] = useState(false);
   const [changelogError, setChangelogError] = useState<string | null>(null);
   const [changelogSuccess, setChangelogSuccess] = useState<string | null>(null);
@@ -50,7 +61,9 @@ export function ReleaseDetailPage() {
       const data = await adminApi.getReleaseDetail(id);
       setRelease(data);
       setChangelogDraft(data.changelog || "");
+      setReleasedAtDraft(toDateTimeLocalValue(data.released_at));
       setIsEditingChangelog(false);
+      setIsEditingReleasedAt(false);
       setChangelogError(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load release detail");
@@ -119,12 +132,44 @@ export function ReleaseDetailPage() {
       });
       setRelease(updated);
       setChangelogDraft(updated.changelog || "");
+      setReleasedAtDraft(toDateTimeLocalValue(updated.released_at));
       setIsEditingChangelog(false);
       setChangelogSuccess("Changelog updated successfully.");
     } catch (err) {
       setChangelogError(err instanceof ApiError ? err.message : "Failed to update changelog");
     } finally {
       setChangelogSaving(false);
+    }
+  };
+
+  const handleSaveReleasedAt = async () => {
+    if (!release) return;
+    if (!releasedAtDraft) {
+      setChangelogError("Release date cannot be empty.");
+      return;
+    }
+    const parsed = new Date(releasedAtDraft);
+    if (Number.isNaN(parsed.getTime())) {
+      setChangelogError("Invalid release date.");
+      return;
+    }
+
+    setReleasedAtSaving(true);
+    setChangelogError(null);
+    setChangelogSuccess(null);
+    try {
+      const updated = await adminApi.updateReleaseChangelog(release.id, {
+        changelog: release.changelog || `Release v${release.version}`,
+        released_at: parsed.toISOString(),
+      });
+      setRelease(updated);
+      setReleasedAtDraft(toDateTimeLocalValue(updated.released_at));
+      setIsEditingReleasedAt(false);
+      setChangelogSuccess("Release date updated successfully.");
+    } catch (err) {
+      setChangelogError(err instanceof ApiError ? err.message : "Failed to update release date");
+    } finally {
+      setReleasedAtSaving(false);
     }
   };
 
@@ -143,7 +188,7 @@ export function ReleaseDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/releases"
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Releases
@@ -170,7 +215,7 @@ export function ReleaseDetailPage() {
                   setDeleting(false);
                 }
               }}
-              className="gap-1.5 border-rose-200 py-2 text-rose-600 hover:bg-rose-50"
+              className="gap-1.5 border-rose-200 py-2 text-rose-600 hover:bg-rose-50 dark:border-rose-800/60 dark:text-rose-400 dark:hover:bg-rose-950/50"
             >
               {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
               Delete Release
@@ -189,7 +234,7 @@ export function ReleaseDetailPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -208,7 +253,7 @@ export function ReleaseDetailPage() {
           <Card>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary dark:bg-blue-500/15 dark:text-blue-400">
                   <Package className="h-6 w-6" />
                 </div>
                 <div>
@@ -232,9 +277,65 @@ export function ReleaseDetailPage() {
                 </div>
                 <div>
                   <p className="text-slate-400">Released At</p>
-                  <p className="mt-0.5 font-medium text-slate-700 dark:text-slate-300">
-                    {formatDateTime(release.released_at)}
-                  </p>
+                  {isEditingReleasedAt ? (
+                    <div className="mt-1 flex items-center justify-end gap-1.5">
+                      <input
+                        type="datetime-local"
+                        value={releasedAtDraft}
+                        onChange={(e) => setReleasedAtDraft(e.target.value)}
+                        disabled={releasedAtSaving}
+                        className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                      <button
+                        type="button"
+                        disabled={releasedAtSaving}
+                        onClick={() => void handleSaveReleasedAt()}
+                        className="rounded-md bg-primary p-1.5 text-white hover:bg-blue-700 disabled:opacity-60"
+                        title="Save release date"
+                        aria-label="Save release date"
+                      >
+                        {releasedAtSaving ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={releasedAtSaving}
+                        onClick={() => {
+                          setReleasedAtDraft(toDateTimeLocalValue(release.released_at));
+                          setIsEditingReleasedAt(false);
+                          setChangelogError(null);
+                        }}
+                        className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
+                        title="Cancel"
+                        aria-label="Cancel"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-0.5 flex items-center justify-end gap-1.5">
+                      <p className="font-medium text-slate-700 dark:text-slate-300">
+                        {formatDateTime(release.released_at)}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReleasedAtDraft(toDateTimeLocalValue(release.released_at));
+                          setChangelogError(null);
+                          setChangelogSuccess(null);
+                          setIsEditingReleasedAt(true);
+                        }}
+                        className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                        title="Edit release date"
+                        aria-label="Edit release date"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -263,12 +364,12 @@ export function ReleaseDetailPage() {
               </div>
 
               {changelogError && (
-                <div className="mb-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <div className="mb-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
                   {changelogError}
                 </div>
               )}
               {changelogSuccess && (
-                <div className="mb-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                <div className="mb-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
                   {changelogSuccess}
                 </div>
               )}
@@ -336,7 +437,7 @@ export function ReleaseDetailPage() {
                     return (
                       <div
                         key={platform}
-                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 p-4"
+                        className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-900/40"
                       >
                         <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                           {platform}
@@ -370,7 +471,7 @@ export function ReleaseDetailPage() {
                                   })()}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-medium text-primary hover:bg-blue-50"
+                                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-primary hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-400 dark:hover:bg-blue-500/10"
                                 >
                                   <Download className="h-3.5 w-3.5" />
                                   Download
@@ -382,7 +483,7 @@ export function ReleaseDetailPage() {
                                   <button
                                     type="button"
                                     onClick={() => void copyChecksum(d.id, d.checksum_sha256)}
-                                    className="shrink-0 text-slate-400 hover:text-slate-700"
+                                    className="shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                                     title="Copy SHA-256"
                                     aria-label="Copy SHA-256"
                                   >
@@ -407,7 +508,7 @@ export function ReleaseDetailPage() {
             {/* Right column: Review & History */}
             <div className="space-y-6 lg:col-span-5">
               {release.status !== "pending" && actionSuccess && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
                   {actionSuccess}
                 </div>
               )}
@@ -415,12 +516,12 @@ export function ReleaseDetailPage() {
               <Card>
                 <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">Review Action</h2>
                 {actionError && (
-                  <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
                     {actionError}
                   </div>
                 )}
                 {actionSuccess && (
-                  <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                  <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
                     {actionSuccess}
                   </div>
                 )}
@@ -436,7 +537,7 @@ export function ReleaseDetailPage() {
                     type="checkbox"
                     checked={markLatest}
                     onChange={(e) => setMarkLatest(e.target.checked)}
-                    className="rounded border-slate-300 text-primary"
+                    className="rounded border-slate-300 text-primary dark:border-slate-600 dark:bg-slate-800"
                   />
                   Set as latest release when approving
                 </label>
@@ -446,7 +547,7 @@ export function ReleaseDetailPage() {
                     size="sm"
                     disabled={actionLoading}
                     onClick={() => void handleReview("reject")}
-                    className="flex-1 gap-1.5 border-rose-200 px-3.5 py-2 text-rose-700 hover:bg-rose-50"
+                    className="flex-1 gap-1.5 border-rose-200 px-3.5 py-2 text-rose-700 hover:bg-rose-50 dark:border-rose-800/60 dark:text-rose-400 dark:hover:bg-rose-950/50"
                   >
                     <XCircle className="h-4 w-4" />
                     Reject
@@ -477,7 +578,7 @@ export function ReleaseDetailPage() {
                     {release.histories.map((h) => (
                       <div
                         key={h.id}
-                        className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 px-3.5 py-2.5 text-xs"
+                        className="rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-800/50"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold capitalize text-slate-900 dark:text-slate-100">

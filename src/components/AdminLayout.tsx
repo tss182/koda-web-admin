@@ -17,6 +17,7 @@ import {
   Receipt,
   ScrollText,
   Settings,
+  ShieldCheck,
   Sun,
   Tag,
   Terminal,
@@ -35,17 +36,19 @@ const NAV_ITEMS: Array<{
   labelKey: TranslationKey;
   icon: typeof LayoutDashboard;
   end?: boolean;
+  permission?: string;
 }> = [
-  { to: "/", labelKey: "nav.dashboard", icon: LayoutDashboard, end: true },
-  { to: "/users", labelKey: "nav.users", icon: Users },
-  { to: "/products", labelKey: "nav.products", icon: Boxes },
-  { to: "/plans", labelKey: "nav.plans", icon: Layers },
-  { to: "/vouchers", labelKey: "nav.vouchers", icon: Tag },
-  { to: "/payments", labelKey: "nav.payments", icon: CreditCard },
-  { to: "/invoices", labelKey: "nav.invoices", icon: Receipt },
-  { to: "/feedbacks", labelKey: "nav.feedback", icon: MessageSquare },
-  { to: "/releases", labelKey: "nav.releases", icon: Package },
-  { to: "/blog", labelKey: "nav.blog", icon: FileText },
+  { to: "/", labelKey: "nav.dashboard", icon: LayoutDashboard, end: true, permission: "dashboard" },
+  { to: "/users", labelKey: "nav.users", icon: Users, permission: "users" },
+  { to: "/products", labelKey: "nav.products", icon: Boxes, permission: "products" },
+  { to: "/plans", labelKey: "nav.plans", icon: Layers, permission: "plans" },
+  { to: "/vouchers", labelKey: "nav.vouchers", icon: Tag, permission: "vouchers" },
+  { to: "/payments", labelKey: "nav.payments", icon: CreditCard, permission: "payments" },
+  { to: "/invoices", labelKey: "nav.invoices", icon: Receipt, permission: "invoices" },
+  { to: "/feedbacks", labelKey: "nav.feedback", icon: MessageSquare, permission: "feedbacks" },
+  { to: "/releases", labelKey: "nav.releases", icon: Package, permission: "releases" },
+  { to: "/blog", labelKey: "nav.blog", icon: FileText, permission: "blog" },
+  { to: "/administrators", labelKey: "nav.administrators", icon: ShieldCheck, permission: "administrators" },
   { to: "/profile", labelKey: "nav.settings", icon: Settings },
 ];
 
@@ -58,7 +61,9 @@ const UTILS_SUB_ITEMS: Array<{
 ];
 
 export function AdminLayout() {
-  const { admin, logout } = useAuth();
+  const { admin, logout, hasPermission } = useAuth();
+  const visibleNavItems = NAV_ITEMS.filter((item) => hasPermission(item.permission));
+  const canAccessUtils = hasPermission("utils");
   const { t } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -138,7 +143,7 @@ export function AdminLayout() {
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {NAV_ITEMS.map(({ to, labelKey, icon: Icon, end }) => {
+        {visibleNavItems.map(({ to, labelKey, icon: Icon, end }) => {
           const label = t(labelKey);
           return (
             <NavLink
@@ -164,6 +169,7 @@ export function AdminLayout() {
         })}
 
         {/* Utils expandable menu with sub-items */}
+        {canAccessUtils && (
         <div>
           <button
             type="button"
@@ -219,6 +225,7 @@ export function AdminLayout() {
             </div>
           )}
         </div>
+        )}
       </nav>
 
       {!isMobile && (
@@ -374,7 +381,7 @@ export function AdminLayout() {
           aria-label="Mobile navigation"
           className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200/70 bg-white/85 shadow-[0_-4px_20px_-10px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 lg:hidden"
         >
-          {NAV_ITEMS.slice(0, 5).map(({ to, labelKey, icon: Icon, end }) => (
+          {visibleNavItems.slice(0, 5).map(({ to, labelKey, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}

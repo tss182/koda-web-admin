@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Bold,
@@ -179,19 +180,19 @@ function renderMarkdownPreview(markdown: string): string {
 
       const tbody =
         bodyRows.length > 0
-          ? `<tbody class="divide-y divide-slate-200 bg-white">${bodyRows
+          ? `<tbody class="divide-y divide-slate-200 bg-white dark:divide-slate-700 dark:bg-slate-900">${bodyRows
               .map(
                 (row) =>
-                  `<tr class="hover:bg-slate-50/70">${Array.from({ length: colCount }, (_, colIdx) => {
+                  `<tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">${Array.from({ length: colCount }, (_, colIdx) => {
                     const align = alignments[colIdx] || "left";
-                    return `<td class="px-3 py-2 text-xs text-slate-700 ${alignClass(align)}">${formatInline(row[colIdx] ?? "")}</td>`;
+                    return `<td class="px-3 py-2 text-xs text-slate-700 dark:text-slate-300 ${alignClass(align)}">${formatInline(row[colIdx] ?? "")}</td>`;
                   }).join("")}</tr>`,
               )
               .join("")}</tbody>`
           : "";
 
       out.push(
-        `<div class="my-4 overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="min-w-full border-collapse">${thead}${tbody}</table></div>`,
+        `<div class="my-4 overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"><table class="min-w-full border-collapse">${thead}${tbody}</table></div>`,
       );
       continue;
     }
@@ -205,7 +206,7 @@ function renderMarkdownPreview(markdown: string): string {
     } else if (trimmed.startsWith("# ")) {
       out.push(`<h1 class="mt-6 mb-3 text-2xl font-bold text-slate-900">${formatInline(trimmed.slice(2))}</h1>`);
     } else if (trimmed.startsWith("> ")) {
-      out.push(`<blockquote class="my-3 border-l-4 border-blue-500 bg-blue-50/50 py-2 pl-4 text-sm italic text-slate-700">${formatInline(trimmed.slice(2))}</blockquote>`);
+      out.push(`<blockquote class="my-3 border-l-4 border-blue-500 bg-blue-50/50 py-2 pl-4 text-sm italic text-slate-700 dark:bg-blue-950/40 dark:text-slate-300">${formatInline(trimmed.slice(2))}</blockquote>`);
     } else if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
       out.push(`<li class="ml-5 list-disc text-sm leading-relaxed text-slate-700">${formatInline(trimmed.slice(2))}</li>`);
     } else {
@@ -218,16 +219,61 @@ function renderMarkdownPreview(markdown: string): string {
 
 export function BlogPage() {
   const { admin } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialSearch = searchParams.get("search") || "";
+  const initialStatusRaw = searchParams.get("status") || "";
+  const initialStatus: "" | BlogPostStatus =
+    initialStatusRaw === "draft" || initialStatusRaw === "published" ? initialStatusRaw : "";
+  const initialTag = searchParams.get("tag") || "";
+  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  const [page, setPageState] = useState(initialPage);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"" | BlogPostStatus>("");
-  const [tagFilter, setTagFilter] = useState("");
+  const [search, setSearchState] = useState(initialSearch);
+  const [statusFilter, setStatusFilterState] = useState<"" | BlogPostStatus>(initialStatus);
+  const [tagFilter, setTagFilterState] = useState(initialTag);
+
+  const syncUrl = useCallback(
+    (next: { search?: string; status?: "" | BlogPostStatus; tag?: string; page?: number }) => {
+      const s = next.search ?? search;
+      const st = next.status ?? statusFilter;
+      const tg = next.tag ?? tagFilter;
+      const p = next.page ?? page;
+      const params = new URLSearchParams();
+      if (s) params.set("search", s);
+      if (st) params.set("status", st);
+      if (tg) params.set("tag", tg);
+      if (p > 1) params.set("page", String(p));
+      setSearchParams(params, { replace: true });
+    },
+    [search, statusFilter, tagFilter, page, setSearchParams],
+  );
+
+  const setSearch = (next: string) => {
+    setSearchState(next);
+    setPageState(1);
+    syncUrl({ search: next, page: 1 });
+  };
+  const setStatusFilter = (next: "" | BlogPostStatus) => {
+    setStatusFilterState(next);
+    setPageState(1);
+    syncUrl({ status: next, page: 1 });
+  };
+  const setTagFilter = (next: string) => {
+    setTagFilterState(next);
+    setPageState(1);
+    syncUrl({ tag: next, page: 1 });
+  };
+  const setPage = (next: number | ((prev: number) => number)) => {
+    const resolved = typeof next === "function" ? next(page) : next;
+    setPageState(resolved);
+    syncUrl({ page: resolved });
+  };
 
   // Editor state
   const [mode, setMode] = useState<"list" | "editor">("list");
@@ -594,7 +640,7 @@ export function BlogPage() {
         </div>
 
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
             {error}
           </div>
         )}
@@ -655,7 +701,7 @@ export function BlogPage() {
                       onClick={() => wrapSelection("## ", "", "Heading 2")}
                       title="Heading 2"
                       aria-label="Heading 2"
-                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
+                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
                       <Heading2 className="h-4 w-4" />
                     </button>
@@ -664,7 +710,7 @@ export function BlogPage() {
                       onClick={() => wrapSelection("### ", "", "Heading 3")}
                       title="Heading 3"
                       aria-label="Heading 3"
-                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
+                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
                       <Heading3 className="h-4 w-4" />
                     </button>
@@ -673,7 +719,7 @@ export function BlogPage() {
                       onClick={() => wrapSelection("**", "**", "bold text")}
                       title="Bold"
                       aria-label="Bold"
-                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
+                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
                       <Bold className="h-4 w-4" />
                     </button>
@@ -682,7 +728,7 @@ export function BlogPage() {
                       onClick={() => wrapSelection("*", "*", "italic text")}
                       title="Italic"
                       aria-label="Italic"
-                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
+                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
                       <Italic className="h-4 w-4" />
                     </button>
@@ -691,7 +737,7 @@ export function BlogPage() {
                       onClick={() => wrapSelection("`", "`", "code")}
                       title="Inline Code"
                       aria-label="Inline code"
-                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
+                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
                       <Code className="h-4 w-4" />
                     </button>
@@ -700,7 +746,7 @@ export function BlogPage() {
                       onClick={() => wrapSelection("[", "](https://)", "link text")}
                       title="Link"
                       aria-label="Insert link"
-                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
+                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
                       <LinkIcon className="h-4 w-4" />
                     </button>
@@ -741,7 +787,7 @@ export function BlogPage() {
                       type="button"
                       onClick={() => setEditorTab("write")}
                       className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 ${
-                        editorTab === "write" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"
+                        editorTab === "write" ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"
                       }`}
                     >
                       <Edit3 className="h-3.5 w-3.5" />
@@ -751,7 +797,7 @@ export function BlogPage() {
                       type="button"
                       onClick={() => setEditorTab("preview")}
                       className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 ${
-                        editorTab === "preview" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"
+                        editorTab === "preview" ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"
                       }`}
                     >
                       <Eye className="h-3.5 w-3.5" />
@@ -771,7 +817,7 @@ export function BlogPage() {
                   />
                 ) : (
                   <div
-                    className="min-h-[380px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/40 p-5"
+                    className="min-h-[380px] rounded-xl border border-slate-200 bg-slate-50/40 p-5 dark:border-slate-700 dark:bg-slate-950/60"
                     dangerouslySetInnerHTML={{
                       __html: content.trim()
                         ? renderMarkdownPreview(content)
@@ -815,7 +861,7 @@ export function BlogPage() {
                   type="button"
                   onClick={() => coverInputRef.current?.click()}
                   disabled={uploadingCover}
-                  className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/60 text-slate-500 dark:text-slate-400 transition hover:border-blue-400 hover:bg-blue-50/40 hover:text-primary"
+                  className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 text-slate-500 transition hover:border-blue-400 hover:bg-blue-50/40 hover:text-primary dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-400 dark:hover:border-blue-500/70 dark:hover:bg-blue-500/10"
                 >
                   {uploadingCover ? (
                     <Loader2 className="h-6 w-6 animate-spin" />
@@ -871,7 +917,7 @@ export function BlogPage() {
                 {tags.map((tag) => (
                   <span
                     key={tag}
-                    className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700"
+                    className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
                   >
                     #{tag}
                     <button
@@ -919,7 +965,7 @@ export function BlogPage() {
             <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl">
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 px-5 py-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-primary">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-primary dark:bg-blue-500/15 dark:text-blue-400">
                     <TableIcon className="h-4.5 w-4.5" />
                   </div>
                   <div>
@@ -941,7 +987,7 @@ export function BlogPage() {
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 px-5 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-2.5 dark:border-slate-800 dark:bg-slate-800/50">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     variant="outline"
@@ -992,7 +1038,7 @@ export function BlogPage() {
                                   onClick={() => handleRemoveTableColumn(colIdx)}
                                   title="Remove column"
                                   aria-label={`Remove column ${colIdx + 1}`}
-                                  className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                                  className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -1043,7 +1089,7 @@ export function BlogPage() {
                               onClick={() => handleRemoveTableRow(rowIdx)}
                               title="Remove row"
                               aria-label={`Remove row ${rowIdx + 1}`}
-                              className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                              className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -1055,7 +1101,7 @@ export function BlogPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-700 bg-slate-50/70 px-5 py-3.5">
+              <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3.5 dark:border-slate-700 dark:bg-slate-800/50">
                 <Button
                   variant="outline"
                   size="md"
@@ -1154,7 +1200,7 @@ export function BlogPage() {
       </Card>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -1246,7 +1292,7 @@ export function BlogPage() {
                     <button
                       type="button"
                       onClick={() => openEdit(post)}
-                      className="rounded-md border border-slate-200 dark:border-slate-700 p-1.5 text-slate-600 dark:text-slate-400 hover:bg-blue-50 hover:text-primary"
+                      className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-blue-50 hover:text-primary dark:border-slate-700 dark:text-slate-400 dark:hover:bg-blue-500/10"
                       title="Edit"
                       aria-label={`Edit post ${post.title}`}
                     >
@@ -1256,7 +1302,7 @@ export function BlogPage() {
                       type="button"
                       disabled={deletingId === post.id}
                       onClick={() => void handleDelete(post)}
-                      className="rounded-md border border-slate-200 dark:border-slate-700 p-1.5 text-slate-600 dark:text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                      className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                       title="Delete"
                       aria-label={`Delete post ${post.title}`}
                     >

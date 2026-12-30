@@ -478,14 +478,14 @@ export function PaymentsPage() {
           </span>
 
           {saveStatus === "saving" && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 dark:border-blue-800/60 dark:bg-blue-500/15 dark:text-blue-300">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               {t("payments.saving")}
             </span>
           )}
 
           {saveStatus === "saved" && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-500/15 dark:text-emerald-300">
               <Check className="h-3.5 w-3.5" />
               {t("payments.autoSaved")}
             </span>
@@ -496,7 +496,7 @@ export function PaymentsPage() {
               variant="outline"
               size="xs"
               onClick={() => void flushSave()}
-              className="gap-1.5 rounded-full border-rose-200 bg-rose-50 px-2.5 text-rose-700 hover:bg-rose-100"
+              className="gap-1.5 rounded-full border-rose-200 bg-rose-50 px-2.5 text-rose-700 hover:bg-rose-100 dark:border-rose-800/60 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
             >
               {t("payments.retrySave")}
             </Button>
@@ -535,7 +535,7 @@ export function PaymentsPage() {
             type="submit"
             size="sm"
             disabled={creatingGroup || !newGroupName.trim()}
-            className="gap-1.5 bg-slate-900 px-4 hover:bg-slate-800"
+            className="gap-1.5 bg-slate-900 px-4 hover:bg-slate-800 dark:bg-primary dark:text-white dark:hover:bg-blue-600"
           >
             {creatingGroup ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FolderPlus className="h-3.5 w-3.5" />}
             Add Group
@@ -544,7 +544,7 @@ export function PaymentsPage() {
       </Card>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -554,8 +554,8 @@ export function PaymentsPage() {
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </Card>
       ) : methods.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white dark:bg-slate-900 p-12 text-center">
-          <CreditCard className="mb-3 h-8 w-8 text-slate-300" />
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
+          <CreditCard className="mb-3 h-8 w-8 text-slate-300 dark:text-slate-600" />
           <p className="text-sm font-medium text-slate-700 dark:text-slate-300">No payment methods returned</p>
         </div>
       ) : (
@@ -615,10 +615,10 @@ export function PaymentsPage() {
                 onDragEnd={resetDragState}
                 className={`space-y-2.5 rounded-xl border p-3 transition sm:p-3.5 ${
                   isGroupDragging
-                    ? "border-blue-300 bg-slate-50/50 opacity-60"
+                    ? "border-blue-300 bg-slate-50/50 opacity-60 dark:border-blue-700/70 dark:bg-slate-900/40"
                     : isGroupDropTarget
-                      ? "border-blue-400 bg-blue-50/30 ring-2 ring-blue-400/40"
-                      : "border-slate-200/80 bg-slate-50/50"
+                      ? "border-blue-400 bg-blue-50/30 ring-2 ring-blue-400/40 dark:border-blue-500 dark:bg-blue-500/10 dark:ring-blue-500/40"
+                      : "border-slate-200/80 bg-slate-50/50 dark:border-slate-800/80 dark:bg-slate-900/40"
                 }`}
               >
                 {/* Section Header */}
@@ -629,7 +629,7 @@ export function PaymentsPage() {
                         onMouseDown={() => setGroupDragHandleId(section.group!.id)}
                         onMouseUp={() => setGroupDragHandleId(null)}
                         title="Drag to reorder group"
-                        className="cursor-grab rounded p-1 text-slate-400 hover:bg-white hover:text-slate-600 active:cursor-grabbing"
+                        className="cursor-grab rounded p-1 text-slate-400 hover:bg-white hover:text-slate-600 active:cursor-grabbing dark:hover:bg-slate-800 dark:hover:text-slate-200"
                       >
                         <GripVertical className="h-4 w-4" />
                       </span>
@@ -658,7 +658,7 @@ export function PaymentsPage() {
                             setEditingGroupId(null);
                             setEditingGroupName("");
                           }}
-                          className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100"
+                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -675,7 +675,7 @@ export function PaymentsPage() {
                                 setEditingGroupName(section.group!.name);
                               }}
                               title="Rename group"
-                              className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+                              className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -684,7 +684,7 @@ export function PaymentsPage() {
                               disabled={busyGroupId === section.group.id}
                               onClick={() => void handleDeleteGroup(section.group!.id)}
                               title="Delete group"
-                              className="rounded p-1 text-slate-400 hover:bg-white hover:text-rose-600"
+                              className="rounded p-1 text-slate-400 hover:bg-white hover:text-rose-600 dark:hover:bg-slate-800 dark:hover:text-rose-400"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -722,7 +722,7 @@ export function PaymentsPage() {
                           <Button
                             size="xs"
                             onClick={() => applyBatchMinToGroup(section.key)}
-                            className="rounded bg-slate-800 px-2 py-0.5 text-micro hover:bg-slate-700"
+                            className="rounded bg-slate-800 px-2 py-0.5 text-micro hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600"
                           >
                             Apply
                           </Button>
@@ -732,7 +732,7 @@ export function PaymentsPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => toggleGroupActive(section.key, allSelected)}
-                          className="px-2.5 text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                          className="px-2.5 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
                         >
                           {allSelected ? "Unselect all" : "Select all"}
                         </Button>
@@ -743,7 +743,7 @@ export function PaymentsPage() {
 
                 {/* Payment Method Cards */}
                 {section.items.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-white/60 p-4 text-center text-xs text-slate-400">
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-white/60 p-4 text-center text-xs text-slate-400 dark:border-slate-700 dark:bg-slate-900/60">
                     No payment methods in this group yet. Assign one using the group selector on any payment card.
                   </div>
                 ) : (
@@ -796,10 +796,10 @@ export function PaymentsPage() {
                             isDragging
                               ? "scale-[0.98] opacity-50"
                               : isDropTarget
-                                ? "border-blue-500 bg-blue-50/40 ring-2 ring-blue-500/40"
+                                ? "border-blue-500 bg-blue-50/40 ring-2 ring-blue-500/40 dark:bg-blue-500/10"
                                 : active
-                                  ? "border-blue-500 bg-white ring-1 ring-blue-500/20"
-                                  : "border-slate-200 bg-white/80"
+                                  ? "border-blue-500 bg-white ring-1 ring-blue-500/20 dark:border-blue-500/80 dark:bg-slate-900/95 dark:ring-blue-500/25"
+                                  : "border-slate-200 bg-white/80 dark:border-slate-800 dark:bg-slate-900/60"
                           }`}
                         >
                           {/* Top Row: Logo, Name, Active Toggle */}
@@ -836,7 +836,7 @@ export function PaymentsPage() {
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
                                 active
                                   ? "border-primary bg-primary text-white"
-                                  : "border-slate-300 bg-white text-transparent hover:border-slate-400"
+                                  : "border-slate-300 bg-white text-transparent hover:border-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-slate-500"
                               }`}
                             >
                               <Check className="h-3 w-3" />

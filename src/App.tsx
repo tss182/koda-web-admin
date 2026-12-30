@@ -1,12 +1,13 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldAlert } from "lucide-react";
 import { AdminLayout } from "./components/AdminLayout";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { I18nProvider } from "./context/I18nContext";
 import { ThemeProvider } from "./context/ThemeContext";
 
+const AdministratorsPage = lazy(() => import("./pages/AdministratorsPage").then((m) => ({ default: m.AdministratorsPage })));
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 const BlogPage = lazy(() => import("./pages/BlogPage").then((m) => ({ default: m.BlogPage })));
 const FeedbacksPage = lazy(() => import("./pages/FeedbacksPage").then((m) => ({ default: m.FeedbacksPage })));
@@ -50,6 +51,24 @@ function ProtectedRoute() {
   return <AdminLayout />;
 }
 
+function RequirePermission({ permission, children }: { permission: string; children: ReactNode }) {
+  const { hasPermission } = useAuth();
+  if (!hasPermission(permission)) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
+          <ShieldAlert className="h-6 w-6" />
+        </div>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Access Denied</h2>
+        <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+          Your role does not have permission to access this module (<code className="font-mono text-xs">{permission}</code>).
+        </p>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
+
 export function App() {
   return (
     <ThemeProvider>
@@ -62,20 +81,21 @@ export function App() {
                   <Route path="/login" element={<LoginPage />} />
 
                   <Route element={<ProtectedRoute />}>
-                    <Route path="/" element={<DashboardPage />} />
-                    <Route path="/releases" element={<ReleasesPage />} />
-                    <Route path="/releases/:id" element={<ReleaseDetailPage />} />
-                    <Route path="/blog" element={<BlogPage />} />
-                    <Route path="/feedbacks" element={<FeedbacksPage />} />
-                    <Route path="/users" element={<UsersPage />} />
-                    <Route path="/products" element={<ProductsPage />} />
-                    <Route path="/plans" element={<PlansPage />} />
-                    <Route path="/payments" element={<PaymentsPage />} />
-                    <Route path="/invoices" element={<InvoicesPage />} />
-                    <Route path="/vouchers" element={<VouchersPage />} />
+                    <Route path="/" element={<RequirePermission permission="dashboard"><DashboardPage /></RequirePermission>} />
+                    <Route path="/releases" element={<RequirePermission permission="releases"><ReleasesPage /></RequirePermission>} />
+                    <Route path="/releases/:id" element={<RequirePermission permission="releases"><ReleaseDetailPage /></RequirePermission>} />
+                    <Route path="/blog" element={<RequirePermission permission="blog"><BlogPage /></RequirePermission>} />
+                    <Route path="/feedbacks" element={<RequirePermission permission="feedbacks"><FeedbacksPage /></RequirePermission>} />
+                    <Route path="/users" element={<RequirePermission permission="users"><UsersPage /></RequirePermission>} />
+                    <Route path="/products" element={<RequirePermission permission="products"><ProductsPage /></RequirePermission>} />
+                    <Route path="/plans" element={<RequirePermission permission="plans"><PlansPage /></RequirePermission>} />
+                    <Route path="/payments" element={<RequirePermission permission="payments"><PaymentsPage /></RequirePermission>} />
+                    <Route path="/invoices" element={<RequirePermission permission="invoices"><InvoicesPage /></RequirePermission>} />
+                    <Route path="/vouchers" element={<RequirePermission permission="vouchers"><VouchersPage /></RequirePermission>} />
+                    <Route path="/administrators" element={<RequirePermission permission="administrators"><AdministratorsPage /></RequirePermission>} />
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/utils" element={<Navigate to="/utils/logs" replace />} />
-                    <Route path="/utils/logs" element={<UtilsPage />} />
+                    <Route path="/utils/logs" element={<RequirePermission permission="utils"><UtilsPage /></RequirePermission>} />
                   </Route>
 
                   <Route path="*" element={<Navigate to="/" replace />} />

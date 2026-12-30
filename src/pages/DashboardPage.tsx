@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Activity,
   ArrowUpRight,
+  Boxes,
   Calendar,
   Crown,
   Download,
@@ -14,11 +16,12 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { Button, Card, ProductFilterDropdown } from "../components/ui";
 import { formatCurrencyIDR } from "../lib/format";
-import type { AdminDashboardResponse, DashboardDailyPoint } from "../types/admin";
+import type { AdminDashboardResponse, DashboardDailyPoint, ProductStats } from "../types/admin";
 
 function toDateInputValue(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -52,24 +55,27 @@ function MiniBarChart({
   );
   const maxCount = useMemo(() => Math.max(1, ...points.map((p) => p.count)), [points]);
 
+  const barGapClass =
+    points.length > 45 ? "gap-[2px]" : points.length > 20 ? "gap-0.5" : "gap-1";
+
   return (
-    <Card padded={false} className="p-5">
-      <div className="mb-4 flex items-start justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
+    <Card padded={false} className="min-w-0 p-3.5">
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <h3 className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
             {badge && (
-              <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-nano font-medium text-slate-600 dark:text-slate-400">
+              <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-nano font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
                 {badge}
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
+          <p className="truncate text-nano text-slate-500 dark:text-slate-400">{subtitle}</p>
         </div>
-        <div className="text-right">
-          <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">{totalCount}</p>
+        <div className="shrink-0 text-right">
+          <p className="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">{totalCount.toLocaleString()}</p>
           {showRevenue && (
-            <p className="text-xs font-medium text-emerald-600">
+            <p className="text-nano font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
               {formatCurrencyIDR(totalRevenue)}
             </p>
           )}
@@ -77,23 +83,23 @@ function MiniBarChart({
       </div>
 
       {points.length === 0 ? (
-        <div className="flex h-36 items-center justify-center rounded-lg border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400">
+        <div className="flex h-24 items-center justify-center rounded-lg border border-dashed border-slate-200 text-micro text-slate-400 dark:border-slate-700">
           No data in selected range
         </div>
       ) : (
-        <div className="flex h-36 items-end gap-1 pt-2">
+        <div className={`flex h-24 w-full min-w-0 items-end pt-1 ${barGapClass}`}>
           {points.map((pt) => {
             const pct = Math.max(4, Math.round((pt.count / maxCount) * 100));
             return (
               <div
                 key={pt.date}
-                className="group relative flex h-full flex-1 flex-col items-center justify-end"
+                className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end"
               >
                 <div
                   style={{ height: `${pct}%` }}
-                  className={`w-full min-w-[4px] rounded-t-sm transition-opacity group-hover:opacity-80 ${barColor}`}
+                  className={`w-full rounded-t-sm transition-opacity group-hover:opacity-80 ${barColor}`}
                 />
-                <div className="pointer-events-none absolute -top-9 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-micro text-white shadow-md group-hover:block">
+                <div className="pointer-events-none absolute -top-9 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-micro text-white shadow-md dark:border dark:border-slate-700 dark:bg-slate-800 group-hover:block">
                   {pt.date}: {pt.count}
                   {showRevenue && pt.revenue ? ` (${formatCurrencyIDR(pt.revenue)})` : ""}
                 </div>
@@ -117,13 +123,54 @@ type DashboardProductFilter = "all" | "api" | "db";
 
 export function DashboardPage() {
   const { t } = useI18n();
-  const [startDate, setStartDate] = useState(() => daysAgoInput(29));
-  const [endDate, setEndDate] = useState(() => toDateInputValue(new Date()));
-  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
-  const productFilter: DashboardProductFilter =
-    selectedProducts.length === 1 && (selectedProducts[0] === "api" || selectedProducts[0] === "db")
-      ? selectedProducts[0]
-      : "all";
+  const { hasPermission } = useAuth();
+  const canViewProducts = hasPermission("products.view");
+  const [productStats, setProductStats] = useState<ProductStats | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialStart = searchParams.get("start") || daysAgoInput(29);
+  const initialEnd = searchParams.get("end") || toDateInputValue(new Date());
+  const initialProducts = (searchParams.get("products") || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const [startDate, setStartDateState] = useState(initialStart);
+  const [endDate, setEndDateState] = useState(initialEnd);
+  const [selectedProducts, setSelectedProductsState] = useState<string[]>(initialProducts);
+
+  const syncUrl = useCallback(
+    (next: { start?: string; end?: string; products?: string[] }) => {
+      const s = next.start ?? startDate;
+      const e = next.end ?? endDate;
+      const prods = next.products ?? selectedProducts;
+      const params = new URLSearchParams();
+      if (s) params.set("start", s);
+      if (e) params.set("end", e);
+      if (prods.length > 0) params.set("products", prods.join(","));
+      setSearchParams(params, { replace: true });
+    },
+    [startDate, endDate, selectedProducts, setSearchParams],
+  );
+
+  const setStartDate = (next: string) => {
+    setStartDateState(next);
+    syncUrl({ start: next });
+  };
+  const setEndDate = (next: string) => {
+    setEndDateState(next);
+    syncUrl({ end: next });
+  };
+  const setSelectedProducts = (next: string[]) => {
+    setSelectedProductsState(next);
+    syncUrl({ products: next });
+  };
+  const productFilter: DashboardProductFilter = useMemo(() => {
+    if (selectedProducts.length !== 1) return "all";
+    const code = selectedProducts[0].trim().toLowerCase();
+    if (code === "api" || code === "koda-api" || code === "koda_api") return "api";
+    if (code === "db" || code === "koda-db" || code === "koda_db") return "db";
+    return "all";
+  }, [selectedProducts]);
   const [data, setData] = useState<AdminDashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -145,6 +192,20 @@ export function DashboardPage() {
     void loadDashboard(startDate, endDate, productFilter);
   }, [loadDashboard, startDate, endDate, productFilter]);
 
+  useEffect(() => {
+    if (!canViewProducts) return;
+    let active = true;
+    void adminApi
+      .listProductsPaginated({ page: 1, limit: 1 })
+      .then((res) => {
+        if (active && res?.stats) setProductStats(res.stats);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [canViewProducts]);
+
   const applyPreset = (days: number) => {
     const start = daysAgoInput(days - 1);
     const end = toDateInputValue(new Date());
@@ -160,49 +221,49 @@ export function DashboardPage() {
   }, [data]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-3.5">
+      {/* Top Header: Global date controls only */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{t("dashboard.title")}</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("dashboard.subtitle")}</p>
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">{t("dashboard.title")}</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{t("dashboard.subtitle")}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <ProductFilterDropdown selected={selectedProducts} onChange={setSelectedProducts} />
-          <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 text-xs font-medium">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-900">
             {[7, 30, 90].map((days) => (
               <Button
                 key={days}
                 variant="ghost"
                 size="xs"
                 onClick={() => applyPreset(days)}
-                className="py-1.5"
+                className="px-2 py-1 text-micro"
               >
                 {days}D
               </Button>
             ))}
           </div>
-          <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs">
+          <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-900">
             <Calendar className="h-3.5 w-3.5 text-slate-400" />
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="rounded-md bg-transparent text-slate-700 dark:text-slate-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25"
+              className="rounded bg-transparent text-micro text-slate-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:text-slate-300"
             />
             <span className="text-slate-400">→</span>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="rounded-md bg-transparent text-slate-700 dark:text-slate-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25"
+              className="rounded bg-transparent text-micro text-slate-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:text-slate-300"
             />
           </div>
           <Button
             variant="outline"
-            size="sm"
+            size="xs"
             onClick={() => void loadDashboard(startDate, endDate, productFilter)}
-            className="gap-1.5 py-2"
+            className="gap-1 px-2.5 py-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             {t("common.refresh")}
@@ -211,81 +272,229 @@ export function DashboardPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
           {error}
         </div>
       )}
 
-      {/* Section 1: Desktop Application */}
-      <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 sm:p-5">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-xl bg-teal-50 p-2 text-teal-600">
-            <Monitor className="h-4 w-4" />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t("dashboard.sectionDesktop")}</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{t("dashboard.sectionDesktopSub")}</p>
+      {/* Top Row: Product Catalog (Global) + Web & Server Traffic (Global) */}
+      <div className="grid gap-3.5 xl:grid-cols-12">
+        {canViewProducts && productStats && (
+          <section className="space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/40 p-3 dark:border-slate-800/80 dark:bg-slate-900/40 xl:col-span-5">
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg bg-indigo-50 p-1.5 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                <Boxes className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100">Product Catalog</h2>
+                <p className="truncate text-nano text-slate-500 dark:text-slate-400">Global visibility &amp; status</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <Card padded={false} className="p-3">
+                <p className="text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Total</p>
+                <p className="mt-0.5 text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100">{productStats.total}</p>
+              </Card>
+              <Card padded={false} className="p-3">
+                <p className="text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Visible</p>
+                <p className="mt-0.5 text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{productStats.visible}</p>
+              </Card>
+              <Card padded={false} className="p-3">
+                <p className="text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Hidden</p>
+                <p className="mt-0.5 text-xl font-bold tabular-nums text-amber-600 dark:text-amber-400">{productStats.hidden}</p>
+              </Card>
+              <Card padded={false} className="p-3">
+                <p className="text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Inactive</p>
+                <p className="mt-0.5 text-xl font-bold tabular-nums text-rose-600 dark:text-rose-400">{productStats.inactive}</p>
+              </Card>
+            </div>
+          </section>
+        )}
+
+        <section
+          className={`space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/40 p-3 dark:border-slate-800/80 dark:bg-slate-900/40 ${
+            canViewProducts && productStats ? "xl:col-span-7" : "xl:col-span-12"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg bg-sky-50 p-1.5 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
+                <Globe className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100">{t("dashboard.sectionWeb")}</h2>
+                <p className="truncate text-nano text-slate-500 dark:text-slate-400">{t("dashboard.sectionWebSub")}</p>
+              </div>
+            </div>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-nano font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              Global
+            </span>
           </div>
+
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-1">
+              <Card padded={false} className="p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {t("dashboard.onlineVisitors")}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                    <Activity className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+                <p className="mt-1 text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                  {loading ? "—" : (data?.summary.online_visitors ?? 0).toLocaleString()}
+                </p>
+              </Card>
+
+              <Card padded={false} className="p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {t("dashboard.todayVisitors")}
+                  </span>
+                  <Eye className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                </div>
+                <p className="mt-1 text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                  {loading ? "—" : (data?.summary.today_visitors ?? 0).toLocaleString()}
+                </p>
+              </Card>
+            </div>
+
+            <div className="min-w-0 sm:col-span-2">
+              <MiniBarChart
+                title={t("dashboard.dailyVisitors")}
+                subtitle={t("dashboard.dailyVisitorsSub")}
+                points={data?.visitors ?? []}
+                barColor="bg-sky-500"
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Merged Section: Desktop Application + Users, Upgrades & Renewals (Scoped Product Filter) */}
+      <section className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/40 p-3 dark:border-slate-800/80 dark:bg-slate-900/40 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="rounded-lg bg-teal-50 p-1.5 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400">
+              <Monitor className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Desktop App, Users &amp; Revenue
+              </h2>
+              <p className="text-nano text-slate-500 dark:text-slate-400">
+                Presence, downloads, registrations, upgrades &amp; renewals · product filter applies here
+              </p>
+            </div>
+          </div>
+
+          <ProductFilterDropdown selected={selectedProducts} onChange={setSelectedProducts} />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card padded={false} className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t("dashboard.onlineDesktop")}
+        {/* Compact 8-KPI Overview */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8">
+          <Card padded={false} className="p-3">
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Online
               </span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-                <Monitor className="h-4 w-4" />
-              </span>
+              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500" />
             </div>
-            <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100">
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {loading ? "—" : (data?.summary.online_desktop ?? 0).toLocaleString()}
             </p>
-            <p className="mt-1 text-xs text-slate-400">{t("dashboard.onlineDesktopSub")}</p>
           </Card>
 
-          <Card padded={false} className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t("dashboard.todayDesktop")}
+          <Card padded={false} className="p-3">
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Today DAU
               </span>
-              <Laptop className="h-4 w-4 text-teal-600" />
+              <Laptop className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
             </div>
-            <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100">
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {loading ? "—" : (data?.summary.today_desktop ?? 0).toLocaleString()}
             </p>
-            <p className="mt-1 text-xs text-slate-400">{t("dashboard.todayDesktopSub")}</p>
           </Card>
 
-          <Card padded={false} className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t("dashboard.totalDownloads")}
+          <Card padded={false} className="p-3">
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Downloads
               </span>
-              <Download className="h-4 w-4 text-violet-600" />
+              <Download className="h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-400" />
             </div>
-            <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100">
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {loading ? "—" : (data?.summary.total_downloads ?? 0).toLocaleString()}
             </p>
-            <p className="mt-1 text-xs text-slate-400">{t("dashboard.totalDownloadsSub")}</p>
           </Card>
 
-          <Card padded={false} className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t("dashboard.totalWorkspaces")}
+          <Card padded={false} className="p-3">
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Workspaces
               </span>
-              <Layers className="h-4 w-4 text-indigo-600" />
+              <Layers className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
             </div>
-            <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100">
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {loading ? "—" : (data?.summary.total_workspaces ?? 0).toLocaleString()}
             </p>
-            <p className="mt-1 text-xs text-slate-400">Active workspaces</p>
+          </Card>
+
+          <Card padded={false} className="p-3">
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Users
+              </span>
+              <Users className="h-3.5 w-3.5 shrink-0 text-primary dark:text-blue-400" />
+            </div>
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+              {loading ? "—" : (data?.summary.total_users ?? 0).toLocaleString()}
+            </p>
+          </Card>
+
+          <Card padded={false} className="p-3">
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Pro Users
+              </span>
+              <Crown className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            </div>
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+              {loading ? "—" : (data?.summary.pro_users ?? 0).toLocaleString()}
+            </p>
+          </Card>
+
+          <Card padded={false} className="p-3">
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Free Users
+              </span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            </div>
+            <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+              {loading ? "—" : (data?.summary.free_users ?? 0).toLocaleString()}
+            </p>
+          </Card>
+
+          <Card padded={false} className="p-3">
+            <div className="flex items-center justify-between gap-1">
+              <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Revenue
+              </span>
+              <TrendingUp className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <p className="mt-1 truncate text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400" title={formatCurrencyIDR(totalRevenue)}>
+              {loading ? "—" : formatCurrencyIDR(totalRevenue)}
+            </p>
           </Card>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        {/* Row 1: Desktop Activity & Downloads */}
+        <div className="grid gap-2.5 lg:grid-cols-2">
           <MiniBarChart
             title={t("dashboard.dailyDesktop")}
             subtitle={t("dashboard.dailyDesktopSub")}
@@ -300,134 +509,9 @@ export function DashboardPage() {
             barColor="bg-violet-500"
           />
         </div>
-      </section>
 
-      {/* Section 2: Web & Server */}
-      <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 sm:p-5">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-xl bg-sky-50 p-2 text-sky-600">
-            <Globe className="h-4 w-4" />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t("dashboard.sectionWeb")}</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{t("dashboard.sectionWebSub")}</p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <Card padded={false} className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {t("dashboard.onlineVisitors")}
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-                  <Activity className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100">
-                {loading ? "—" : (data?.summary.online_visitors ?? 0).toLocaleString()}
-              </p>
-              <p className="mt-1 text-xs text-slate-400">{t("dashboard.onlineVisitorsSub")}</p>
-            </Card>
-
-            <Card padded={false} className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {t("dashboard.todayVisitors")}
-                </span>
-                <Eye className="h-4 w-4 text-sky-600" />
-              </div>
-              <p className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100">
-                {loading ? "—" : (data?.summary.today_visitors ?? 0).toLocaleString()}
-              </p>
-              <p className="mt-1 text-xs text-slate-400">{t("dashboard.todayVisitorsSub")}</p>
-            </Card>
-          </div>
-
-          <div className="lg:col-span-2">
-            <MiniBarChart
-              title={t("dashboard.dailyVisitors")}
-              subtitle={t("dashboard.dailyVisitorsSub")}
-              points={data?.visitors ?? []}
-              barColor="bg-sky-500"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Section 3: Register, Upgrade & Renewal */}
-      <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 sm:p-5">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-xl bg-blue-50 p-2 text-primary">
-            <TrendingUp className="h-4 w-4" />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t("dashboard.sectionGrowth")}</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{t("dashboard.sectionGrowthSub")}</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <Card padded={false} className="p-4 transition hover:border-blue-200 sm:p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-micro font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t("dashboard.totalUsers")}
-              </span>
-              <span className="rounded-xl bg-blue-50 p-2 text-primary">
-                <Users className="h-4 w-4" />
-              </span>
-            </div>
-            <p className="mt-2.5 text-xl font-semibold text-slate-900 dark:text-slate-100 sm:text-2xl">
-              {loading ? "—" : (data?.summary.total_users ?? 0).toLocaleString()}
-            </p>
-          </Card>
-
-          <Card padded={false} className="p-4 transition hover:border-blue-200 sm:p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-micro font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t("dashboard.proUsers")}
-              </span>
-              <span className="rounded-xl bg-amber-50 p-2 text-amber-600">
-                <Crown className="h-4 w-4" />
-              </span>
-            </div>
-            <p className="mt-2.5 text-xl font-semibold text-slate-900 dark:text-slate-100 sm:text-2xl">
-              {loading ? "—" : (data?.summary.pro_users ?? 0).toLocaleString()}
-            </p>
-          </Card>
-
-          <Card padded={false} className="p-4 transition hover:border-blue-200 sm:p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-micro font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t("dashboard.freeUsers")}
-              </span>
-              <span className="rounded-xl bg-slate-100 dark:bg-slate-800 p-2 text-slate-500 dark:text-slate-400">
-                <ArrowUpRight className="h-4 w-4" />
-              </span>
-            </div>
-            <p className="mt-2.5 text-xl font-semibold text-slate-900 dark:text-slate-100 sm:text-2xl">
-              {loading ? "—" : (data?.summary.free_users ?? 0).toLocaleString()}
-            </p>
-          </Card>
-
-          <Card padded={false} className="p-4 transition hover:border-blue-200 sm:p-5">
-            <div className="flex items-center justify-between">
-              <span className="text-micro font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t("dashboard.rangeRevenue")}
-              </span>
-              <span className="rounded-xl bg-emerald-50 p-2 text-emerald-600">
-                <TrendingUp className="h-4 w-4" />
-              </span>
-            </div>
-            <p className="mt-2.5 text-xl font-semibold text-slate-900 dark:text-slate-100 sm:text-2xl">
-              {loading ? "—" : formatCurrencyIDR(totalRevenue)}
-            </p>
-          </Card>
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-3">
+        {/* Row 2: Registrations, Upgrades & Renewals */}
+        <div className="grid gap-2.5 lg:grid-cols-3">
           <MiniBarChart
             title={t("dashboard.registrations")}
             subtitle={t("dashboard.registrationsSub")}

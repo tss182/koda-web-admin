@@ -40,7 +40,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-md border-blue-100 p-8">
+      <Card className="w-full max-w-md border-blue-100 p-8 dark:border-slate-800">
         <div className="mb-8 flex flex-col items-center text-center">
           <KodaLogoMark className="mb-3 h-11 w-11" />
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
@@ -52,7 +52,7 @@ export function LoginPage() {
         </div>
 
         {error && (
-          <div className="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <div className="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
             {error}
           </div>
         )}
@@ -105,7 +105,7 @@ export function LoginPage() {
             variant="outline"
             size="lg"
             disabled={submitting}
-            className="mt-2 w-full border-primary text-primary hover:bg-blue-50"
+            className="mt-2 w-full border-primary text-primary hover:bg-blue-50 dark:hover:bg-blue-500/10"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? "Signing in..." : "Sign in"}

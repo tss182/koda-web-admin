@@ -16,6 +16,7 @@ interface AuthContextValue {
   logout: () => void;
   setAdmin: (admin: AdminProfile | null) => void;
   refreshProfile: () => Promise<void>;
+  hasPermission: (permission?: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -52,8 +53,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAdmin(res.admin);
   }, []);
 
+  const hasPermission = useCallback(
+    (permission?: string) => {
+      if (!permission) return true;
+      if (!admin || !admin.is_active) return false;
+      const req = permission.trim().toLowerCase();
+      const reqModule = req.includes(".") ? req.split(".")[0] : req;
+      const perms = (admin.permissions ?? []).map((p) => p.trim().toLowerCase());
+      if (perms.includes("*") || perms.includes(req) || perms.includes(reqModule) || perms.includes(`${reqModule}.*`)) {
+        return true;
+      }
+      // If checking a bare module key (for sidebar visibility), allow if any action in that module is granted
+      if (!req.includes(".") && perms.some((p) => p.startsWith(`${req}.`))) {
+        return true;
+      }
+      // Fallback for legacy superadmin profile before RBAC migration runs
+      if (perms.length === 0 && admin.role?.toLowerCase() === "superadmin") return true;
+      return false;
+    },
+    [admin],
+  );
+
   return (
-    <AuthContext.Provider value={{ admin, loading, login, logout, setAdmin, refreshProfile }}>
+    <AuthContext.Provider
+      value={{ admin, loading, login, logout, setAdmin, refreshProfile, hasPermission }}
+    >
       {children}
     </AuthContext.Provider>
   );

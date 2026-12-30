@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Edit2,
   Eye,
   Loader2,
@@ -64,15 +67,77 @@ function normalizeProduct(product?: string): string {
   return p || "api";
 }
 
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
+
 export function VouchersPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialSearch = searchParams.get("search") || "";
+  const initialStatus = searchParams.get("status") || "";
+  const initialProducts = (searchParams.get("products") || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const initialLimitRaw = parseInt(searchParams.get("limit") || "20", 10);
+  const initialLimit = (PAGE_SIZE_OPTIONS as readonly number[]).includes(initialLimitRaw)
+    ? initialLimitRaw
+    : 20;
+
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const products = useProducts();
   const [plans, setPlans] = useState<AdminPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("");
-  const [productFilter, setProductFilter] = useState<string[]>([]);
+  const [search, setSearchState] = useState(initialSearch);
+  const [statusFilter, setStatusFilterState] = useState<string>(initialStatus);
+  const [productFilter, setProductFilterState] = useState<string[]>(initialProducts);
+  const [totalVouchers, setTotalVouchers] = useState(0);
+  const [page, setPageState] = useState(initialPage);
+  const [pageSize, setPageSizeState] = useState<number>(initialLimit);
+
+  const syncUrl = useCallback(
+    (next: { search?: string; status?: string; products?: string[]; page?: number; limit?: number }) => {
+      const s = next.search ?? search;
+      const st = next.status ?? statusFilter;
+      const prods = next.products ?? productFilter;
+      const p = next.page ?? page;
+      const l = next.limit ?? pageSize;
+      const params = new URLSearchParams();
+      if (s) params.set("search", s);
+      if (st) params.set("status", st);
+      if (prods.length > 0) params.set("products", prods.join(","));
+      if (p > 1) params.set("page", String(p));
+      if (l !== 20) params.set("limit", String(l));
+      setSearchParams(params, { replace: true });
+    },
+    [search, statusFilter, productFilter, page, pageSize, setSearchParams],
+  );
+
+  const setSearch = (next: string) => {
+    setSearchState(next);
+    setPageState(1);
+    syncUrl({ search: next, page: 1 });
+  };
+  const setStatusFilter = (next: string) => {
+    setStatusFilterState(next);
+    setPageState(1);
+    syncUrl({ status: next, page: 1 });
+  };
+  const setProductFilter = (next: string[]) => {
+    setProductFilterState(next);
+    setPageState(1);
+    syncUrl({ products: next, page: 1 });
+  };
+  const setPage = (next: number | ((prev: number) => number)) => {
+    const resolved = typeof next === "function" ? next(page) : next;
+    setPageState(resolved);
+    syncUrl({ page: resolved });
+  };
+  const setPageSize = (next: number) => {
+    setPageSizeState(next);
+    setPageState(1);
+    syncUrl({ limit: next, page: 1 });
+  };
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -105,45 +170,57 @@ export function VouchersPage() {
   const [userResults, setUserResults] = useState<AdminUserSummary[]>([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
 
+  const selectedProductIds = useMemo(() => {
+    if (productFilter.length === 0) return [];
+    const normalizedFilter = new Set(productFilter.map((p) => normalizeProduct(p)));
+    const ids: string[] = [];
+    for (const prod of products) {
+      if (
+        productFilter.includes(prod.code) ||
+        (prod.id && productFilter.includes(prod.id)) ||
+        normalizedFilter.has(normalizeProduct(prod.code))
+      ) {
+        if (prod.id && !ids.includes(prod.id)) ids.push(prod.id);
+      }
+    }
+    return ids;
+  }, [productFilter, products]);
+
+  const totalPages = Math.max(1, Math.ceil(totalVouchers / pageSize));
+  const currentPage = Math.min(page, totalPages);
+
+  useEffect(() => {
+    setPage(1);
+  }, [productFilter, statusFilter, search, pageSize]);
+
   const loadData = useCallback(async () => {
+    if (productFilter.length > 0 && products.length === 0) return;
     setLoading(true);
     setError(null);
     try {
       const [voucherRes, planList] = await Promise.all([
         adminApi.listVouchers({
-          page: 1,
-          limit: 50,
+          page: currentPage,
+          limit: pageSize,
           search: search.trim() || undefined,
           is_active: statusFilter || undefined,
+          product_ids: selectedProductIds.length > 0 ? selectedProductIds.join(",") : undefined,
         }),
         adminApi.listPlans(),
       ]);
       setVouchers(voucherRes?.vouchers ?? []);
+      setTotalVouchers(voucherRes?.total ?? 0);
       setPlans((planList ?? []).filter((p) => p.type !== "free"));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load vouchers");
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [currentPage, pageSize, search, statusFilter, selectedProductIds, productFilter.length, products.length]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
-
-  const filteredVouchers = useMemo(() => {
-    if (productFilter.length === 0) return vouchers;
-    return vouchers.filter((v) => {
-      if (v.products && v.products.length > 0) {
-        return v.products.some((p) => productFilter.includes(normalizeProduct(p.code)));
-      }
-      if (v.pricings && v.pricings.length > 0) {
-        return v.pricings.some((p) => !p.product || productFilter.includes(normalizeProduct(p.product)));
-      }
-      if (!v.plans || v.plans.length === 0) return true;
-      return v.plans.some((p) => productFilter.includes(normalizeProduct(p.product)));
-    });
-  }, [vouchers, productFilter]);
 
   const pricingOptions = useMemo(() => {
     const out: Array<{
@@ -436,7 +513,7 @@ export function VouchersPage() {
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
-        ) : filteredVouchers.length === 0 ? (
+        ) : vouchers.length === 0 ? (
           <div className="py-16 text-center text-sm text-slate-500 dark:text-slate-400">
             No vouchers found. Click "Create Voucher" to add one.
           </div>
@@ -456,8 +533,8 @@ export function VouchersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredVouchers.map((v) => (
-                  <tr key={v.id} className="hover:bg-slate-50/70">
+                {vouchers.map((v) => (
+                  <tr key={v.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Tag className="h-3.5 w-3.5 text-primary" />
@@ -615,6 +692,59 @@ export function VouchersPage() {
           </div>
         )}
       </Card>
+
+      {/* Pagination */}
+      {!loading && totalVouchers > 0 && (
+        <Card
+          padded={false}
+          className="flex flex-col gap-3 px-4 py-3 text-xs text-slate-600 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <span>
+              Page {currentPage} of {totalPages} ({totalVouchers.toLocaleString()} vouchers)
+            </span>
+            <div className="flex items-center gap-1.5">
+              <span>Rows:</span>
+              <Select
+                selectSize="sm"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="w-20 rounded-md px-2 py-1 text-xs"
+                aria-label="Rows per page"
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="gap-1 px-2.5"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="gap-1 px-2.5"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </Card>
+      )}
 
       {/* Create / Edit Modal */}
       <Modal

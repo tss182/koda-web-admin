@@ -1,6 +1,9 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Boxes,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   EyeOff,
   Loader2,
@@ -22,7 +25,11 @@ import {
   Textarea,
 } from "../components/ui";
 import { adminApi } from "../lib/api";
-import type { AdminProduct, ProductStatus } from "../types/admin";
+import type { AdminProduct, ProductStats, ProductStatus } from "../types/admin";
+
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
+
+const EMPTY_STATS: ProductStats = { total: 0, visible: 0, hidden: 0, inactive: 0 };
 
 const STATUS_OPTIONS: Array<{ value: ProductStatus; label: string }> = [
   { value: "active", label: "Active" },
@@ -72,11 +79,63 @@ function productStatusLabel(status: string): string {
 }
 
 export function ProductsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const initialSearch = searchParams.get("search") || "";
+  const initialStatus = searchParams.get("status") || "all";
+  const initialPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const initialLimitRaw = parseInt(searchParams.get("limit") || "20", 10);
+  const initialLimit = (PAGE_SIZE_OPTIONS as readonly number[]).includes(initialLimitRaw)
+    ? initialLimitRaw
+    : 20;
+
   const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [stats, setStats] = useState<ProductStats>(EMPTY_STATS);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPageState] = useState(initialPage);
+  const [pageSize, setPageSizeState] = useState<number>(initialLimit);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [search, setSearchState] = useState(initialSearch);
+  const [statusFilter, setStatusFilterState] = useState<string>(initialStatus);
+
+  const syncUrl = useCallback(
+    (next: { search?: string; status?: string; page?: number; limit?: number }) => {
+      const s = next.search ?? search;
+      const st = next.status ?? statusFilter;
+      const p = next.page ?? page;
+      const l = next.limit ?? pageSize;
+      const params = new URLSearchParams();
+      if (s) params.set("search", s);
+      if (st && st !== "all") params.set("status", st);
+      if (p > 1) params.set("page", String(p));
+      if (l !== 20) params.set("limit", String(l));
+      setSearchParams(params, { replace: true });
+    },
+    [search, statusFilter, page, pageSize, setSearchParams],
+  );
+
+  const setSearch = (next: string) => {
+    setSearchState(next);
+    setPageState(1);
+    syncUrl({ search: next, page: 1 });
+  };
+  const setStatusFilter = (next: string) => {
+    setStatusFilterState(next);
+    setPageState(1);
+    syncUrl({ status: next, page: 1 });
+  };
+  const setPage = (next: number | ((prev: number) => number)) => {
+    const resolved = typeof next === "function" ? next(page) : next;
+    setPageState(resolved);
+    syncUrl({ page: resolved });
+  };
+  const setPageSize = (next: number) => {
+    setPageSizeState(next);
+    setPageState(1);
+    syncUrl({ limit: next, page: 1 });
+  };
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCode, setEditingCode] = useState<string | null>(null);
@@ -88,60 +147,38 @@ export function ProductsPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminProduct | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const currentPage = Math.min(page, Math.max(1, totalPages));
+
   const loadProducts = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await adminApi.listProducts();
-      setProducts(Array.isArray(data) ? data : []);
+      const res = await adminApi.listProductsPaginated({
+        page: currentPage,
+        limit: pageSize,
+        search: search.trim() || undefined,
+        status: statusFilter !== "all" ? statusFilter : undefined,
+      });
+      setProducts(Array.isArray(res?.items) ? res.items : []);
+      setTotalProducts(res?.total ?? 0);
+      setTotalPages(Math.max(1, res?.total_pages ?? 1));
+      setStats(res?.stats ?? EMPTY_STATS);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load products");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentPage, pageSize, search, statusFilter]);
 
   useEffect(() => {
     void loadProducts();
   }, [loadProducts]);
 
-  const filteredProducts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return products.filter((p) => {
-      if (statusFilter === "hidden" && !p.is_hidden) return false;
-      if (statusFilter === "visible" && (p.is_hidden || p.status === "inactive")) return false;
-      if (
-        statusFilter !== "all" &&
-        statusFilter !== "hidden" &&
-        statusFilter !== "visible" &&
-        p.status !== statusFilter
-      ) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        p.code.toLowerCase().includes(q) ||
-        p.slug.toLowerCase().includes(q) ||
-        p.name.toLowerCase().includes(q) ||
-        p.path.toLowerCase().includes(q) ||
-        (p.aliases || []).some((a) => a.toLowerCase().includes(q))
-      );
-    });
-  }, [products, search, statusFilter]);
-
-  const stats = useMemo(() => {
-    const total = products.length;
-    const hidden = products.filter((p) => p.is_hidden).length;
-    const inactive = products.filter((p) => p.status === "inactive").length;
-    const visible = products.filter((p) => !p.is_hidden && p.status !== "inactive").length;
-    return { total, visible, hidden, inactive };
-  }, [products]);
-
   const openCreateModal = () => {
     setEditingCode(null);
     setForm({
       ...EMPTY_FORM,
-      sort_order: String(products.length + 1),
+      sort_order: String(stats.total + 1),
     });
     setFormError("");
     setModalOpen(true);
@@ -301,28 +338,8 @@ export function ProductsPage() {
         </div>
       </div>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card padded={false} className="p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Products</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{stats.total}</p>
-        </Card>
-        <Card padded={false} className="p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Publicly Visible</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-600">{stats.visible}</p>
-        </Card>
-        <Card padded={false} className="p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Hidden</p>
-          <p className="mt-1 text-2xl font-bold text-amber-600">{stats.hidden}</p>
-        </Card>
-        <Card padded={false} className="p-4">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Inactive</p>
-          <p className="mt-1 text-2xl font-bold text-rose-600">{stats.inactive}</p>
-        </Card>
-      </div>
-
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -360,7 +377,7 @@ export function ProductsPage() {
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
-        ) : filteredProducts.length === 0 ? (
+        ) : products.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <Boxes className="mx-auto h-10 w-10 text-slate-300" />
             <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">No products found</p>
@@ -383,8 +400,8 @@ export function ProductsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredProducts.map((product) => (
-                  <tr key={product.code} className="hover:bg-slate-50/70">
+                {products.map((product) => (
+                  <tr key={product.code} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                     <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">
                       {product.sort_order}
                     </td>
@@ -431,8 +448,8 @@ export function ProductsPage() {
                         disabled={togglingCode === product.code}
                         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition disabled:opacity-50 ${
                           product.is_hidden
-                            ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                            : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                         }`}
                       >
                         {togglingCode === product.code ? (
@@ -450,7 +467,7 @@ export function ProductsPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(product)}
-                          className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 transition hover:bg-blue-50 hover:text-primary"
+                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-blue-50 hover:text-primary dark:text-slate-400 dark:hover:bg-blue-500/10"
                           title="Edit product"
                           aria-label="Edit product"
                         >
@@ -459,7 +476,7 @@ export function ProductsPage() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(product)}
-                          className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                           title="Delete product"
                           aria-label="Delete product"
                         >
@@ -475,6 +492,59 @@ export function ProductsPage() {
         )}
       </Card>
 
+      {/* Pagination */}
+      {!loading && totalProducts > 0 && (
+        <Card
+          padded={false}
+          className="flex flex-col gap-2 px-3 py-2 text-xs text-slate-600 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <span>
+              Page {currentPage} of {totalPages} ({totalProducts.toLocaleString()} products)
+            </span>
+            <div className="flex items-center gap-1.5">
+              <span>Rows:</span>
+              <Select
+                selectSize="sm"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="w-20 rounded-md px-2 py-1 text-xs"
+                aria-label="Rows per page"
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="gap-1 px-2.5"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="gap-1 px-2.5"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {/* Create / Edit Modal */}
       {modalOpen && (
         <Modal
@@ -484,7 +554,7 @@ export function ProductsPage() {
         >
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-6">
               {formError && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
                   {formError}
                 </div>
               )}

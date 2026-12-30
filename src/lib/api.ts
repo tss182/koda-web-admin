@@ -4,12 +4,19 @@ import type {
   AdminDashboardResponse,
   AdminInvoiceListResponse,
   AdminInvoiceSummary,
+  AdminListResponse,
   AdminLoginResponse,
   AdminPaymentMethodItem,
   AdminPlan,
   AdminPlanPricing,
   AdminProduct,
+  ProductListResponse,
   AdminProfile,
+  AdminRole,
+  CreateAdminPayload,
+  CreateAdminRolePayload,
+  UpdateAdminPayload,
+  UpdateAdminRolePayload,
   AdminUpdatePlanPayload,
   AdminUpdatePlanPricingPayload,
   AdminUserDetailResponse,
@@ -25,6 +32,7 @@ import type {
   FeedbackListResponse,
   FeedbackMessage,
   FeedbackStatus,
+  PaginatedReleasesResponse,
   ReleaseDetail,
   SaveBlogPostPayload,
   UpdateProductPayload,
@@ -83,7 +91,10 @@ async function tryRefreshTokens(): Promise<boolean> {
   }
   refreshInFlight = (async () => {
     try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "X-Auth-Transport": "cookie",
+      };
       const csrfToken = getCookie("koda_admin_csrf");
       if (csrfToken) {
         headers["X-CSRF-Token"] = csrfToken;
@@ -172,6 +183,7 @@ export const adminApi = {
       "/v1/platform/admin/login",
       {
         method: "POST",
+        headers: { "X-Auth-Transport": "cookie" },
         body: JSON.stringify({ email, password }),
       },
       true,
@@ -183,6 +195,7 @@ export const adminApi = {
       "/v1/platform/admin/refresh",
       {
         method: "POST",
+        headers: { "X-Auth-Transport": "cookie" },
         body: JSON.stringify(refresh_token ? { refresh_token } : {}),
       },
       true,
@@ -272,13 +285,22 @@ export const adminApi = {
     return request<ReleaseDetail[]>(`/v1/platform/admin/releases${buildQuery({ status })}`);
   },
 
+  listReleasesPaginated(params: {
+    status?: string;
+    product_ids?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedReleasesResponse> {
+    return request<PaginatedReleasesResponse>(`/v1/platform/admin/releases${buildQuery(params)}`);
+  },
+
   getReleaseDetail(idOrVersion: string): Promise<ReleaseDetail> {
     return request<ReleaseDetail>(`/v1/platform/admin/releases/${encodeURIComponent(idOrVersion)}`);
   },
 
   updateReleaseChangelog(
     idOrVersion: string,
-    payload: { changelog: string },
+    payload: { changelog: string; released_at?: string },
   ): Promise<ReleaseDetail> {
     return request<ReleaseDetail>(
       `/v1/platform/admin/releases/${encodeURIComponent(idOrVersion)}/changelog`,
@@ -416,6 +438,7 @@ export const adminApi = {
     limit?: number;
     search?: string;
     is_active?: string;
+    product_ids?: string;
   }): Promise<VoucherListResponse> {
     return request<VoucherListResponse>(`/v1/platform/admin/vouchers${buildQuery(params)}`);
   },
@@ -594,6 +617,15 @@ export const adminApi = {
     return request<AdminProduct[]>("/v1/platform/admin/products");
   },
 
+  listProductsPaginated(params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+  }): Promise<ProductListResponse> {
+    return request<ProductListResponse>(`/v1/platform/admin/products${buildQuery(params)}`);
+  },
+
   getProduct(code: string): Promise<AdminProduct> {
     return request<AdminProduct>(`/v1/platform/admin/products/${encodeURIComponent(code)}`);
   },
@@ -621,6 +653,65 @@ export const adminApi = {
 
   deleteProduct(code: string): Promise<void> {
     return request<void>(`/v1/platform/admin/products/${encodeURIComponent(code)}`, {
+      method: "DELETE",
+    });
+  },
+
+  // Administrators & Roles (RBAC)
+  listAdminPermissions(): Promise<string[]> {
+    return request<string[]>("/v1/platform/admin/admin-permissions");
+  },
+
+  listAdminRoles(): Promise<AdminRole[]> {
+    return request<AdminRole[]>("/v1/platform/admin/admin-roles");
+  },
+
+  createAdminRole(payload: CreateAdminRolePayload): Promise<AdminRole> {
+    return request<AdminRole>("/v1/platform/admin/admin-roles", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateAdminRole(id: string, payload: UpdateAdminRolePayload): Promise<AdminRole> {
+    return request<AdminRole>(`/v1/platform/admin/admin-roles/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteAdminRole(id: string): Promise<{ deleted: boolean }> {
+    return request<{ deleted: boolean }>(`/v1/platform/admin/admin-roles/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  },
+
+  listAdministrators(params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    role_id?: string;
+    is_active?: string;
+  }): Promise<AdminListResponse> {
+    return request<AdminListResponse>(`/v1/platform/admin/administrators${buildQuery(params)}`);
+  },
+
+  createAdministrator(payload: CreateAdminPayload): Promise<AdminProfile> {
+    return request<AdminProfile>("/v1/platform/admin/administrators", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateAdministrator(id: string, payload: UpdateAdminPayload): Promise<AdminProfile> {
+    return request<AdminProfile>(`/v1/platform/admin/administrators/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteAdministrator(id: string): Promise<{ deleted: boolean }> {
+    return request<{ deleted: boolean }>(`/v1/platform/admin/administrators/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
   },

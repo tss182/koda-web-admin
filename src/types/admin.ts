@@ -9,15 +9,67 @@ export interface AdminProfile {
   name: string;
   email: string;
   role: string;
+  role_id?: string | null;
+  role_name?: string;
+  permissions?: string[];
   is_active: boolean;
   last_login_at?: string;
   created_at: string;
   updated_at: string;
 }
 
+export interface AdminRole {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  permissions: string[];
+  is_system: boolean;
+  admin_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminListResponse {
+  items: AdminProfile[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}
+
+export interface CreateAdminRolePayload {
+  name: string;
+  slug?: string;
+  description?: string;
+  permissions: string[];
+}
+
+export interface UpdateAdminRolePayload {
+  name?: string;
+  description?: string;
+  permissions?: string[];
+}
+
+export interface CreateAdminPayload {
+  name: string;
+  email: string;
+  password: string;
+  role_id: string;
+  is_active?: boolean;
+}
+
+export interface UpdateAdminPayload {
+  name?: string;
+  email?: string;
+  password?: string;
+  role_id?: string;
+  is_active?: boolean;
+}
+
 export interface AdminLoginResponse {
-  access_token: string;
-  refresh_token: string;
+  access_token?: string;
+  refresh_token?: string;
   expires_in?: number;
   admin: AdminProfile;
 }
@@ -164,6 +216,7 @@ export interface AppReleaseHistory {
 
 export interface ReleaseDetail {
   id: string;
+  product_id?: string;
   product?: string;
   version: string;
   title: string;
@@ -173,6 +226,14 @@ export interface ReleaseDetail {
   released_at: string;
   platforms: Partial<Record<ReleasePlatform, AppReleaseDownload[]>>;
   histories?: AppReleaseHistory[];
+}
+
+export interface PaginatedReleasesResponse {
+  items: ReleaseDetail[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
 }
 
 export type FeedbackStatus = "pending" | "done";
@@ -538,6 +599,22 @@ export interface AdminProduct {
   sort_order: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface ProductStats {
+  total: number;
+  visible: number;
+  hidden: number;
+  inactive: number;
+}
+
+export interface ProductListResponse {
+  items: AdminProduct[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+  stats: ProductStats;
 }
 
 export interface CreateProductPayload {

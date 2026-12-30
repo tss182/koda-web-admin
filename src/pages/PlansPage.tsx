@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   CheckCircle2,
   Crown,
@@ -108,7 +109,19 @@ function buildPeriodState(pricing: AdminPlanPricing | null): PeriodPriceState {
 
 export function PlansPage() {
   const { t } = useI18n();
-  const [activeTab, setActiveTab] = useState<PlanTab>("free");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab");
+  const [activeTab, setActiveTabState] = useState<PlanTab>(
+    initialTab === "pro" || initialTab === "all" || initialTab === "free" ? initialTab : "free",
+  );
+
+  const setActiveTab = (next: PlanTab) => {
+    setActiveTabState(next);
+    const params = new URLSearchParams(searchParams);
+    if (next === "free") params.delete("tab");
+    else params.set("tab", next);
+    setSearchParams(params, { replace: true });
+  };
   const [plans, setPlans] = useState<AdminPlan[]>([]);
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -440,7 +453,7 @@ export function PlansPage() {
   const renderPriceBox = (label: string, pricing: AdminPlanPricing | null) => {
     if (!pricing) {
       return (
-        <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/70 p-3">
+        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/40">
           <div className="text-micro font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {label}
           </div>
@@ -449,7 +462,7 @@ export function PlansPage() {
       );
     }
     return (
-      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 p-3">
+      <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/50">
         <div className="flex items-center justify-between gap-2">
           <span className="text-micro font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
             {label}
@@ -521,13 +534,13 @@ export function PlansPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
           {error}
         </div>
       )}
 
       {successMsg && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
             {successMsg}
@@ -548,7 +561,7 @@ export function PlansPage() {
           {/* TAB: FREE */}
           {activeTab === "free" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <Lock className="h-4 w-4 shrink-0" />
                 <span>{t("plans.freeHint")}</span>
               </div>
@@ -561,14 +574,14 @@ export function PlansPage() {
                       key={prod.code}
                       padded={false}
                       className={`flex flex-col justify-between p-5 ${
-                        plan && !plan.is_active ? "border-slate-200/70 bg-slate-50/70 opacity-80" : "border-slate-200"
+                        plan && !plan.is_active ? "border-slate-200/70 bg-slate-50/70 opacity-80 dark:border-slate-800 dark:bg-slate-900/50" : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
                                 <Gift className="h-4 w-4" />
                               </span>
                               <div>
@@ -589,12 +602,12 @@ export function PlansPage() {
                         </div>
 
                         {/* Locked Rp 0 price */}
-                        <div className="mt-4 flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-2.5">
+                        <div className="mt-4 flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/40">
                           <div>
-                            <div className="text-micro font-medium text-emerald-700">Price</div>
-                            <div className="text-xl font-extrabold text-emerald-900">Rp 0</div>
+                            <div className="text-micro font-medium text-emerald-700 dark:text-emerald-400">Price</div>
+                            <div className="text-xl font-extrabold text-emerald-900 dark:text-emerald-200">Rp 0</div>
                           </div>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-slate-900 px-2.5 py-1 text-nano font-semibold text-emerald-700 shadow-xs">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-nano font-semibold text-emerald-700 shadow-xs dark:bg-slate-900 dark:text-emerald-400">
                             <Lock className="h-3 w-3" />
                             Auto Rp 0
                           </span>
@@ -637,8 +650,8 @@ export function PlansPage() {
                             onClick={() => void handleTogglePlanStatus(plan)}
                             className={`px-2.5 py-2 ${
                               plan.is_active
-                                ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                                : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
+                                : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                             }`}
                             title={plan.is_active ? t("plans.deactivate") : t("plans.activate")}
                             aria-label={plan.is_active ? t("plans.deactivate") : t("plans.activate")}
@@ -661,7 +674,7 @@ export function PlansPage() {
           {/* TAB: PRO */}
           {activeTab === "pro" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800">
+              <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
                 <Crown className="h-4 w-4 shrink-0" />
                 <span>{t("plans.proHint")}</span>
               </div>
@@ -676,13 +689,13 @@ export function PlansPage() {
                       key={prod.code}
                       padded={false}
                       className={`flex flex-col justify-between p-5 ${
-                        plan && !plan.is_active ? "border-slate-200/70 bg-slate-50/70 opacity-80" : "border-slate-200"
+                        plan && !plan.is_active ? "border-slate-200/70 bg-slate-50/70 opacity-80 dark:border-slate-800 dark:bg-slate-900/50" : "border-slate-200 dark:border-slate-800"
                       }`}
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2.5">
-                            <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-primary">
+                            <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-primary dark:bg-blue-500/15 dark:text-blue-400">
                               <Crown className="h-4 w-4" />
                             </span>
                             <div>
@@ -740,8 +753,8 @@ export function PlansPage() {
                             onClick={() => void handleTogglePlanStatus(plan)}
                             className={`py-2 ${
                               plan.is_active
-                                ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                                : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
+                                : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                             }`}
                           >
                             {togglingId === plan.id ? (
@@ -763,7 +776,7 @@ export function PlansPage() {
           {/* TAB: ALL */}
           {activeTab === "all" && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs text-indigo-800">
+              <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs text-indigo-800 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300">
                 <Sparkles className="h-4 w-4 shrink-0" />
                 <span>{t("plans.allHint")}</span>
               </div>
@@ -772,13 +785,13 @@ export function PlansPage() {
                 padded={false}
                 className={`p-6 ${
                   allBundlePlan && !allBundlePlan.is_active
-                    ? "border-slate-200/70 bg-slate-50/70 opacity-80"
+                    ? "border-slate-200/70 bg-slate-50/70 opacity-80 dark:border-slate-800 dark:bg-slate-900/50"
                     : "border-indigo-200"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
                       <Sparkles className="h-5 w-5" />
                     </span>
                     <div>
@@ -786,7 +799,7 @@ export function PlansPage() {
                         <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
                           {allBundlePlan?.name || "All Products"}
                         </h2>
-                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-micro font-semibold uppercase text-indigo-700">
+                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-micro font-semibold uppercase text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
                           ALL
                         </span>
                         {allBundlePlan ? (
@@ -829,8 +842,8 @@ export function PlansPage() {
                         onClick={() => void handleTogglePlanStatus(allBundlePlan)}
                         className={`py-2 ${
                           allBundlePlan.is_active
-                            ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                            : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                         }`}
                       >
                         {togglingId === allBundlePlan.id ? (
@@ -869,7 +882,7 @@ export function PlansPage() {
               </Card>
 
               {otherPlans.length > 0 && (
-                <Card padded={false} className="bg-slate-50/70 p-4">
+                <Card padded={false} className="bg-slate-50/70 p-4 dark:bg-slate-800/40">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
                     <Layers className="h-3.5 w-3.5" />
                     Other legacy plans
@@ -911,13 +924,13 @@ export function PlansPage() {
         >
             <form onSubmit={(e) => void handleSaveModal(e)} className="space-y-5 p-6">
               {formError && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
                   {formError}
                 </div>
               )}
 
               {modal.planType === "free" ? (
-                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-900/60 dark:bg-emerald-950/40">
                   <div>
                     <div className="text-xs font-semibold text-emerald-800">Price</div>
                     <div className="text-lg font-extrabold text-emerald-900">Rp 0</div>
@@ -930,7 +943,7 @@ export function PlansPage() {
               ) : (
                 <div className="space-y-4">
                   {/* Monthly Pricing */}
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 p-4">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
                         {t("plans.monthly")} (30 days)
@@ -985,7 +998,7 @@ export function PlansPage() {
                   </div>
 
                   {/* Yearly Pricing */}
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 p-4">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
                         {t("plans.yearly")} (365 days)
