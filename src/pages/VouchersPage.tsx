@@ -12,7 +12,17 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { formatProductName, ProductFilterDropdown, useProducts } from "../components/ui/ProductFilterDropdown";
+import {
+  Button,
+  Card,
+  formatProductName,
+  Input,
+  Modal,
+  ProductFilterDropdown,
+  Select,
+  Textarea,
+  useProducts,
+} from "../components/ui";
 import { adminApi, ApiError } from "../lib/api";
 import type {
   AdminPlan,
@@ -363,29 +373,31 @@ export function VouchersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Vouchers</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Vouchers</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Create and manage discount vouchers for subscription plans and specific users.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => void loadData()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="py-2"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-blue-700"
+            className="px-4 py-2 shadow-sm"
           >
             <Plus className="h-3.5 w-3.5" />
             Create Voucher
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -393,24 +405,23 @@ export function VouchersPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
+          <Input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by code or description..."
-            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
+            className="pl-9 pr-3"
           />
         </div>
         <ProductFilterDropdown selected={productFilter} onChange={setProductFilter} />
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
         >
           <option value="">All Status</option>
           <option value="true">Active</option>
           <option value="false">Inactive</option>
-        </select>
+        </Select>
       </div>
 
       {error && (
@@ -420,19 +431,19 @@ export function VouchersPage() {
       )}
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <Card padded={false} className="overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : filteredVouchers.length === 0 ? (
-          <div className="py-16 text-center text-sm text-slate-500">
+          <div className="py-16 text-center text-sm text-slate-500 dark:text-slate-400">
             No vouchers found. Click "Create Voucher" to add one.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700 text-left text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Code &amp; Description</th>
                   <th className="px-4 py-3">Discount / Trial</th>
@@ -444,21 +455,21 @@ export function VouchersPage() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredVouchers.map((v) => (
                   <tr key={v.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <Tag className="h-3.5 w-3.5 text-blue-600" />
-                        <span className="font-mono font-semibold text-slate-900">{v.code}</span>
+                        <Tag className="h-3.5 w-3.5 text-primary" />
+                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{v.code}</span>
                       </div>
                       {v.description && (
-                        <p className="mt-1 max-w-xs truncate text-xs text-slate-500" title={v.description}>
+                        <p className="mt-1 max-w-xs truncate text-xs text-slate-500 dark:text-slate-400" title={v.description}>
                           {v.description}
                         </p>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-medium text-slate-900">
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
                       {v.discount_type === "free_trial" ? (
                         <span className="inline-flex items-center rounded-md bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">
                           Free Trial ({v.trial_days} days)
@@ -469,18 +480,18 @@ export function VouchersPage() {
                         formatCurrency(v.discount_value)
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      <div className="font-medium text-slate-900">
+                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
+                      <div className="font-medium text-slate-900 dark:text-slate-100">
                         {v.used_count ?? 0} / {v.quota > 0 ? v.quota : "∞"}
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-micro text-slate-400">
                         Max/user: {v.max_used_per_user > 0 ? v.max_used_per_user : "∞"}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
+                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
                       {v.discount_type === "free_trial" ? (
                         !v.products || v.products.length === 0 ? (
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">All Products</span>
+                          <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-slate-600 dark:text-slate-400">All Products</span>
                         ) : (
                           <div className="flex flex-wrap gap-1">
                             {v.products.map((p) => (
@@ -511,14 +522,14 @@ export function VouchersPage() {
                               <span>
                                 {pr.plan_name} ({pr.billing_period})
                               </span>
-                              <span className="text-[10px] opacity-75">
+                              <span className="text-nano opacity-75">
                                 · {pr.product ? formatProductName(pr.product, products) : "All"}
                               </span>
                             </span>
                           ))}
                         </div>
                       ) : !v.plans || v.plans.length === 0 ? (
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">All Pricings</span>
+                        <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-slate-600 dark:text-slate-400">All Pricings</span>
                       ) : (
                         <div className="flex flex-wrap gap-1">
                           {v.plans.map((p) => (
@@ -531,13 +542,13 @@ export function VouchersPage() {
                               }`}
                             >
                               <span>{p.name}</span>
-                              <span className="text-[10px] opacity-75">· {formatProductName(p.product, products)}</span>
+                              <span className="text-nano opacity-75">· {formatProductName(p.product, products)}</span>
                             </span>
                           ))}
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
+                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
                       {!v.users || v.users.length === 0 ? (
                         <span className="text-slate-400">All Users</span>
                       ) : (
@@ -547,7 +558,7 @@ export function VouchersPage() {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
+                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
                       <div className="flex items-center gap-1">
                         <Calendar className="h-3 w-3 text-slate-400" />
                         <span>
@@ -571,24 +582,27 @@ export function VouchersPage() {
                         <button
                           type="button"
                           onClick={() => void openDetailModal(v)}
-                          className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-blue-600"
+                          className="rounded-md p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-primary"
                           title="Detail"
+                          aria-label={`View details for voucher ${v.code}`}
                         >
                           <Eye className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditModal(v)}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-blue-600"
+                          className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-primary"
                           title="Edit"
+                          aria-label={`Edit voucher ${v.code}`}
                         >
                           <Edit2 className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleDelete(v)}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                           title="Delete"
+                          aria-label={`Delete voucher ${v.code}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -600,26 +614,16 @@ export function VouchersPage() {
             </table>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Create / Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-slate-900">
-                {editingVoucher ? `Edit Voucher ${editingVoucher.code}` : "Create Voucher"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-5 p-6">
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingVoucher ? `Edit Voucher ${editingVoucher.code}` : "Create Voucher"}
+        size="2xl"
+      >
+        <form onSubmit={handleSubmit} className="space-y-5 p-6">
               {formError && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                   {formError}
@@ -628,26 +632,26 @@ export function VouchersPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Voucher Code <span className="text-rose-500">*</span>
                   </label>
-                  <input
+                  <Input
                     type="text"
                     value={code}
                     onChange={(e) => setCode(e.target.value.toUpperCase())}
                     placeholder="e.g. HEMAT50"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm uppercase focus:border-blue-500 focus:outline-none"
+                    className="mt-1 font-mono uppercase"
                     required
                   />
                 </div>
 
                 <div className="flex items-end pb-2">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
                     <input
                       type="checkbox"
                       checked={isActive}
                       onChange={(e) => setIsActive(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                      className="h-4 w-4 rounded border-slate-300 text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
                     />
                     <span>Active</span>
                   </label>
@@ -656,42 +660,42 @@ export function VouchersPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Discount Type <span className="text-rose-500">*</span>
                   </label>
-                  <select
+                  <Select
                     value={discountType}
                     onChange={(e) => setDiscountType(e.target.value as VoucherDiscountType)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    className="mt-1 w-full"
                   >
                     <option value="percentage">Percentage (%)</option>
                     <option value="fixed">Fixed Nominal (Rp)</option>
                     <option value="free_trial">Free Trial (Days)</option>
-                  </select>
+                  </Select>
                 </div>
 
                 {discountType === "free_trial" ? (
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                       Trial Duration (Days) <span className="text-rose-500">*</span>
                     </label>
-                    <input
+                    <Input
                       type="number"
                       min="1"
                       step="1"
                       value={trialDays}
                       onChange={(e) => setTrialDays(e.target.value)}
                       placeholder="e.g. 20"
-                      className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                      className="mt-1"
                       required
                     />
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                       Discount Value <span className="text-rose-500">*</span>
                     </label>
-                    <input
+                    <Input
                       type="number"
                       min="1"
                       max={discountType === "percentage" ? "100" : undefined}
@@ -699,7 +703,7 @@ export function VouchersPage() {
                       value={discountValue}
                       onChange={(e) => setDiscountValue(e.target.value)}
                       placeholder={discountType === "percentage" ? "e.g. 20" : "e.g. 10000"}
-                      className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                      className="mt-1"
                       required
                     />
                   </div>
@@ -708,85 +712,85 @@ export function VouchersPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Max Used per User (0 = Unlimited)
                   </label>
-                  <input
+                  <Input
                     type="number"
                     min="0"
                     step="1"
                     value={maxUsedPerUser}
                     onChange={(e) => setMaxUsedPerUser(e.target.value)}
                     placeholder="0"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    className="mt-1"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Total Quota (0 = Unlimited)
                   </label>
-                  <input
+                  <Input
                     type="number"
                     min="0"
                     step="1"
                     value={quota}
                     onChange={(e) => setQuota(e.target.value)}
                     placeholder="0"
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    className="mt-1"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Start Date <span className="text-rose-500">*</span>
                   </label>
-                  <input
+                  <Input
                     type="datetime-local"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    className="mt-1"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                     End Date <span className="text-rose-500">*</span>
                   </label>
-                  <input
+                  <Input
                     type="datetime-local"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                    className="mt-1"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Description
                 </label>
-                <textarea
+                <Textarea
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Write detailed terms or description for this voucher..."
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  className="mt-1"
                 />
               </div>
 
               {/* Eligible products (for free_trial) or pricings (for percentage / fixed) */}
               {discountType === "free_trial" ? (
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Eligible Products (leave unchecked to allow all products)
                   </label>
                   {products.length === 0 ? (
-                    <p className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-3 text-xs text-slate-400">
+                    <p className="mt-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 px-3 py-3 text-xs text-slate-400">
                       No products available.
                     </p>
                   ) : (
@@ -807,11 +811,11 @@ export function VouchersPage() {
                                 type="checkbox"
                                 checked={checked}
                                 onChange={() => toggleProduct(prod.code)}
-                                className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-primary"
                               />
                               <span className="font-medium">{prod.name}</span>
                             </div>
-                            <span className="font-mono text-[10px] uppercase text-slate-500">
+                            <span className="font-mono text-nano uppercase text-slate-500 dark:text-slate-400">
                               {prod.code}
                             </span>
                           </label>
@@ -822,11 +826,11 @@ export function VouchersPage() {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Eligible Pricings (leave unchecked to allow all paid pricings)
                   </label>
                   {pricingOptions.length === 0 ? (
-                    <p className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-3 text-xs text-slate-400">
+                    <p className="mt-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 px-3 py-3 text-xs text-slate-400">
                       No paid pricings available.
                     </p>
                   ) : (
@@ -847,13 +851,13 @@ export function VouchersPage() {
                                 type="checkbox"
                                 checked={checked}
                                 onChange={() => togglePricing(pr.id)}
-                                className="h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-blue-600"
+                                className="h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-primary"
                               />
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">
                                   <span className="truncate font-medium">{pr.planName}</span>
                                   <span
-                                    className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                    className={`shrink-0 rounded px-1.5 py-0.5 text-nano font-semibold ${
                                       !pr.productId
                                         ? "bg-indigo-100 text-indigo-800"
                                         : (() => {
@@ -873,12 +877,12 @@ export function VouchersPage() {
                                     {pr.productId ? formatProductName(pr.productId, products) : "All"}
                                   </span>
                                 </div>
-                                <div className="text-[11px] capitalize text-slate-500">
+                                <div className="text-micro capitalize text-slate-500 dark:text-slate-400">
                                   {pr.billingPeriod} ({pr.durationDays}d)
                                 </div>
                               </div>
                             </div>
-                            <span className="shrink-0 font-medium text-slate-700">
+                            <span className="shrink-0 font-medium text-slate-700 dark:text-slate-300">
                               {formatCurrency(pr.price)}
                             </span>
                           </label>
@@ -891,17 +895,18 @@ export function VouchersPage() {
 
               {/* Optional specific users */}
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Specific Users (Optional — leave empty to allow any user)
                 </label>
                 <div className="relative mt-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <input
+                  <Input
                     type="text"
+                    inputSize="sm"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="Search user by name or email (min 2 chars)..."
-                    className="w-full rounded-lg border border-slate-200 py-2 pl-8 pr-3 text-xs focus:border-blue-500 focus:outline-none"
+                    className="py-2 pl-8 pr-3"
                   />
                   {searchingUsers && (
                     <Loader2 className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-slate-400" />
@@ -909,7 +914,7 @@ export function VouchersPage() {
                 </div>
 
                 {userResults.length > 0 && (
-                  <div className="mt-1 max-h-36 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-md">
+                  <div className="mt-1 max-h-36 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-md">
                     {userResults.map((u) => (
                       <button
                         key={u.id}
@@ -917,8 +922,8 @@ export function VouchersPage() {
                         onClick={() => addUser(u)}
                         className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-blue-50"
                       >
-                        <span className="font-medium text-slate-900">{u.name || u.email}</span>
-                        <span className="text-slate-500">{u.email}</span>
+                        <span className="font-medium text-slate-900 dark:text-slate-100">{u.name || u.email}</span>
+                        <span className="text-slate-500 dark:text-slate-400">{u.email}</span>
                       </button>
                     ))}
                   </div>
@@ -929,13 +934,14 @@ export function VouchersPage() {
                     {selectedUsers.map((u) => (
                       <span
                         key={u.id}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs text-slate-700 dark:text-slate-300"
                       >
                         <span>{u.email || u.name}</span>
                         <button
                           type="button"
                           onClick={() => removeUser(u.id)}
                           className="text-slate-400 hover:text-rose-600"
+                          aria-label={`Remove ${u.email || u.name}`}
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -945,37 +951,38 @@ export function VouchersPage() {
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-4">
-                <button
-                  type="button"
+              <div className="flex items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-700 pt-4">
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="px-4 py-2"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="sm"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="px-4 py-2"
                 >
                   {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {editingVoucher ? "Save Changes" : "Create Voucher"}
-                </button>
+                </Button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+        </form>
+      </Modal>
 
       {/* Detail Modal */}
       {detailVoucher && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-700 pb-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Tag className="h-4 w-4 text-blue-600" />
-                  <h2 className="font-mono text-lg font-bold text-slate-900">
+                  <Tag className="h-4 w-4 text-primary" />
+                  <h2 className="font-mono text-lg font-bold text-slate-900 dark:text-slate-100">
                     {detailVoucher.code}
                   </h2>
                   <span
@@ -989,13 +996,14 @@ export function VouchersPage() {
                   </span>
                 </div>
                 {detailVoucher.description && (
-                  <p className="mt-1 text-xs text-slate-500">{detailVoucher.description}</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{detailVoucher.description}</p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => setDetailVoucher(null)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Close voucher details"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1009,10 +1017,10 @@ export function VouchersPage() {
 
             <div className="mt-4 space-y-5">
               {/* Summary grid */}
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 p-4 text-xs sm:grid-cols-4">
                 <div>
-                  <div className="text-[11px] text-slate-400">Discount / Trial</div>
-                  <div className="mt-0.5 font-semibold text-slate-900">
+                  <div className="text-micro text-slate-400">Discount / Trial</div>
+                  <div className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">
                     {detailVoucher.discount_type === "free_trial"
                       ? `Free Trial (${detailVoucher.trial_days} days)`
                       : detailVoucher.discount_type === "percentage"
@@ -1021,34 +1029,34 @@ export function VouchersPage() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-slate-400">Usage / Quota</div>
-                  <div className="mt-0.5 font-semibold text-slate-900">
+                  <div className="text-micro text-slate-400">Usage / Quota</div>
+                  <div className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">
                     {detailVoucher.used_count ?? 0} /{" "}
                     {detailVoucher.quota > 0 ? detailVoucher.quota : "∞"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-slate-400">Max / User</div>
-                  <div className="mt-0.5 font-semibold text-slate-900">
+                  <div className="text-micro text-slate-400">Max / User</div>
+                  <div className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">
                     {detailVoucher.max_used_per_user > 0 ? detailVoucher.max_used_per_user : "∞"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-slate-400">Active Period</div>
-                  <div className="mt-0.5 font-medium text-slate-900">
+                  <div className="text-micro text-slate-400">Active Period</div>
+                  <div className="mt-0.5 font-medium text-slate-900 dark:text-slate-100">
                     {formatDate(detailVoucher.start_date)} – {formatDate(detailVoucher.end_date)}
                   </div>
                 </div>
               </div>
 
               {/* Eligible Products / Pricings */}
-              <div className="rounded-xl border border-slate-200 p-4">
-                <div className="text-xs font-semibold text-slate-900">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                   {detailVoucher.discount_type === "free_trial"
                     ? "Eligible Products"
                     : "Eligible Pricings"}
                 </div>
-                <p className="mt-0.5 text-[11px] text-slate-500">
+                <p className="mt-0.5 text-micro text-slate-500 dark:text-slate-400">
                   {detailVoucher.discount_type === "free_trial"
                     ? "Free trial vouchers can be scoped to specific products, or left unrestricted for all products."
                     : "Discount vouchers can be scoped to specific plan pricings, or left unrestricted for all paid pricings."}
@@ -1056,7 +1064,7 @@ export function VouchersPage() {
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {detailVoucher.discount_type === "free_trial" ? (
                     !detailVoucher.products || detailVoucher.products.length === 0 ? (
-                      <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                      <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300">
                         All Products
                       </span>
                     ) : (
@@ -1086,13 +1094,13 @@ export function VouchersPage() {
                         <span>
                           {pr.plan_name} ({pr.billing_period}) · {formatCurrency(pr.discounted_price_per_seat)}
                         </span>
-                        <span className="text-[10px] opacity-80">
+                        <span className="text-nano opacity-80">
                           · {pr.product ? formatProductName(pr.product, products) : "All"}
                         </span>
                       </span>
                     ))
                   ) : !detailVoucher.plans || detailVoucher.plans.length === 0 ? (
-                    <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                    <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300">
                       All Pricings
                     </span>
                   ) : (
@@ -1106,7 +1114,7 @@ export function VouchersPage() {
                         }`}
                       >
                         <span>{p.name}</span>
-                        <span className="text-[10px] opacity-80">· {formatProductName(p.product, products)}</span>
+                        <span className="text-nano opacity-80">· {formatProductName(p.product, products)}</span>
                       </span>
                     ))
                   )}
@@ -1114,11 +1122,11 @@ export function VouchersPage() {
               </div>
 
               {/* Eligible Users */}
-              <div className="rounded-xl border border-slate-200 p-4">
-                <div className="text-xs font-semibold text-slate-900">Eligible Users</div>
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">Eligible Users</div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {!detailVoucher.users || detailVoucher.users.length === 0 ? (
-                    <span className="text-xs text-slate-500">All Users</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">All Users</span>
                   ) : (
                     detailVoucher.users.map((u) => (
                       <span
@@ -1127,7 +1135,7 @@ export function VouchersPage() {
                       >
                         <Users className="h-3 w-3" />
                         <span>{u.name || u.email}</span>
-                        {u.name && <span className="text-[10px] opacity-75">({u.email})</span>}
+                        {u.name && <span className="text-nano opacity-75">({u.email})</span>}
                       </span>
                     ))
                   )}
@@ -1135,21 +1143,21 @@ export function VouchersPage() {
               </div>
 
               {/* Where voucher has been used (redemptions) */}
-              <div className="rounded-xl border border-slate-200 p-4">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-semibold text-slate-900">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                       Usage History ({detailVoucher.redemptions?.length ?? 0})
                     </div>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
+                    <p className="mt-0.5 text-micro text-slate-500 dark:text-slate-400">
                       Invoices and products where this voucher has been redeemed.
                     </p>
                   </div>
                 </div>
 
                 {detailLoading ? (
-                  <div className="flex items-center justify-center py-8 text-xs text-slate-500">
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+                  <div className="flex items-center justify-center py-8 text-xs text-slate-500 dark:text-slate-400">
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-primary" />
                     Loading redemption history...
                   </div>
                 ) : !detailVoucher.redemptions || detailVoucher.redemptions.length === 0 ? (
@@ -1157,9 +1165,9 @@ export function VouchersPage() {
                     This voucher has not been redeemed yet.
                   </div>
                 ) : (
-                  <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200">
-                    <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-                      <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
+                  <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                    <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700 text-left text-xs">
+                      <thead className="bg-slate-50 dark:bg-slate-800/60 text-micro font-semibold uppercase text-slate-500 dark:text-slate-400">
                         <tr>
                           <th className="px-3 py-2">User</th>
                           <th className="px-3 py-2">Product / Plan</th>
@@ -1169,17 +1177,17 @@ export function VouchersPage() {
                           <th className="px-3 py-2">Redeemed At</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {detailVoucher.redemptions.map((r) => (
                           <tr key={r.id} className="hover:bg-slate-50/70">
                             <td className="px-3 py-2">
-                              <div className="font-medium text-slate-900">{r.user_name || "—"}</div>
-                              <div className="text-[11px] text-slate-500">{r.user_email || r.user_id}</div>
+                              <div className="font-medium text-slate-900 dark:text-slate-100">{r.user_name || "—"}</div>
+                              <div className="text-micro text-slate-500 dark:text-slate-400">{r.user_email || r.user_id}</div>
                             </td>
                             <td className="px-3 py-2">
                               <div className="flex items-center gap-1.5">
                                 <span
-                                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                  className={`rounded px-1.5 py-0.5 text-nano font-semibold ${
                                     normalizeProduct(r.product) === "db"
                                       ? "bg-emerald-50 text-emerald-700"
                                       : "bg-indigo-50 text-indigo-700"
@@ -1187,25 +1195,25 @@ export function VouchersPage() {
                                 >
                                   {formatProductName(r.product, products)}
                                 </span>
-                                <span className="font-medium text-slate-700">
+                                <span className="font-medium text-slate-700 dark:text-slate-300">
                                   {r.plan_name || r.plan_id || "—"}
                                 </span>
                               </div>
                             </td>
-                            <td className="px-3 py-2 font-mono text-[11px] text-slate-600">
+                            <td className="px-3 py-2 font-mono text-micro text-slate-600 dark:text-slate-400">
                               {r.invoice_id}
                             </td>
                             <td className="px-3 py-2">
                               <div className="font-semibold text-emerald-600">
                                 -{formatCurrency(r.discount_amount)}
                               </div>
-                              <div className="text-[11px] text-slate-500">
+                              <div className="text-micro text-slate-500 dark:text-slate-400">
                                 Total: {formatCurrency(r.total_amount)}
                               </div>
                             </td>
                             <td className="px-3 py-2 capitalize">
                               <span
-                                className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                className={`inline-flex rounded-full px-2 py-0.5 text-nano font-medium ${
                                   r.invoice_status === "paid"
                                     ? "bg-emerald-50 text-emerald-700"
                                     : "bg-slate-100 text-slate-600"
@@ -1214,7 +1222,7 @@ export function VouchersPage() {
                                 {r.invoice_status || "—"}
                               </span>
                             </td>
-                            <td className="px-3 py-2 text-slate-500">{formatDate(r.created_at)}</td>
+                            <td className="px-3 py-2 text-slate-500 dark:text-slate-400">{formatDate(r.created_at)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1224,14 +1232,15 @@ export function VouchersPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex justify-end border-t border-slate-200 pt-4">
-              <button
-                type="button"
+            <div className="mt-5 flex justify-end border-t border-slate-200 dark:border-slate-700 pt-4">
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => setDetailVoucher(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="px-4 py-2"
               >
                 Close
-              </button>
+              </Button>
             </div>
           </div>
         </div>

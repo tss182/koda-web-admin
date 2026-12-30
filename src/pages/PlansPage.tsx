@@ -12,7 +12,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { Badge, statusVariant } from "../components/ui/Badge";
+import { Badge, Button, Card, Input, Modal, statusVariant, Textarea } from "../components/ui";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR } from "../lib/format";
@@ -440,8 +440,8 @@ export function PlansPage() {
   const renderPriceBox = (label: string, pricing: AdminPlanPricing | null) => {
     if (!pricing) {
       return (
-        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/70 p-3">
+          <div className="text-micro font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {label}
           </div>
           <div className="mt-1 text-sm font-medium text-slate-400">{t("plans.notSet")}</div>
@@ -449,15 +449,15 @@ export function PlansPage() {
       );
     }
     return (
-      <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 p-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+          <span className="text-micro font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
             {label}
           </span>
-          <span className="text-[11px] text-slate-400">{pricing.duration_days}d</span>
+          <span className="text-micro text-slate-400">{pricing.duration_days}d</span>
         </div>
         <div className="mt-1 flex flex-wrap items-baseline gap-2">
-          <span className="text-lg font-extrabold text-slate-900">
+          <span className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
             {formatPrice(pricing.discounted_price_per_seat, pricing.currency)}
           </span>
           {pricing.original_price_per_seat > pricing.discounted_price_per_seat && (
@@ -465,7 +465,7 @@ export function PlansPage() {
               <span className="text-xs text-slate-400 line-through">
                 {formatPrice(pricing.original_price_per_seat, pricing.currency)}
               </span>
-              <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+              <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-nano font-bold text-emerald-700">
                 -{pricing.discount_percentage}%
               </span>
             </>
@@ -480,22 +480,23 @@ export function PlansPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t("plans.title")}</h1>
-          <p className="mt-1 text-sm text-slate-600">{t("plans.subtitle")}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{t("plans.title")}</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t("plans.subtitle")}</p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => void loadData()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="py-2"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
-        </button>
+        </Button>
       </div>
 
       {/* Tabs: Free / Pro / All */}
-      <div className="border-b border-slate-200">
+      <div className="border-b border-slate-200 dark:border-slate-700">
         <nav className="-mb-px flex gap-2" aria-label="Plan type tabs">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -507,7 +508,7 @@ export function PlansPage() {
                 onClick={() => setActiveTab(tab.key)}
                 className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
                   active
-                    ? "border-blue-600 text-blue-600"
+                    ? "border-primary text-primary"
                     : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
                 }`}
               >
@@ -531,17 +532,17 @@ export function PlansPage() {
             <CheckCircle2 className="h-4 w-4" />
             {successMsg}
           </span>
-          <button type="button" onClick={() => setSuccessMsg(null)} className="text-emerald-600 hover:text-emerald-800">
+          <button type="button" onClick={() => setSuccessMsg(null)} aria-label="Dismiss notification" className="text-emerald-600 hover:text-emerald-800">
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
       {loading && plans.length === 0 ? (
-        <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-sm text-slate-500">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin text-blue-600" />
+        <Card padded={false} className="flex items-center justify-center py-16 text-sm text-slate-500 dark:text-slate-400">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin text-primary" />
           Loading plans...
-        </div>
+        </Card>
       ) : (
         <>
           {/* TAB: FREE */}
@@ -556,9 +557,10 @@ export function PlansPage() {
                 {catalogProducts.map((prod) => {
                   const plan = freePlansByProduct.get(prod.code) ?? null;
                   return (
-                    <div
+                    <Card
                       key={prod.code}
-                      className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs ${
+                      padded={false}
+                      className={`flex flex-col justify-between p-5 ${
                         plan && !plan.is_active ? "border-slate-200/70 bg-slate-50/70 opacity-80" : "border-slate-200"
                       }`}
                     >
@@ -570,8 +572,8 @@ export function PlansPage() {
                                 <Gift className="h-4 w-4" />
                               </span>
                               <div>
-                                <h2 className="text-sm font-bold text-slate-900">{prod.name}</h2>
-                                <span className="font-mono text-[10px] uppercase text-slate-400">
+                                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">{prod.name}</h2>
+                                <span className="font-mono text-nano uppercase text-slate-400">
                                   {prod.code} • FREE
                                 </span>
                               </div>
@@ -589,23 +591,23 @@ export function PlansPage() {
                         {/* Locked Rp 0 price */}
                         <div className="mt-4 flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-2.5">
                           <div>
-                            <div className="text-[11px] font-medium text-emerald-700">Price</div>
+                            <div className="text-micro font-medium text-emerald-700">Price</div>
                             <div className="text-xl font-extrabold text-emerald-900">Rp 0</div>
                           </div>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-700 shadow-xs">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-slate-900 px-2.5 py-1 text-nano font-semibold text-emerald-700 shadow-xs">
                             <Lock className="h-3 w-3" />
                             Auto Rp 0
                           </span>
                         </div>
 
                         <div className="mt-4">
-                          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                          <div className="text-micro font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                             Features
                           </div>
                           {plan?.features && plan.features.length > 0 ? (
                             <ul className="mt-1.5 space-y-1">
                               {plan.features.map((feat) => (
-                                <li key={feat} className="flex items-start gap-1.5 text-xs text-slate-600">
+                                <li key={feat} className="flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-400">
                                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                                   <span>{feat}</span>
                                 </li>
@@ -617,36 +619,39 @@ export function PlansPage() {
                         </div>
                       </div>
 
-                      <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-3.5">
-                        <button
-                          type="button"
+                      <div className="mt-5 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800 pt-3.5">
+                        <Button
+                          variant="primary"
+                          size="sm"
                           onClick={() => openFreeModal(prod.code, prod.name, plan)}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                          className="flex-1 bg-slate-900 py-2 font-semibold hover:bg-slate-800"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           {plan ? t("plans.edit") : t("plans.setup")}
-                        </button>
+                        </Button>
                         {plan && (
-                          <button
-                            type="button"
+                          <Button
+                            variant="outline"
+                            size="sm"
                             disabled={togglingId === plan.id}
                             onClick={() => void handleTogglePlanStatus(plan)}
-                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-medium transition disabled:opacity-50 ${
+                            className={`px-2.5 py-2 ${
                               plan.is_active
                                 ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
                                 : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                             }`}
                             title={plan.is_active ? t("plans.deactivate") : t("plans.activate")}
+                            aria-label={plan.is_active ? t("plans.deactivate") : t("plans.activate")}
                           >
                             {togglingId === plan.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
                               <Power className="h-3.5 w-3.5" />
                             )}
-                          </button>
+                          </Button>
                         )}
                       </div>
-                    </div>
+                    </Card>
                   );
                 })}
               </div>
@@ -667,21 +672,22 @@ export function PlansPage() {
                   const monthly = findPricing(plan, "monthly");
                   const yearly = findPricing(plan, "yearly");
                   return (
-                    <div
+                    <Card
                       key={prod.code}
-                      className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs ${
+                      padded={false}
+                      className={`flex flex-col justify-between p-5 ${
                         plan && !plan.is_active ? "border-slate-200/70 bg-slate-50/70 opacity-80" : "border-slate-200"
                       }`}
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2.5">
-                            <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                            <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-primary">
                               <Crown className="h-4 w-4" />
                             </span>
                             <div>
-                              <h2 className="text-base font-bold text-slate-900">{prod.name}</h2>
-                              <span className="font-mono text-[10px] uppercase text-slate-400">
+                              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{prod.name}</h2>
+                              <span className="font-mono text-nano uppercase text-slate-400">
                                 {prod.code} • PRO
                                 {plan ? ` • ${plan.id}` : ""}
                               </span>
@@ -707,7 +713,7 @@ export function PlansPage() {
                             {plan.features.map((feat) => (
                               <span
                                 key={feat}
-                                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-600"
+                                className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-2 py-0.5 text-micro text-slate-600 dark:text-slate-400"
                               >
                                 {feat}
                               </span>
@@ -716,21 +722,23 @@ export function PlansPage() {
                         )}
                       </div>
 
-                      <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-3.5">
-                        <button
-                          type="button"
+                      <div className="mt-5 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800 pt-3.5">
+                        <Button
+                          variant="primary"
+                          size="sm"
                           onClick={() => openProModal(prod.code, prod.name, plan)}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                          className="flex-1 px-3.5 py-2 font-semibold"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           {plan ? t("plans.edit") : t("plans.setup")}
-                        </button>
+                        </Button>
                         {plan && (
-                          <button
-                            type="button"
+                          <Button
+                            variant="outline"
+                            size="sm"
                             disabled={togglingId === plan.id}
                             onClick={() => void handleTogglePlanStatus(plan)}
-                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition disabled:opacity-50 ${
+                            className={`py-2 ${
                               plan.is_active
                                 ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
                                 : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
@@ -742,10 +750,10 @@ export function PlansPage() {
                               <Power className="h-3.5 w-3.5" />
                             )}
                             {plan.is_active ? t("plans.deactivate") : t("plans.activate")}
-                          </button>
+                          </Button>
                         )}
                       </div>
-                    </div>
+                    </Card>
                   );
                 })}
               </div>
@@ -760,24 +768,25 @@ export function PlansPage() {
                 <span>{t("plans.allHint")}</span>
               </div>
 
-              <div
-                className={`rounded-2xl border bg-white p-6 shadow-xs ${
+              <Card
+                padded={false}
+                className={`p-6 ${
                   allBundlePlan && !allBundlePlan.is_active
                     ? "border-slate-200/70 bg-slate-50/70 opacity-80"
                     : "border-indigo-200"
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
                   <div className="flex items-center gap-3">
                     <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                       <Sparkles className="h-5 w-5" />
                     </span>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-bold text-slate-900">
+                        <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
                           {allBundlePlan?.name || "All Products"}
                         </h2>
-                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold uppercase text-indigo-700">
+                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-micro font-semibold uppercase text-indigo-700">
                           ALL
                         </span>
                         {allBundlePlan ? (
@@ -789,11 +798,11 @@ export function PlansPage() {
                         )}
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] text-slate-500">{t("plans.includedProducts")}:</span>
+                        <span className="text-micro text-slate-500 dark:text-slate-400">{t("plans.includedProducts")}:</span>
                         {catalogProducts.map((p) => (
                           <span
                             key={p.code}
-                            className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                            className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-micro font-medium text-slate-700 dark:text-slate-300"
                           >
                             {p.name}
                           </span>
@@ -803,20 +812,22 @@ export function PlansPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
+                    <Button
+                      variant="primary"
+                      size="sm"
                       onClick={openAllModal}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                      className="bg-indigo-600 px-4 py-2 font-semibold hover:bg-indigo-700"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       {allBundlePlan ? t("plans.edit") : t("plans.setup")}
-                    </button>
+                    </Button>
                     {allBundlePlan && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         disabled={togglingId === allBundlePlan.id}
                         onClick={() => void handleTogglePlanStatus(allBundlePlan)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition disabled:opacity-50 ${
+                        className={`py-2 ${
                           allBundlePlan.is_active
                             ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
                             : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
@@ -828,7 +839,7 @@ export function PlansPage() {
                           <Power className="h-3.5 w-3.5" />
                         )}
                         {allBundlePlan.is_active ? t("plans.deactivate") : t("plans.activate")}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -839,13 +850,13 @@ export function PlansPage() {
                 </div>
 
                 <div className="mt-5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="text-micro font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Features
                   </div>
                   {allBundlePlan?.features && allBundlePlan.features.length > 0 ? (
                     <ul className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
                       {allBundlePlan.features.map((feat) => (
-                        <li key={feat} className="flex items-start gap-1.5 text-xs text-slate-600">
+                        <li key={feat} className="flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-400">
                           <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" />
                           <span>{feat}</span>
                         </li>
@@ -855,11 +866,11 @@ export function PlansPage() {
                     <p className="mt-1 text-xs italic text-slate-400">—</p>
                   )}
                 </div>
-              </div>
+              </Card>
 
               {otherPlans.length > 0 && (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                <Card padded={false} className="bg-slate-50/70 p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
                     <Layers className="h-3.5 w-3.5" />
                     Other legacy plans
                   </div>
@@ -867,13 +878,13 @@ export function PlansPage() {
                     {otherPlans.map((p) => (
                       <span
                         key={p.id}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600"
+                        className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs text-slate-600 dark:text-slate-400"
                       >
                         {p.name} ({p.type})
                       </span>
                     ))}
                   </div>
-                </div>
+                </Card>
               )}
             </div>
           )}
@@ -882,33 +893,23 @@ export function PlansPage() {
 
       {/* Unified Edit / Setup Modal */}
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  {modal.planType === "all"
-                    ? "All Products Plan"
-                    : `${modal.productName} — ${modal.planType === "free" ? "Free" : "Pro"} Plan`}
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {modal.planType === "free"
-                    ? t("plans.freeHint")
-                    : modal.planType === "pro"
-                      ? t("plans.proHint")
-                      : t("plans.allHint")}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closeModal}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={(e) => void handleSaveModal(e)} className="mt-5 space-y-5">
+        <Modal
+          onClose={closeModal}
+          size="2xl"
+          title={
+            modal.planType === "all"
+              ? "All Products Plan"
+              : `${modal.productName} — ${modal.planType === "free" ? "Free" : "Pro"} Plan`
+          }
+          subtitle={
+            modal.planType === "free"
+              ? t("plans.freeHint")
+              : modal.planType === "pro"
+                ? t("plans.proHint")
+                : t("plans.allHint")
+          }
+        >
+            <form onSubmit={(e) => void handleSaveModal(e)} className="space-y-5 p-6">
               {formError && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                   {formError}
@@ -921,7 +922,7 @@ export function PlansPage() {
                     <div className="text-xs font-semibold text-emerald-800">Price</div>
                     <div className="text-lg font-extrabold text-emerald-900">Rp 0</div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-xs">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-slate-900 px-2.5 py-1 text-micro font-semibold text-emerald-700 shadow-xs">
                     <Lock className="h-3.5 w-3.5" />
                     {t("plans.freePriceLocked")}
                   </span>
@@ -929,33 +930,33 @@ export function PlansPage() {
               ) : (
                 <div className="space-y-4">
                   {/* Monthly Pricing */}
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 p-4">
                     <div className="mb-3 flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                      <span className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
                         {t("plans.monthly")} (30 days)
                       </span>
-                      <span className="text-[11px] text-slate-400">IDR</span>
+                      <span className="text-micro text-slate-400">IDR</span>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-600">
+                        <label className="block text-micro font-medium text-slate-600 dark:text-slate-400">
                           {t("plans.originalPrice")}
                         </label>
-                        <input
+                        <Input
                           type="number"
                           min="0"
                           step="1"
                           value={modal.monthly.original}
                           onChange={(e) => updatePeriodPrice("monthly", "original", e.target.value)}
                           placeholder="0"
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                          className="mt-1"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-600">
+                        <label className="block text-micro font-medium text-slate-600 dark:text-slate-400">
                           {t("plans.discountPct")}
                         </label>
-                        <input
+                        <Input
                           type="number"
                           min="0"
                           max="100"
@@ -963,54 +964,54 @@ export function PlansPage() {
                           value={modal.monthly.discountPct}
                           onChange={(e) => updatePeriodPrice("monthly", "discountPct", e.target.value)}
                           placeholder="0"
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                          className="mt-1"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-600">
+                        <label className="block text-micro font-medium text-slate-600 dark:text-slate-400">
                           {t("plans.finalPrice")}
                         </label>
-                        <input
+                        <Input
                           type="number"
                           min="0"
                           step="1"
                           value={modal.monthly.final}
                           onChange={(e) => updatePeriodPrice("monthly", "final", e.target.value)}
                           placeholder="0"
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:outline-none"
+                          className="mt-1 font-semibold"
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* Yearly Pricing */}
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 p-4">
                     <div className="mb-3 flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                      <span className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-300">
                         {t("plans.yearly")} (365 days)
                       </span>
-                      <span className="text-[11px] text-slate-400">IDR</span>
+                      <span className="text-micro text-slate-400">IDR</span>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-600">
+                        <label className="block text-micro font-medium text-slate-600 dark:text-slate-400">
                           {t("plans.originalPrice")}
                         </label>
-                        <input
+                        <Input
                           type="number"
                           min="0"
                           step="1"
                           value={modal.yearly.original}
                           onChange={(e) => updatePeriodPrice("yearly", "original", e.target.value)}
                           placeholder="0"
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                          className="mt-1"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-600">
+                        <label className="block text-micro font-medium text-slate-600 dark:text-slate-400">
                           {t("plans.discountPct")}
                         </label>
-                        <input
+                        <Input
                           type="number"
                           min="0"
                           max="100"
@@ -1018,21 +1019,21 @@ export function PlansPage() {
                           value={modal.yearly.discountPct}
                           onChange={(e) => updatePeriodPrice("yearly", "discountPct", e.target.value)}
                           placeholder="0"
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                          className="mt-1"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-600">
+                        <label className="block text-micro font-medium text-slate-600 dark:text-slate-400">
                           {t("plans.finalPrice")}
                         </label>
-                        <input
+                        <Input
                           type="number"
                           min="0"
                           step="1"
                           value={modal.yearly.final}
                           onChange={(e) => updatePeriodPrice("yearly", "final", e.target.value)}
                           placeholder="0"
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:outline-none"
+                          className="mt-1 font-semibold"
                         />
                       </div>
                     </div>
@@ -1041,49 +1042,51 @@ export function PlansPage() {
               )}
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   {t("plans.features")}
                 </label>
-                <textarea
+                <Textarea
                   rows={5}
                   value={modal.featuresText}
                   onChange={(e) => setModal((prev) => (prev ? { ...prev, featuresText: e.target.value } : prev))}
                   placeholder={"Unlimited Team Members\nHigh-speed Cloud Sync"}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  className="mt-1"
                 />
               </div>
 
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                 <input
                   type="checkbox"
                   checked={modal.isActive}
                   onChange={(e) => setModal((prev) => (prev ? { ...prev, isActive: e.target.checked } : prev))}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  className="h-4 w-4 rounded border-slate-300 text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
                 />
                 {t("plans.isActive")}
               </label>
 
-              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
-                <button
-                  type="button"
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={closeModal}
                   disabled={saving}
-                  className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="px-4 py-2"
                 >
                   {t("plans.cancel")}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="sm"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="px-4 py-2 font-semibold"
                 >
                   {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {t("plans.savePlan")}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

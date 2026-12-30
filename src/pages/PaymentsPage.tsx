@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useI18n } from "../context/I18nContext";
+import { Button, Card, Input, Select } from "../components/ui";
 import { adminApi, ApiError } from "../lib/api";
 import type { AdminPaymentMethodItem, PaymentGroup, SavePaymentMethodConfigItem } from "../types/admin";
 
@@ -467,12 +468,12 @@ export function PaymentsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{t("payments.title")}</h1>
-          <p className="mt-1 text-sm text-slate-500">{t("payments.subtitle")}</p>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{t("payments.title")}</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("payments.subtitle")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600">
+          <span className="rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-400">
             {t("payments.activeCount", { count: activeCount })}
           </span>
 
@@ -491,50 +492,56 @@ export function PaymentsPage() {
           )}
 
           {saveStatus === "error" && (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="xs"
               onClick={() => void flushSave()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
+              className="gap-1.5 rounded-full border-rose-200 bg-rose-50 px-2.5 text-rose-700 hover:bg-rose-100"
             >
               {t("payments.retrySave")}
-            </button>
+            </Button>
           )}
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => void loadPayments()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="gap-1.5 py-2"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             {t("common.refresh")}
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Create Group Bar */}
-      <form
-        onSubmit={(e) => void handleCreateGroup(e)}
-        className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
-      >
-        <div className="flex flex-1 items-center gap-2">
-          <FolderPlus className="h-4 w-4 shrink-0 text-slate-400" />
-          <input
-            type="text"
-            value={newGroupName}
-            onChange={(e) => setNewGroupName(e.target.value)}
-            placeholder="New payment group name (e.g. QRIS, Virtual Account, E-Wallet)..."
-            className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={creatingGroup || !newGroupName.trim()}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+      <Card padded={false} className="p-4">
+        <form
+          onSubmit={(e) => void handleCreateGroup(e)}
+          className="flex flex-col gap-2 sm:flex-row sm:items-center"
         >
-          {creatingGroup ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FolderPlus className="h-3.5 w-3.5" />}
-          Add Group
-        </button>
-      </form>
+          <div className="flex flex-1 items-center gap-2">
+            <FolderPlus className="h-4 w-4 shrink-0 text-slate-400" />
+            <Input
+              type="text"
+              inputSize="sm"
+              value={newGroupName}
+              onChange={(e) => setNewGroupName(e.target.value)}
+              placeholder="New payment group name (e.g. QRIS, Virtual Account, E-Wallet)..."
+              className="border-slate-200 dark:border-slate-700 px-3 text-sm"
+            />
+          </div>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={creatingGroup || !newGroupName.trim()}
+            className="gap-1.5 bg-slate-900 px-4 hover:bg-slate-800"
+          >
+            {creatingGroup ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FolderPlus className="h-3.5 w-3.5" />}
+            Add Group
+          </Button>
+        </form>
+      </Card>
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -543,13 +550,13 @@ export function PaymentsPage() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12">
-          <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
-        </div>
+        <Card padded={false} className="flex items-center justify-center rounded-xl p-12">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </Card>
       ) : methods.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white dark:bg-slate-900 p-12 text-center">
           <CreditCard className="mb-3 h-8 w-8 text-slate-300" />
-          <p className="text-sm font-medium text-slate-700">No payment methods returned</p>
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">No payment methods returned</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -630,17 +637,18 @@ export function PaymentsPage() {
 
                     {isEditing && section.group ? (
                       <div className="flex items-center gap-1.5">
-                        <input
+                        <Input
                           type="text"
+                          inputSize="sm"
                           value={editingGroupName}
                           onChange={(e) => setEditingGroupName(e.target.value)}
-                          className="rounded-lg border border-blue-400 bg-white px-2.5 py-1 text-sm font-semibold text-slate-900 focus:outline-none"
+                          className="w-auto border-blue-400 py-1 text-sm font-semibold"
                         />
                         <button
                           type="button"
                           disabled={busyGroupId === section.group.id}
                           onClick={() => void handleRenameGroup(section.group!)}
-                          className="rounded-lg bg-blue-600 p-1.5 text-white hover:bg-blue-700"
+                          className="rounded-lg bg-primary p-1.5 text-white hover:bg-blue-700"
                         >
                           <Check className="h-3.5 w-3.5" />
                         </button>
@@ -650,14 +658,14 @@ export function PaymentsPage() {
                             setEditingGroupId(null);
                             setEditingGroupName("");
                           }}
-                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
+                          className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-semibold text-slate-900">{section.title}</h2>
+                        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{section.title}</h2>
                         {section.group && (
                           <>
                             <button
@@ -685,7 +693,7 @@ export function PaymentsPage() {
                       </div>
                     )}
 
-                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                    <span className="rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-0.5 text-micro font-medium text-slate-600 dark:text-slate-400">
                       {activeInGroup}/{section.items.length} active
                     </span>
                   </div>
@@ -694,10 +702,11 @@ export function PaymentsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     {section.items.length > 0 && (
                       <>
-                        <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1">
-                          <span className="text-[11px] font-medium text-slate-500">Batch Min (Rp):</span>
-                          <input
+                        <div className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1">
+                          <span className="text-micro font-medium text-slate-500 dark:text-slate-400">Batch Min (Rp):</span>
+                          <Input
                             type="number"
+                            inputSize="sm"
                             min={0}
                             step={1000}
                             placeholder="0"
@@ -708,24 +717,25 @@ export function PaymentsPage() {
                                 [section.key]: e.target.value,
                               }))
                             }
-                            className="w-24 rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
+                            className="w-24 rounded border-slate-200 dark:border-slate-700 px-2 py-0.5"
                           />
-                          <button
-                            type="button"
+                          <Button
+                            size="xs"
                             onClick={() => applyBatchMinToGroup(section.key)}
-                            className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-slate-700"
+                            className="rounded bg-slate-800 px-2 py-0.5 text-micro hover:bg-slate-700"
                           >
                             Apply
-                          </button>
+                          </Button>
                         </div>
 
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => toggleGroupActive(section.key, allSelected)}
-                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                          className="px-2.5 text-slate-600 dark:text-slate-400 hover:text-slate-900"
                         >
                           {allSelected ? "Unselect all" : "Select all"}
-                        </button>
+                        </Button>
                       </>
                     )}
                   </div>
@@ -733,7 +743,7 @@ export function PaymentsPage() {
 
                 {/* Payment Method Cards */}
                 {section.items.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-white/60 p-4 text-center text-xs text-slate-400">
+                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-white/60 p-4 text-center text-xs text-slate-400">
                     No payment methods in this group yet. Assign one using the group selector on any payment card.
                   </div>
                 ) : (
@@ -800,19 +810,19 @@ export function PaymentsPage() {
                                   src={m.payment_image}
                                   alt={m.payment_name}
                                   draggable={false}
-                                  className="h-6 w-9 shrink-0 rounded border border-slate-100 bg-white object-contain p-0.5 pointer-events-none"
+                                  className="h-6 w-9 shrink-0 rounded border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 object-contain p-0.5 pointer-events-none"
                                 />
                               ) : (
-                                <div className="flex h-6 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-[10px] font-medium text-slate-500">
+                                <div className="flex h-6 w-9 shrink-0 items-center justify-center rounded bg-slate-100 dark:bg-slate-800 text-nano font-medium text-slate-500 dark:text-slate-400">
                                   {m.payment_method}
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <div className="truncate text-xs font-medium leading-tight text-slate-900">
+                                <div className="truncate text-xs font-medium leading-tight text-slate-900 dark:text-slate-100">
                                   {m.payment_name}
                                 </div>
-                                <div className="truncate text-[10px] leading-tight text-slate-500">
-                                  {m.provider ? <span className="font-medium uppercase text-slate-600">{m.provider}</span> : null}
+                                <div className="truncate text-nano leading-tight text-slate-500 dark:text-slate-400">
+                                  {m.provider ? <span className="font-medium uppercase text-slate-600 dark:text-slate-400">{m.provider}</span> : null}
                                   {m.provider ? " · " : ""}
                                   {m.payment_method} · Rp {Number(m.total_fee || 0).toLocaleString("id-ID")}
                                 </div>
@@ -825,7 +835,7 @@ export function PaymentsPage() {
                               title={active ? "Disable payment method" : "Enable payment method"}
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
                                 active
-                                  ? "border-blue-600 bg-blue-600 text-white"
+                                  ? "border-primary bg-primary text-white"
                                   : "border-slate-300 bg-white text-transparent hover:border-slate-400"
                               }`}
                             >
@@ -834,15 +844,16 @@ export function PaymentsPage() {
                           </div>
 
                           {/* Controls Row: Group Selector, Individual Min Amount, Sort Order */}
-                          <div className="grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-2">
+                          <div className="grid grid-cols-2 gap-1.5 border-t border-slate-100 dark:border-slate-800 pt-2">
                             <div>
-                              <label className="mb-0.5 block text-[9px] font-medium uppercase tracking-wider text-slate-400">
+                              <label className="mb-0.5 block text-nano font-medium uppercase tracking-wider text-slate-400">
                                 Group
                               </label>
-                              <select
+                              <Select
+                                selectSize="sm"
                                 value={section.group ? section.group.id : UNGROUPED_KEY}
                                 onChange={(e) => assignMethodGroup(m.payment_method, e.target.value)}
-                                className="w-full rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-700 focus:border-blue-500 focus:outline-none"
+                                className="w-full rounded-md px-1.5 py-0.5 text-micro"
                               >
                                 <option value={UNGROUPED_KEY}>Other (Ungrouped)</option>
                                 {groups.map((g) => (
@@ -850,15 +861,16 @@ export function PaymentsPage() {
                                     {g.name}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                             </div>
 
                             <div>
-                              <label className="mb-0.5 block text-[9px] font-medium uppercase tracking-wider text-slate-400">
+                              <label className="mb-0.5 block text-nano font-medium uppercase tracking-wider text-slate-400">
                                 Min (Rp)
                               </label>
-                              <input
+                              <Input
                                 type="number"
+                                inputSize="sm"
                                 min={0}
                                 step={1000}
                                 value={m.min_amount ?? 0}
@@ -868,7 +880,7 @@ export function PaymentsPage() {
                                     void flushSave();
                                   }
                                 }}
-                                className="w-full rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-900 focus:border-blue-500 focus:outline-none"
+                                className="rounded-md border-slate-200 dark:border-slate-700 px-1.5 py-0.5 text-micro"
                               />
                             </div>
                           </div>

@@ -9,10 +9,18 @@ import {
   RefreshCw,
   Search,
   Trash2,
-  X,
 } from "lucide-react";
-import { Badge, statusVariant } from "../components/ui/Badge";
-import { invalidateProductFilterCache } from "../components/ui/ProductFilterDropdown";
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  invalidateProductFilterCache,
+  Modal,
+  Select,
+  statusVariant,
+  Textarea,
+} from "../components/ui";
 import { adminApi } from "../lib/api";
 import type { AdminProduct, ProductStatus } from "../types/admin";
 
@@ -261,54 +269,56 @@ export function ProductsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900">
-            <Boxes className="h-6 w-6 text-blue-600" />
+          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <Boxes className="h-6 w-6 text-primary" />
             Products
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Manage product catalog, route paths, aliases, status, and public visibility.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="md"
             onClick={() => void loadProducts()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            className="px-3"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
+            className="shadow-sm"
           >
             <Plus className="h-4 w-4" />
             Add Product
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Total Products</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{stats.total}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Publicly Visible</p>
+        <Card padded={false} className="p-4">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Products</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">{stats.total}</p>
+        </Card>
+        <Card padded={false} className="p-4">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Publicly Visible</p>
           <p className="mt-1 text-2xl font-bold text-emerald-600">{stats.visible}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Hidden</p>
+        </Card>
+        <Card padded={false} className="p-4">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Hidden</p>
           <p className="mt-1 text-2xl font-bold text-amber-600">{stats.hidden}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Inactive</p>
+        </Card>
+        <Card padded={false} className="p-4">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Inactive</p>
           <p className="mt-1 text-2xl font-bold text-rose-600">{stats.inactive}</p>
-        </div>
+        </Card>
       </div>
 
       {error && (
@@ -318,21 +328,20 @@ export function ProductsPage() {
       )}
 
       {/* Filters */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+      <Card padded={false} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
+          <Input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by code, name, slug, path, or alias..."
-            className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            className="pl-9 pr-3"
           />
         </div>
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
         >
           <option value="all">All statuses</option>
           <option value="visible">Publicly visible</option>
@@ -342,27 +351,27 @@ export function ProductsPage() {
               {opt.label}
             </option>
           ))}
-        </select>
-      </div>
+        </Select>
+      </Card>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <Card padded={false} className="overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : filteredProducts.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <Boxes className="mx-auto h-10 w-10 text-slate-300" />
-            <p className="mt-3 text-sm font-medium text-slate-700">No products found</p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">No products found</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Try adjusting your filters or create a new product.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-700 text-left text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Order</th>
                   <th className="px-4 py-3">Product</th>
@@ -373,21 +382,21 @@ export function ProductsPage() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredProducts.map((product) => (
                   <tr key={product.code} className="hover:bg-slate-50/70">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-500">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">
                       {product.sort_order}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-col">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-slate-900">{product.name}</span>
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
+                          <span className="font-semibold text-slate-900 dark:text-slate-100">{product.name}</span>
+                          <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-micro text-slate-600 dark:text-slate-400">
                             {product.code}
                           </span>
                         </div>
-                        <span className="text-xs text-slate-500">{product.slug}</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400">{product.slug}</span>
                         {product.description && (
                           <span className="mt-0.5 max-w-xs truncate text-xs text-slate-400">
                             {product.description}
@@ -403,7 +412,7 @@ export function ProductsPage() {
                         {(product.aliases || []).map((alias) => (
                           <span
                             key={alias}
-                            className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] text-slate-600"
+                            className="rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-1.5 py-0.5 font-mono text-nano text-slate-600 dark:text-slate-400"
                           >
                             {alias}
                           </span>
@@ -441,16 +450,18 @@ export function ProductsPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(product)}
-                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
+                          className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 transition hover:bg-blue-50 hover:text-primary"
                           title="Edit product"
+                          aria-label="Edit product"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(product)}
-                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
                           title="Delete product"
+                          aria-label="Delete product"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -462,26 +473,16 @@ export function ProductsPage() {
             </table>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Create / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <h2 className="text-lg font-semibold text-slate-900">
-                {editingCode ? `Edit Product (${editingCode})` : "Add Product"}
-              </h2>
-              <button
-                type="button"
-                onClick={closeModal}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-6">
+        <Modal
+          onClose={closeModal}
+          title={editingCode ? `Edit Product (${editingCode})` : "Add Product"}
+          size="lg"
+        >
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-6">
               {formError && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                   {formError}
@@ -490,24 +491,23 @@ export function ProductsPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Code *
                   </label>
-                  <input
+                  <Input
                     type="text"
                     required
                     disabled={Boolean(editingCode)}
                     value={form.code}
                     onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
                     placeholder="e.g. term"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100 disabled:text-slate-500"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Slug *
                   </label>
-                  <input
+                  <Input
                     type="text"
                     required
                     value={form.slug}
@@ -520,167 +520,168 @@ export function ProductsPage() {
                       }));
                     }}
                     placeholder="e.g. koda-term"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Name *
                   </label>
-                  <input
+                  <Input
                     type="text"
                     required
                     value={form.name}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                     placeholder="e.g. Koda Term"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Route Path
                   </label>
-                  <input
+                  <Input
                     type="text"
                     value={form.path}
                     onChange={(e) => setForm((f) => ({ ...f, path: e.target.value }))}
                     placeholder="/koda-term"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    className="font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Description
                 </label>
-                <textarea
+                <Textarea
                   rows={2}
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   placeholder="Short description of the product"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Aliases <span className="font-normal text-slate-400">(comma-separated)</span>
                 </label>
-                <input
+                <Input
                   type="text"
                   value={form.aliases}
                   onChange={(e) => setForm((f) => ({ ...f, aliases: e.target.value }))}
                   placeholder="term, koda-term, koda_term"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="font-mono"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Status
                   </label>
-                  <select
+                  <Select
                     value={form.status}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, status: e.target.value as ProductStatus }))
                     }
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    className="w-full"
                   >
                     {STATUS_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Sort Order
                   </label>
-                  <input
+                  <Input
                     type="number"
                     value={form.sort_order}
                     onChange={(e) => setForm((f) => ({ ...f, sort_order: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2.5">
                 <input
                   type="checkbox"
                   checked={form.is_hidden}
                   onChange={(e) => setForm((f) => ({ ...f, is_hidden: e.target.checked }))}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  className="h-4 w-4 rounded border-slate-300 text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
                 />
                 <div>
-                  <p className="text-sm font-medium text-slate-800">Hide from public</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm font-medium text-slate-800 dark:text-slate-200">Hide from public</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Hidden products are excluded from GET /v1/platform/products.
                   </p>
                 </div>
               </label>
 
-              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
-                <button
-                  type="button"
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
+                <Button
+                  variant="outline"
+                  size="md"
                   onClick={closeModal}
                   disabled={saving}
-                  className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="md"
                   disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                   {editingCode ? "Save Changes" : "Create Product"}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <h2 className="text-lg font-semibold text-slate-900">Delete Product</h2>
-            <p className="mt-2 text-sm text-slate-600">
+        <Modal
+          onClose={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
+          title="Delete Product"
+          size="md"
+        >
+          <div className="p-6">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               Are you sure you want to delete{" "}
-              <span className="font-semibold text-slate-900">{deleteTarget.name}</span> (
+              <span className="font-semibold text-slate-900 dark:text-slate-100">{deleteTarget.name}</span> (
               <span className="font-mono text-xs">{deleteTarget.code}</span>)? This action cannot
               be undone.
             </p>
             <div className="mt-6 flex items-center justify-end gap-2">
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="md"
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
-                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
                 Cancel
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="danger"
+                size="md"
                 onClick={() => void handleConfirmDelete()}
                 disabled={deleting}
-                className="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-50"
               >
                 {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
                 Delete
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

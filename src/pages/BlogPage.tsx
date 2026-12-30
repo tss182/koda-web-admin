@@ -22,7 +22,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { Badge } from "../components/ui/Badge";
+import { Badge, Button, Card, Input, Select, Textarea } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { adminApi, resolveMediaUrl } from "../lib/api";
 import { formatDate } from "../lib/format";
@@ -122,7 +122,7 @@ function renderMarkdownPreview(markdown: string): string {
       const resolved = resolveMediaUrl(src.trim());
       return `<img src="${escapeHtml(resolved)}" alt="${escapeHtml(alt)}" class="my-4 max-h-96 rounded-xl border border-slate-200 object-contain" />`;
     });
-    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer" class="text-blue-600 underline">$1</a>');
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer" class="text-primary underline">$1</a>');
     html = html.replace(/`([^`]+)`/g, '<code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">$1</code>');
     html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
@@ -540,53 +540,56 @@ export function BlogPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="md"
               onClick={() => setMode("list")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="px-3"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
-            </button>
+            </Button>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">
+              <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                 {editingId ? "Edit Blog Post" : "New Blog Post"}
               </h1>
-              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-                <User className="h-3.5 w-3.5 text-blue-600" />
+              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <User className="h-3.5 w-3.5 text-primary" />
                 <span>
-                  Author: <strong className="text-slate-700">{authorName}</strong> (from login)
+                  Author: <strong className="text-slate-700 dark:text-slate-300">{authorName}</strong> (from login)
                 </span>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <select
+            <Select
               value={status}
               onChange={(e) => setStatus(e.target.value as BlogPostStatus)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none"
+              className="font-medium"
             >
               <option value="draft">Draft</option>
               <option value="published">Published</option>
-            </select>
-            <button
-              type="button"
+            </Select>
+            <Button
+              variant="outline"
+              size="md"
               disabled={saving}
               onClick={() => void handleSave("draft")}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="font-semibold"
             >
               Save Draft
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
               disabled={saving}
               onClick={() => void handleSave("published")}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="font-semibold"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {editingId ? "Save & Publish" : "Publish Post"}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -599,26 +602,26 @@ export function BlogPage() {
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Main editor */}
           <div className="space-y-4 lg:col-span-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+            <Card padded={false} className="p-5 space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Title
                 </label>
-                <input
+                <Input
                   type="text"
                   value={title}
                   onChange={(e) => handleTitleChange(e.target.value)}
                   placeholder="Write a clear, engaging title..."
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:border-blue-500 focus:outline-none"
+                  className="rounded-xl py-2.5 text-base font-semibold"
                 />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Slug
                   </label>
-                  <input
+                  <Input
                     type="text"
                     value={slug}
                     onChange={(e) => {
@@ -626,19 +629,19 @@ export function BlogPage() {
                       setSlug(e.target.value);
                     }}
                     placeholder="auto-generated-from-title"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 font-mono text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
+                    className="rounded-xl font-mono text-xs text-slate-700 dark:text-slate-300"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Excerpt
                   </label>
-                  <input
+                  <Input
                     type="text"
                     value={excerpt}
                     onChange={(e) => setExcerpt(e.target.value)}
                     placeholder="Short summary shown in blog cards..."
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
+                    className="rounded-xl text-slate-700 dark:text-slate-300"
                   />
                 </div>
               </div>
@@ -646,12 +649,13 @@ export function BlogPage() {
               {/* Markdown Content Editor */}
               <div>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-1">
                     <button
                       type="button"
                       onClick={() => wrapSelection("## ", "", "Heading 2")}
                       title="Heading 2"
-                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900"
+                      aria-label="Heading 2"
+                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
                     >
                       <Heading2 className="h-4 w-4" />
                     </button>
@@ -659,7 +663,8 @@ export function BlogPage() {
                       type="button"
                       onClick={() => wrapSelection("### ", "", "Heading 3")}
                       title="Heading 3"
-                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900"
+                      aria-label="Heading 3"
+                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
                     >
                       <Heading3 className="h-4 w-4" />
                     </button>
@@ -667,7 +672,8 @@ export function BlogPage() {
                       type="button"
                       onClick={() => wrapSelection("**", "**", "bold text")}
                       title="Bold"
-                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900"
+                      aria-label="Bold"
+                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
                     >
                       <Bold className="h-4 w-4" />
                     </button>
@@ -675,7 +681,8 @@ export function BlogPage() {
                       type="button"
                       onClick={() => wrapSelection("*", "*", "italic text")}
                       title="Italic"
-                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900"
+                      aria-label="Italic"
+                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
                     >
                       <Italic className="h-4 w-4" />
                     </button>
@@ -683,7 +690,8 @@ export function BlogPage() {
                       type="button"
                       onClick={() => wrapSelection("`", "`", "code")}
                       title="Inline Code"
-                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900"
+                      aria-label="Inline code"
+                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
                     >
                       <Code className="h-4 w-4" />
                     </button>
@@ -691,7 +699,8 @@ export function BlogPage() {
                       type="button"
                       onClick={() => wrapSelection("[", "](https://)", "link text")}
                       title="Link"
-                      className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900"
+                      aria-label="Insert link"
+                      className="rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-white hover:text-slate-900"
                     >
                       <LinkIcon className="h-4 w-4" />
                     </button>
@@ -700,7 +709,7 @@ export function BlogPage() {
                       type="button"
                       onClick={openTableBuilder}
                       title="Insert Table"
-                      className="inline-flex items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      className="inline-flex items-center gap-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100"
                     >
                       <TableIcon className="h-3.5 w-3.5" />
                       Insert Table
@@ -709,7 +718,7 @@ export function BlogPage() {
                       type="button"
                       disabled={uploadingContentImage}
                       onClick={() => contentImageInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded bg-primary px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                     >
                       {uploadingContentImage ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -727,7 +736,7 @@ export function BlogPage() {
                     />
                   </div>
 
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
+                  <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-0.5 text-xs font-semibold">
                     <button
                       type="button"
                       onClick={() => setEditorTab("write")}
@@ -752,17 +761,17 @@ export function BlogPage() {
                 </div>
 
                 {editorTab === "write" ? (
-                  <textarea
+                  <Textarea
                     ref={contentTextareaRef}
                     rows={16}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Write your blog content in Markdown... Click 'Insert Image' to upload and embed images directly into your post."
-                    className="w-full rounded-xl border border-slate-200 p-3.5 font-mono text-sm leading-relaxed text-slate-800 focus:border-blue-500 focus:outline-none"
+                    className="rounded-xl p-3.5 font-mono leading-relaxed text-slate-800 dark:text-slate-200"
                   />
                 ) : (
                   <div
-                    className="min-h-[380px] rounded-xl border border-slate-200 bg-slate-50/40 p-5"
+                    className="min-h-[380px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/40 p-5"
                     dangerouslySetInnerHTML={{
                       __html: content.trim()
                         ? renderMarkdownPreview(content)
@@ -771,15 +780,15 @@ export function BlogPage() {
                   />
                 )}
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* Sidebar: Cover Image & Tags */}
           <div className="space-y-4">
             {/* Cover Image */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+            <Card padded={false} className="p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Cover Image
                 </span>
                 {coverImageUrl && (
@@ -794,7 +803,7 @@ export function BlogPage() {
               </div>
 
               {coverImageUrl ? (
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
                   <img
                     src={resolveMediaUrl(coverImageUrl)}
                     alt="Cover preview"
@@ -806,7 +815,7 @@ export function BlogPage() {
                   type="button"
                   onClick={() => coverInputRef.current?.click()}
                   disabled={uploadingCover}
-                  className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 text-slate-500 transition hover:border-blue-400 hover:bg-blue-50/40 hover:text-blue-600"
+                  className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/60 text-slate-500 dark:text-slate-400 transition hover:border-blue-400 hover:bg-blue-50/40 hover:text-primary"
                 >
                   {uploadingCover ? (
                     <Loader2 className="h-6 w-6 animate-spin" />
@@ -816,7 +825,7 @@ export function BlogPage() {
                   <span className="text-xs font-semibold">
                     {uploadingCover ? "Uploading..." : "Upload Cover Image"}
                   </span>
-                  <span className="text-[11px] text-slate-400">JPG, PNG, WEBP, GIF (max 5MB)</span>
+                  <span className="text-micro text-slate-400">JPG, PNG, WEBP, GIF (max 5MB)</span>
                 </button>
               )}
 
@@ -829,29 +838,31 @@ export function BlogPage() {
               />
 
               <div className="flex gap-2">
-                <input
+                <Input
                   type="text"
+                  inputSize="sm"
                   value={coverImageUrl}
                   onChange={(e) => setCoverImageUrl(e.target.value)}
                   placeholder="Or paste image URL..."
-                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
+                  className="text-slate-700 dark:text-slate-300"
                 />
                 {coverImageUrl && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => coverInputRef.current?.click()}
                     disabled={uploadingCover}
-                    className="shrink-0 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="shrink-0 px-2.5"
                   >
                     Replace
-                  </button>
+                  </Button>
                 )}
               </div>
-            </div>
+            </Card>
 
             {/* Tags */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <Card padded={false} className="p-5 space-y-3">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <Tag className="h-3.5 w-3.5" />
                 Tags
               </div>
@@ -876,23 +887,25 @@ export function BlogPage() {
               </div>
 
               <div className="flex gap-2">
-                <input
+                <Input
                   type="text"
+                  inputSize="sm"
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={handleTagKeyDown}
                   placeholder="Type tag and press Enter..."
-                  className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
+                  className="text-slate-700 dark:text-slate-300"
                 />
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => addTag(tagInput)}
-                  className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  className="shrink-0 bg-slate-50 dark:bg-slate-800/60 font-semibold hover:bg-slate-100"
                 >
                   Add
-                </button>
+                </Button>
               </div>
-            </div>
+            </Card>
           </div>
         </div>
 
@@ -903,17 +916,17 @@ export function BlogPage() {
             aria-modal="true"
             aria-labelledby="table-builder-title"
           >
-            <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 px-5 py-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-primary">
                     <TableIcon className="h-4.5 w-4.5" />
                   </div>
                   <div>
-                    <h2 id="table-builder-title" className="text-base font-bold text-slate-900">
+                    <h2 id="table-builder-title" className="text-base font-bold text-slate-900 dark:text-slate-100">
                       Insert Table
                     </h2>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {tableHeaders.length} columns × {tableRows.length} rows — inserted as Markdown table
                     </p>
                   </div>
@@ -928,32 +941,34 @@ export function BlogPage() {
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 px-5 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={handleAddTableRow}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    className="px-2.5 font-semibold hover:bg-slate-100"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Row
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={handleAddTableColumn}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    className="px-2.5 font-semibold hover:bg-slate-100"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Column
-                  </button>
+                  </Button>
                 </div>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-micro text-slate-500 dark:text-slate-400">
                   Tip: Click alignment badge (L/C/R) to change column alignment
                 </span>
               </div>
 
               <div className="flex-1 overflow-auto p-5">
-                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                   <table className="min-w-full border-collapse">
                     <thead className="bg-slate-100/80">
                       <tr>
@@ -961,13 +976,13 @@ export function BlogPage() {
                           const align = tableAlignments[colIdx] || "left";
                           const alignLabel = align === "center" ? "C" : align === "right" ? "R" : "L";
                           return (
-                            <th key={colIdx} className="min-w-[150px] border-r border-b border-slate-200 p-2 last:border-r-0">
+                            <th key={colIdx} className="min-w-[150px] border-r border-b border-slate-200 dark:border-slate-700 p-2 last:border-r-0">
                               <div className="mb-1.5 flex items-center justify-between gap-1">
                                 <button
                                   type="button"
                                   onClick={() => handleCycleAlignment(colIdx)}
                                   title={`Alignment: ${align} (click to cycle)`}
-                                  className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-600"
+                                  className="rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1.5 py-0.5 font-mono text-nano font-bold text-slate-600 dark:text-slate-400 hover:bg-blue-50 hover:text-primary"
                                 >
                                   {alignLabel}
                                 </button>
@@ -976,34 +991,37 @@ export function BlogPage() {
                                   disabled={tableHeaders.length <= 1}
                                   onClick={() => handleRemoveTableColumn(colIdx)}
                                   title="Remove column"
+                                  aria-label={`Remove column ${colIdx + 1}`}
                                   className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
                               </div>
-                              <input
+                              <Input
                                 type="text"
+                                inputSize="sm"
                                 value={header}
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   setTableHeaders((prev) => prev.map((h, i) => (i === colIdx ? val : h)));
                                 }}
                                 placeholder={`Header ${colIdx + 1}`}
-                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-blue-500 focus:outline-none"
+                                className="font-semibold"
                               />
                             </th>
                           );
                         })}
-                        <th className="w-10 border-b border-slate-200 bg-slate-100/80" />
+                        <th className="w-10 border-b border-slate-200 dark:border-slate-700 bg-slate-100/80" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white">
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-700 bg-white dark:bg-slate-900">
                       {tableRows.map((row, rowIdx) => (
                         <tr key={rowIdx}>
                           {tableHeaders.map((_h, colIdx) => (
-                            <td key={colIdx} className="border-r border-slate-200 p-2 last:border-r-0">
-                              <input
+                            <td key={colIdx} className="border-r border-slate-200 dark:border-slate-700 p-2 last:border-r-0">
+                              <Input
                                 type="text"
+                                inputSize="sm"
                                 value={row[colIdx] ?? ""}
                                 onChange={(e) => {
                                   const val = e.target.value;
@@ -1014,7 +1032,7 @@ export function BlogPage() {
                                   );
                                 }}
                                 placeholder={`Row ${rowIdx + 1}, Col ${colIdx + 1}`}
-                                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
+                                className="text-slate-700 dark:text-slate-300"
                               />
                             </td>
                           ))}
@@ -1024,6 +1042,7 @@ export function BlogPage() {
                               disabled={tableRows.length <= 1}
                               onClick={() => handleRemoveTableRow(rowIdx)}
                               title="Remove row"
+                              aria-label={`Remove row ${rowIdx + 1}`}
                               className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1036,22 +1055,24 @@ export function BlogPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3.5">
-                <button
-                  type="button"
+              <div className="flex items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-700 bg-slate-50/70 px-5 py-3.5">
+                <Button
+                  variant="outline"
+                  size="md"
                   onClick={() => setTableModalOpen(false)}
-                  className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  className="hover:bg-slate-100"
                 >
                   Cancel
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="primary"
+                  size="md"
                   onClick={handleInsertTable}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                  className="font-semibold"
                 >
                   <TableIcon className="h-4 w-4" />
                   Insert Table
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -1064,37 +1085,39 @@ export function BlogPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Blog</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Blog</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Write and publish daily articles, release stories, and engineering guides ({total} posts).
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="md"
             onClick={() => void fetchPosts()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="px-3.5"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
             onClick={openCreate}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            className="font-semibold"
           >
             <Plus className="h-4 w-4" />
             New Post
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <Card padded={false} className="flex flex-wrap items-center gap-3 p-4">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
+          <Input
             type="text"
             value={search}
             onChange={(e) => {
@@ -1102,24 +1125,23 @@ export function BlogPage() {
               setSearch(e.target.value);
             }}
             placeholder="Search title, excerpt, author..."
-            className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+            className="pl-9 pr-3 text-slate-800 dark:text-slate-200"
           />
         </div>
 
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => {
             setPage(1);
             setStatusFilter(e.target.value as "" | BlogPostStatus);
           }}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
         >
           <option value="">All Status</option>
           <option value="published">Published</option>
           <option value="draft">Draft</option>
-        </select>
+        </Select>
 
-        <input
+        <Input
           type="text"
           value={tagFilter}
           onChange={(e) => {
@@ -1127,9 +1149,9 @@ export function BlogPage() {
             setTagFilter(e.target.value);
           }}
           placeholder="Filter by tag..."
-          className="w-40 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none"
+          className="w-40 text-slate-700 dark:text-slate-300"
         />
-      </div>
+      </Card>
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -1139,37 +1161,39 @@ export function BlogPage() {
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
+          <Loader2 className="h-7 w-7 animate-spin text-primary" />
         </div>
       ) : posts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white py-16 text-center">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-16 text-center">
           <FileText className="h-10 w-10 text-slate-300" />
-          <p className="mt-3 text-sm font-semibold text-slate-700">No blog posts yet</p>
-          <p className="mt-1 text-xs text-slate-500">Create your first daily blog post to share updates.</p>
-          <button
-            type="button"
+          <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-300">No blog posts yet</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Create your first daily blog post to share updates.</p>
+          <Button
+            variant="primary"
+            size="md"
             onClick={openCreate}
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            className="mt-4 font-semibold"
           >
             <Plus className="h-4 w-4" />
             Create First Post
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {posts.map((post) => (
-            <div
+            <Card
               key={post.id}
-              className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:border-blue-200"
+              padded={false}
+              className="flex flex-col overflow-hidden transition hover:border-blue-200"
             >
               {post.cover_image_url ? (
                 <img
                   src={resolveMediaUrl(post.cover_image_url)}
                   alt={post.title}
-                  className="h-44 w-full border-b border-slate-100 object-cover"
+                  className="h-44 w-full border-b border-slate-100 dark:border-slate-800 object-cover"
                 />
               ) : (
-                <div className="flex h-44 w-full items-center justify-center border-b border-slate-100 bg-slate-50 text-slate-300">
+                <div className="flex h-44 w-full items-center justify-center border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-300">
                   <FileText className="h-10 w-10" />
                 </div>
               )}
@@ -1184,11 +1208,11 @@ export function BlogPage() {
                   </span>
                 </div>
 
-                <h3 className="mt-2.5 line-clamp-2 text-base font-bold text-slate-900">
+                <h3 className="mt-2.5 line-clamp-2 text-base font-bold text-slate-900 dark:text-slate-100">
                   {post.title}
                 </h3>
                 {post.excerpt && (
-                  <p className="mt-1 line-clamp-2 text-xs text-slate-500">{post.excerpt}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{post.excerpt}</p>
                 )}
 
                 {post.tags && post.tags.length > 0 && (
@@ -1196,7 +1220,7 @@ export function BlogPage() {
                     {post.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600"
+                        className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-micro font-medium text-slate-600 dark:text-slate-400"
                       >
                         #{tag}
                       </span>
@@ -1204,25 +1228,27 @@ export function BlogPage() {
                   </div>
                 )}
 
-                <div className="mt-auto pt-4 flex items-center justify-between border-t border-slate-100 text-xs text-slate-500">
+                <div className="mt-auto pt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
                   <span className="inline-flex items-center gap-1 truncate">
                     <User className="h-3.5 w-3.5 text-slate-400" />
                     {post.author_name}
                   </span>
 
                   <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="xs"
                       onClick={() => void handleTogglePublish(post)}
-                      className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      className="px-2 text-micro font-semibold"
                     >
                       {post.status === "published" ? "Unpublish" : "Publish"}
-                    </button>
+                    </Button>
                     <button
                       type="button"
                       onClick={() => openEdit(post)}
-                      className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-blue-50 hover:text-blue-600"
+                      className="rounded-md border border-slate-200 dark:border-slate-700 p-1.5 text-slate-600 dark:text-slate-400 hover:bg-blue-50 hover:text-primary"
                       title="Edit"
+                      aria-label={`Edit post ${post.title}`}
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
@@ -1230,8 +1256,9 @@ export function BlogPage() {
                       type="button"
                       disabled={deletingId === post.id}
                       onClick={() => void handleDelete(post)}
-                      className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                      className="rounded-md border border-slate-200 dark:border-slate-700 p-1.5 text-slate-600 dark:text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                       title="Delete"
+                      aria-label={`Delete post ${post.title}`}
                     >
                       {deletingId === post.id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1242,33 +1269,35 @@ export function BlogPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-slate-200 pt-4 text-sm text-slate-600">
+        <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-700 pt-4 text-sm text-slate-600 dark:text-slate-400">
           <span>
             Page {page} of {totalPages}
           </span>
           <div className="flex gap-2">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40"
+              className="font-semibold"
             >
               Previous
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40"
+              className="font-semibold"
             >
               Next
-            </button>
+            </Button>
           </div>
         </div>
       )}

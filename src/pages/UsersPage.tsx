@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Ban, CheckCircle2, Crown, Loader2, RefreshCw, Search, ShieldCheck, User, X } from "lucide-react";
-import { Badge, statusVariant } from "../components/ui/Badge";
-import { formatProductName, useProducts } from "../components/ui/ProductFilterDropdown";
+import { Ban, CheckCircle2, Crown, Loader2, RefreshCw, Search, ShieldCheck, User } from "lucide-react";
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  Modal,
+  Select,
+  Textarea,
+  formatProductName,
+  statusVariant,
+  useProducts,
+} from "../components/ui";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatCurrencyIDR, formatDate, formatDateTime } from "../lib/format";
@@ -199,19 +209,20 @@ export function UsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{t("users.title")}</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{t("users.title")}</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {t("users.subtitle", { total })}
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => void loadUsers()}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="gap-1.5 self-start py-2"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {t("common.refresh")}
-        </button>
+        </Button>
       </div>
 
       {/* Filters */}
@@ -219,50 +230,45 @@ export function UsersPage() {
         <form onSubmit={handleSearch} className="flex flex-1 gap-2 sm:max-w-sm">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
+            <Input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search name or email..."
-              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
+              className="border-slate-200 dark:border-slate-700 pl-9 pr-3"
             />
           </div>
-          <button
-            type="submit"
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
+          <Button type="submit" variant="outline" size="md" className="px-3.5">
             Search
-          </button>
+          </Button>
         </form>
 
         <div className="flex flex-wrap gap-2">
-          <select
+          <Select
             value={plan}
             onChange={(e) => {
               setPage(1);
               setPlan(e.target.value);
             }}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500"
           >
             <option value="">All plans</option>
             <option value="free">Free</option>
             <option value="pro">Pro</option>
-          </select>
+          </Select>
 
-          <select
+          <Select
             value={status}
             onChange={(e) => {
               setPage(1);
               setStatus(e.target.value);
             }}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500"
           >
             <option value="">All statuses</option>
             <option value="active">Active</option>
             <option value="pending">Pending</option>
             <option value="inactive">Inactive</option>
             <option value="banned">Banned</option>
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -275,25 +281,22 @@ export function UsersPage() {
       {/* Mobile user cards */}
       <div className="space-y-3 md:hidden">
         {loading ? (
-          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-10">
-            <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
-          </div>
+          <Card padded={false} className="flex items-center justify-center p-10">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          </Card>
         ) : users.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+          <Card padded={false} className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
             {t("users.empty")}
-          </div>
+          </Card>
         ) : (
           users.map((u) => (
-            <div
-              key={u.id}
-              className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
-            >
+            <Card key={u.id} padded={false} className="p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">
+                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {u.name || "—"}
                   </p>
-                  <p className="truncate text-xs text-slate-500">{u.email}</p>
+                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">{u.email}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Badge variant={statusVariant(u.plan)}>{u.plan || "free"}</Badge>
@@ -301,28 +304,29 @@ export function UsersPage() {
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 text-xs text-slate-500 dark:text-slate-400">
                 <span>
                   {t("users.colSubEnds")}: {formatDate(u.subscription_end_at)}
                 </span>
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => void openDetail(u.id)}
-                  className="rounded-lg border border-blue-600 bg-white px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50"
+                  className="border-primary text-primary hover:bg-blue-50"
                 >
                   {t("common.details")}
-                </button>
+                </Button>
               </div>
-            </div>
+            </Card>
           ))
         )}
       </div>
 
       {/* Desktop user table */}
-      <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+      <Card padded={false} className="hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-3">User</th>
                 <th className="px-4 py-3">Verified</th>
@@ -333,7 +337,7 @@ export function UsersPage() {
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {loading ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
@@ -342,7 +346,7 @@ export function UsersPage() {
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
+                  <td colSpan={7} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
                     No users found.
                   </td>
                 </tr>
@@ -350,8 +354,8 @@ export function UsersPage() {
                 users.map((u) => (
                   <tr key={u.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{u.name || "—"}</p>
-                      <p className="text-xs text-slate-500">{u.email}</p>
+                      <p className="font-medium text-slate-900 dark:text-slate-100">{u.name || "—"}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{u.email}</p>
                     </td>
                     <td className="px-4 py-3">
                       {u.email_verified ? (
@@ -369,20 +373,21 @@ export function UsersPage() {
                     <td className="px-4 py-3">
                       <Badge variant={statusVariant(u.status)}>{u.status}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
                       {formatDate(u.subscription_end_at)}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
                       {formatDate(u.created_at)}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         onClick={() => void openDetail(u.id)}
-                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        className="hover:bg-slate-100"
                       >
                         Details
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))
@@ -390,74 +395,68 @@ export function UsersPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-slate-600">
+        <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
           <span>
             Page {page} of {totalPages} ({total} users)
           </span>
           <div className="flex gap-2">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium disabled:opacity-50"
             >
               Previous
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium disabled:opacity-50"
             >
               Next
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
-      {/* User Detail Modal (bottom-sheet on mobile) */}
+      {/* User Detail Modal */}
       {(detail || detailLoading) && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-xs sm:items-center sm:p-4">
-          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
-              <div className="flex items-center gap-3">
-                <User className="h-5 w-5 text-blue-600" />
-                <div>
-                  <h2 className="text-lg font-semibold text-slate-900">
-                    {detail ? detail.user.name || detail.user.email : "Loading user..."}
-                  </h2>
-                  {detail && <p className="text-xs text-slate-500">{detail.user.email}</p>}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setDetail(null);
-                  setDetailLoading(false);
-                }}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
+        <Modal
+          open={Boolean(detail || detailLoading)}
+          onClose={() => {
+            setDetail(null);
+            setDetailLoading(false);
+          }}
+          size="2xl"
+          className="max-h-[92vh] max-w-3xl"
+          title={
+            <span className="flex items-center gap-2.5">
+              <User className="h-5 w-5 shrink-0 text-primary" />
+              <span className="truncate">
+                {detail ? detail.user.name || detail.user.email : "Loading user..."}
+              </span>
+            </span>
+          }
+          subtitle={detail ? detail.user.email : undefined}
+        >
             {detailLoading || !detail ? (
               <div className="flex items-center justify-center p-12">
-                <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
               </div>
             ) : (
               <div className="space-y-6 p-6">
                 {/* Detail Tabs */}
-                <div className="flex gap-2 border-b border-slate-200 pb-3">
+                <div className="flex gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
                   <button
                     type="button"
                     onClick={() => setDetailTab("overview")}
                     className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                       detailTab === "overview"
-                        ? "bg-blue-600 text-white"
+                        ? "bg-primary text-white"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                   >
@@ -468,7 +467,7 @@ export function UsersPage() {
                     onClick={() => setDetailTab("invoices")}
                     className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                       detailTab === "invoices"
-                        ? "bg-blue-600 text-white"
+                        ? "bg-primary text-white"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                   >
@@ -478,9 +477,9 @@ export function UsersPage() {
 
                 {detailTab === "overview" && (
                   <>
-                <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-4">
+                <div className="grid gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-4 text-xs sm:grid-cols-4">
                   <div>
-                    <span className="text-slate-500">Plan</span>
+                    <span className="text-slate-500 dark:text-slate-400">Plan</span>
                     <div className="mt-1">
                       <Badge variant={statusVariant(detail.user.plan)}>
                         {detail.user.plan || "free"}
@@ -488,7 +487,7 @@ export function UsersPage() {
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-500">Status</span>
+                    <span className="text-slate-500 dark:text-slate-400">Status</span>
                     <div className="mt-1">
                       <Badge variant={statusVariant(detail.user.status)}>
                         {detail.user.status}
@@ -496,24 +495,24 @@ export function UsersPage() {
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-500">Workspaces Joined</span>
-                    <p className="mt-1 font-semibold text-slate-900">
+                    <span className="text-slate-500 dark:text-slate-400">Workspaces Joined</span>
+                    <p className="mt-1 font-semibold text-slate-900 dark:text-slate-100">
                       {(detail.workspace_count ?? detail.workspaces?.length ?? 0).toLocaleString()}
                     </p>
                   </div>
                   <div>
-                    <span className="text-slate-500">Subscription End</span>
-                    <p className="mt-1 font-medium text-slate-900">
+                    <span className="text-slate-500 dark:text-slate-400">Subscription End</span>
+                    <p className="mt-1 font-medium text-slate-900 dark:text-slate-100">
                       {formatDateTime(detail.user.subscription_end_at)}
                     </p>
                   </div>
                 </div>
 
                 {/* Subscriptions grouped by Product & Status */}
-                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <Card padded={false} className="rounded-xl p-4 shadow-none">
                   <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-slate-900">Subscriptions by Product</h3>
-                    <span className="text-[11px] text-slate-500">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Subscriptions by Product</h3>
+                    <span className="text-micro text-slate-500 dark:text-slate-400">
                       {products.length > 0 ? `${products.length} products` : `${detail.subscriptions?.length ?? 0} subscriptions`}
                     </span>
                   </div>
@@ -545,13 +544,13 @@ export function UsersPage() {
                         return (
                           <div
                             key={code}
-                            className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-xs"
+                            className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 px-3 py-2.5 text-xs"
                           >
                             <div className="min-w-0">
-                              <div className="truncate font-semibold text-slate-900">
+                              <div className="truncate font-semibold text-slate-900 dark:text-slate-100">
                                 {formatProductName(code, products)}
                               </div>
-                              <div className="mt-0.5 text-[11px] text-slate-500">
+                              <div className="mt-0.5 text-micro text-slate-500 dark:text-slate-400">
                                 {endAt ? `Valid until ${formatDate(endAt)}` : isPro ? "Active" : "No active subscription"}
                               </div>
                             </div>
@@ -561,7 +560,7 @@ export function UsersPage() {
                       });
                     })()}
                   </div>
-                </div>
+                </Card>
 
                 {/* Grant / Extend Pro */}
                 <form
@@ -570,12 +569,12 @@ export function UsersPage() {
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Crown className="h-4 w-4 text-blue-600" />
-                      <h3 className="text-sm font-semibold text-slate-900">
+                      <Crown className="h-4 w-4 text-primary" />
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {detail.user.plan === "pro" ? t("users.extendPro") : t("users.upgradeToPro")}
                       </h3>
                     </div>
-                    <span className="text-[11px] font-medium text-slate-500">
+                    <span className="text-micro font-medium text-slate-500 dark:text-slate-400">
                       {t("users.manualInvoiceHint")}
                     </span>
                   </div>
@@ -592,7 +591,7 @@ export function UsersPage() {
                   )}
 
                   <div className="mb-3">
-                    <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+                    <div className="mb-1.5 text-micro font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                       Products
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -603,7 +602,7 @@ export function UsersPage() {
                             key={prod.code}
                             className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                               checked
-                                ? "border-blue-600 bg-blue-50 text-blue-700"
+                                ? "border-primary bg-blue-50 text-blue-700"
                                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                             }`}
                           >
@@ -617,7 +616,7 @@ export function UsersPage() {
                                     : [...prev, prod.code],
                                 )
                               }
-                              className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                              className="h-3.5 w-3.5 rounded border-slate-300 text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/40"
                             />
                             {prod.name}
                           </label>
@@ -628,51 +627,56 @@ export function UsersPage() {
 
                   <div className="mb-3 flex flex-wrap items-center gap-2">
                     {[7, 14, 30, 90].map((d) => (
-                      <button
+                      <Button
                         key={d}
-                        type="button"
+                        variant="outline"
+                        size="xs"
                         onClick={() => setProDays(d)}
-                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                        className={`rounded-lg ${
                           proDays === d
-                            ? "border border-blue-600 bg-blue-50/60 text-blue-700"
-                            : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                            ? "border-primary bg-blue-50/60 text-blue-700 hover:bg-blue-50/80"
+                            : ""
                         }`}
                       >
                         +{d} {t("users.daysUnit")}
-                      </button>
+                      </Button>
                     ))}
                     <div className="flex items-center gap-1.5">
-                      <input
+                      <Input
                         type="number"
+                        inputSize="sm"
                         min={1}
                         max={3650}
                         required
                         value={proDays}
                         onChange={(e) => setProDays(Number(e.target.value))}
-                        className="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 outline-none focus:border-blue-500"
+                        className="w-20 py-1"
                       />
-                      <span className="text-xs text-slate-500">{t("users.daysUnit")}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">{t("users.daysUnit")}</span>
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-2 sm:flex-row">
-                    <input
+                    <Input
                       type="text"
+                      inputSize="sm"
                       required
                       maxLength={500}
                       value={proNote}
                       onChange={(e) => setProNote(e.target.value)}
                       placeholder={t("users.notePlaceholder")}
-                      className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                      className="flex-1 px-3 py-2"
                     />
-                    <button
+                    <Button
                       type="submit"
+                      variant="outline"
+                      size="sm"
                       disabled={proSubmitting}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-600 bg-white px-4 py-2 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50"
+                      className="gap-1.5 border-primary px-4 py-2 text-primary hover:bg-blue-50"
                     >
                       {proSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       {detail.user.plan === "pro" ? t("users.extendProBtn") : t("users.activatePro")}
-                    </button>
+                    </Button>
                   </div>
                 </form>
 
@@ -695,11 +699,12 @@ export function UsersPage() {
                           </p>
                         )}
                       </div>
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         disabled={banSubmitting}
                         onClick={() => void handleUnbanUser()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 bg-white px-3.5 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+                        className="gap-1.5 border-emerald-600 px-3.5 py-2 text-emerald-700 hover:bg-emerald-50"
                       >
                         {banSubmitting ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -707,10 +712,10 @@ export function UsersPage() {
                           <ShieldCheck className="h-3.5 w-3.5" />
                         )}
                         Unban User
-                      </button>
+                      </Button>
                     </div>
                     {banError && (
-                      <div className="mt-3 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs text-rose-700">
+                      <div className="mt-3 rounded-lg border border-rose-200 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-rose-700">
                         {banError}
                       </div>
                     )}
@@ -728,9 +733,9 @@ export function UsersPage() {
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Ban className="h-4 w-4 text-rose-600" />
-                        <h3 className="text-sm font-semibold text-slate-900">Ban User</h3>
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Ban User</h3>
                       </div>
-                      <span className="text-[11px] font-medium text-slate-500">
+                      <span className="text-micro font-medium text-slate-500 dark:text-slate-400">
                         Requires approval &amp; reason · Sends email notification
                       </span>
                     </div>
@@ -748,75 +753,79 @@ export function UsersPage() {
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-xs font-medium text-slate-700">
+                        <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                           Ban Type
                         </label>
-                        <select
+                        <Select
+                          selectSize="sm"
                           value={banType}
                           onChange={(e) =>
                             setBanType(e.target.value as "temporary" | "permanent")
                           }
-                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-500"
+                          className="mt-1 w-full border-slate-300 px-3 py-2 text-slate-900 dark:text-slate-100 focus-visible:border-rose-500 focus-visible:ring-rose-500/25"
                         >
                           <option value="temporary">Temporary Ban (Days)</option>
                           <option value="permanent">Permanent Ban</option>
-                        </select>
+                        </Select>
                       </div>
 
                       {banType === "temporary" && (
                         <div>
-                          <label className="block text-xs font-medium text-slate-700">
+                          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                             Duration (Days)
                           </label>
-                          <input
+                          <Input
                             type="number"
+                            inputSize="sm"
                             min={1}
                             max={3650}
                             required
                             value={banDays}
                             onChange={(e) => setBanDays(Number(e.target.value))}
-                            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-500"
+                            className="mt-1 px-3 py-2 focus-visible:border-rose-500 focus-visible:ring-rose-500/25"
                           />
                         </div>
                       )}
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-700">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                         Ban Reason <span className="text-rose-500">*</span>
                       </label>
-                      <textarea
+                      <Textarea
                         rows={2}
                         required
                         maxLength={500}
                         value={banReason}
                         onChange={(e) => setBanReason(e.target.value)}
                         placeholder="Explain why this user is being banned (included in the email sent to the user)..."
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-500"
+                        className="mt-1 px-3 py-2 text-xs focus-visible:border-rose-500 focus-visible:ring-rose-500/25"
                       />
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                      <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={banApproved}
                           onChange={(e) => setBanApproved(e.target.checked)}
-                          className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                          className="h-4 w-4 rounded border-slate-300 text-rose-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500/40"
                         />
                         <span>
                           I approve this ban and confirm sending the notification email to the user.
                         </span>
                       </label>
 
-                      <button
+                      <Button
                         type="submit"
+                        variant="danger"
+                        size="sm"
                         disabled={banSubmitting || !banApproved || !banReason.trim()}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-medium text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="gap-1.5 px-4 py-2"
                       >
                         {banSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                         Confirm Ban
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 )}
@@ -825,15 +834,15 @@ export function UsersPage() {
 
                 {detailTab === "invoices" && (
                 <div>
-                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Invoices ({detail.invoices?.length ?? 0})
                   </h3>
                   {!detail.invoices || detail.invoices.length === 0 ? (
-                    <p className="text-xs text-slate-500">No invoices.</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">No invoices.</p>
                   ) : (
-                    <div className="overflow-x-auto rounded-xl border border-slate-200">
+                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                       <table className="w-full text-left text-xs">
-                        <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                        <thead className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400">
                           <tr>
                             <th className="px-3 py-2">Type</th>
                             <th className="px-3 py-2">Amount</th>
@@ -842,31 +851,31 @@ export function UsersPage() {
                             <th className="px-3 py-2">Date</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                           {detail.invoices.map((inv) => (
                             <tr key={inv.id}>
-                              <td className="px-3 py-2 font-medium capitalize text-slate-900">
+                              <td className="px-3 py-2 font-medium capitalize text-slate-900 dark:text-slate-100">
                                 {inv.type} ({inv.seats} seats)
                               </td>
-                              <td className="px-3 py-2 text-slate-700">
+                              <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
                                 {formatCurrencyIDR(inv.total_amount)}
                               </td>
-                              <td className="px-3 py-2 text-slate-500">
+                              <td className="px-3 py-2 text-slate-500 dark:text-slate-400">
                                 {inv.payment_method === "manual_confirmation" ? (
-                                  <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                  <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-nano font-semibold text-amber-800">
                                     Manual Confirmation
                                   </span>
                                 ) : (
                                   <p>{getPaymentMethodName(inv.payment_method, paymentNameMap)}</p>
                                 )}
                                 {inv.note && (
-                                  <p className="mt-0.5 text-[11px] text-slate-700">{inv.note}</p>
+                                  <p className="mt-0.5 text-micro text-slate-700 dark:text-slate-300">{inv.note}</p>
                                 )}
                               </td>
                               <td className="px-3 py-2">
                                 <Badge variant={statusVariant(inv.status)}>{inv.status}</Badge>
                               </td>
-                              <td className="px-3 py-2 text-slate-500">
+                              <td className="px-3 py-2 text-slate-500 dark:text-slate-400">
                                 {formatDateTime(inv.paid_at || inv.created_at)}
                               </td>
                             </tr>
@@ -879,8 +888,7 @@ export function UsersPage() {
                 )}
               </div>
             )}
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

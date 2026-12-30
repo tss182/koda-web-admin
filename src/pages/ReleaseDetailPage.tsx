@@ -16,7 +16,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { Badge, statusVariant } from "../components/ui/Badge";
+import { Badge, Button, Card, statusVariant, Textarea } from "../components/ui";
 import { adminApi, ApiError } from "../lib/api";
 import { formatBytes, formatDateTime } from "../lib/format";
 import type { ReleaseDetail, ReleasePlatform } from "../types/admin";
@@ -143,7 +143,7 @@ export function ReleaseDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/releases"
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Releases
@@ -151,8 +151,9 @@ export function ReleaseDetailPage() {
 
         <div className="flex items-center gap-2">
           {release && (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               disabled={deleting}
               onClick={async () => {
                 const ok = window.confirm(
@@ -169,20 +170,21 @@ export function ReleaseDetailPage() {
                   setDeleting(false);
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+              className="gap-1.5 border-rose-200 py-2 text-rose-600 hover:bg-rose-50"
             >
               {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
               Delete Release
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => void loadDetail()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="gap-1.5 py-2"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -193,44 +195,44 @@ export function ReleaseDetailPage() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-16">
-          <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
-        </div>
+        <Card padded={false} className="flex items-center justify-center p-16">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </Card>
       ) : !release ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+        <Card padded={false} className="p-12 text-center text-sm text-slate-500 dark:text-slate-400">
           Release not found.
-        </div>
+        </Card>
       ) : (
         <>
           {/* Header summary card */}
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <Card>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary">
                   <Package className="h-6 w-6" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-xl font-semibold text-slate-900">
+                    <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
                       Release v{release.version}
                     </h1>
                     <Badge variant={statusVariant(release.status)}>{release.status}</Badge>
                     {release.is_latest && <Badge variant="indigo">Latest</Badge>}
                   </div>
-                  <p className="mt-1 text-sm text-slate-600">{release.title || "Untitled release"}</p>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{release.title || "Untitled release"}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4 text-right text-xs sm:flex sm:gap-6">
                 <div>
                   <p className="text-slate-400">Total Downloads</p>
-                  <p className="mt-0.5 text-base font-semibold text-slate-900">
+                  <p className="mt-0.5 text-base font-semibold text-slate-900 dark:text-slate-100">
                     {totalDownloads.toLocaleString()}
                   </p>
                 </div>
                 <div>
                   <p className="text-slate-400">Released At</p>
-                  <p className="mt-0.5 font-medium text-slate-700">
+                  <p className="mt-0.5 font-medium text-slate-700 dark:text-slate-300">
                     {formatDateTime(release.released_at)}
                   </p>
                 </div>
@@ -239,23 +241,24 @@ export function ReleaseDetailPage() {
 
             <div className="mt-5">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Changelog
                 </h2>
                 {!isEditingChangelog && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="xs"
                     onClick={() => {
                       setChangelogDraft(release.changelog || "");
                       setChangelogError(null);
                       setChangelogSuccess(null);
                       setIsEditingChangelog(true);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="gap-1.5 rounded-lg"
                   >
                     <Pencil className="h-3 w-3" />
                     Edit
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -272,33 +275,35 @@ export function ReleaseDetailPage() {
 
               {isEditingChangelog ? (
                 <div className="space-y-3">
-                  <textarea
+                  <Textarea
                     rows={10}
                     value={changelogDraft}
                     onChange={(e) => setChangelogDraft(e.target.value)}
                     disabled={changelogSaving}
                     placeholder="Enter release changelog..."
-                    className="w-full rounded-xl border border-slate-300 bg-white p-4 text-sm text-slate-900 outline-none focus:border-blue-500 disabled:bg-slate-50"
+                    className="rounded-xl p-4"
                   />
                   <div className="flex items-center justify-end gap-2">
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="sm"
                       disabled={changelogSaving}
                       onClick={() => {
                         setChangelogDraft(release.changelog || "");
                         setChangelogError(null);
                         setIsEditingChangelog(false);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      className="gap-1.5"
                     >
                       <X className="h-3.5 w-3.5" />
                       Cancel
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
                       disabled={changelogSaving}
                       onClick={() => void handleSaveChangelog()}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                      className="gap-1.5 px-3.5"
                     >
                       {changelogSaving ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -306,22 +311,22 @@ export function ReleaseDetailPage() {
                         <Save className="h-3.5 w-3.5" />
                       )}
                       Save Changelog
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
-                <div className="whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+                <div className="whitespace-pre-wrap rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-4 text-sm text-slate-700 dark:text-slate-300">
                   {release.changelog || "No changelog provided."}
                 </div>
               )}
             </div>
-          </div>
+          </Card>
 
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Left column: Artifacts */}
             <div className="space-y-4 lg:col-span-7">
-              <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-                <h2 className="mb-4 text-sm font-semibold text-slate-900">
+              <Card>
+                <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Platform Artifacts &amp; Checksums
                 </h2>
                 <div className="space-y-4">
@@ -331,23 +336,23 @@ export function ReleaseDetailPage() {
                     return (
                       <div
                         key={platform}
-                        className="rounded-xl border border-slate-200 bg-slate-50/50 p-4"
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 p-4"
                       >
-                        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-700">
+                        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                           {platform}
                         </p>
                         <div className="space-y-2.5">
                           {items.map((d) => (
                             <div
                               key={d.id}
-                              className="rounded-lg border border-slate-200 bg-white p-3 text-xs"
+                              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 text-xs"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="truncate font-medium text-slate-900">
+                                  <p className="truncate font-medium text-slate-900 dark:text-slate-100">
                                     {d.file_name}
                                   </p>
-                                  <p className="mt-0.5 text-slate-500">
+                                  <p className="mt-0.5 text-slate-500 dark:text-slate-400">
                                     {d.arch} · {d.package_type} · {formatBytes(d.file_size_bytes)} ·{" "}
                                     {d.download_count.toLocaleString()} downloads
                                   </p>
@@ -365,20 +370,21 @@ export function ReleaseDetailPage() {
                                   })()}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-blue-600 hover:bg-blue-50"
+                                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-medium text-primary hover:bg-blue-50"
                                 >
                                   <Download className="h-3.5 w-3.5" />
                                   Download
                                 </a>
                               </div>
                               {d.checksum_sha256 && (
-                                <div className="mt-2 flex items-center justify-between gap-2 rounded bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-600">
+                                <div className="mt-2 flex items-center justify-between gap-2 rounded bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 font-mono text-micro text-slate-600 dark:text-slate-400">
                                   <span className="truncate">SHA256: {d.checksum_sha256}</span>
                                   <button
                                     type="button"
                                     onClick={() => void copyChecksum(d.id, d.checksum_sha256)}
                                     className="shrink-0 text-slate-400 hover:text-slate-700"
                                     title="Copy SHA-256"
+                                    aria-label="Copy SHA-256"
                                   >
                                     {copiedId === d.id ? (
                                       <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -395,7 +401,7 @@ export function ReleaseDetailPage() {
                     );
                   })}
                 </div>
-              </div>
+              </Card>
             </div>
 
             {/* Right column: Review & History */}
@@ -406,8 +412,8 @@ export function ReleaseDetailPage() {
                 </div>
               )}
               {release.status === "pending" && (
-              <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-                <h2 className="mb-3 text-sm font-semibold text-slate-900">Review Action</h2>
+              <Card>
+                <h2 className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">Review Action</h2>
                 {actionError && (
                   <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                     {actionError}
@@ -418,70 +424,72 @@ export function ReleaseDetailPage() {
                     {actionSuccess}
                   </div>
                 )}
-                <textarea
+                <Textarea
                   rows={3}
                   value={reviewNote}
                   onChange={(e) => setReviewNote(e.target.value)}
                   placeholder="Optional review note or rejection reason..."
-                  className="mb-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500"
+                  className="mb-3 px-3"
                 />
-                <label className="mb-4 flex items-center gap-2 text-xs font-medium text-slate-700">
+                <label className="mb-4 flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                   <input
                     type="checkbox"
                     checked={markLatest}
                     onChange={(e) => setMarkLatest(e.target.checked)}
-                    className="rounded border-slate-300 text-blue-600"
+                    className="rounded border-slate-300 text-primary"
                   />
                   Set as latest release when approving
                 </label>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     disabled={actionLoading}
                     onClick={() => void handleReview("reject")}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                    className="flex-1 gap-1.5 border-rose-200 px-3.5 py-2 text-rose-700 hover:bg-rose-50"
                   >
                     <XCircle className="h-4 w-4" />
                     Reject
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
                     disabled={actionLoading}
                     onClick={() => void handleReview("approve")}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                    className="flex-1 gap-1.5 bg-emerald-600 px-3.5 py-2 hover:bg-emerald-700"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     Approve
-                  </button>
+                  </Button>
                 </div>
-              </div>
+              </Card>
               )}
 
-              <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+              <Card>
                 <div className="mb-4 flex items-center gap-2">
                   <History className="h-4 w-4 text-slate-400" />
-                  <h2 className="text-sm font-semibold text-slate-900">Review History</h2>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Review History</h2>
                 </div>
                 {!release.histories || release.histories.length === 0 ? (
-                  <p className="text-xs text-slate-500">No review history recorded yet.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">No review history recorded yet.</p>
                 ) : (
                   <div className="space-y-3">
                     {release.histories.map((h) => (
                       <div
                         key={h.id}
-                        className="rounded-lg border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs"
+                        className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 px-3.5 py-2.5 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold capitalize text-slate-900">
+                          <span className="font-semibold capitalize text-slate-900 dark:text-slate-100">
                             {h.action} ({h.from_status || "new"} → {h.to_status})
                           </span>
                           <span className="text-slate-400">{formatDateTime(h.created_at)}</span>
                         </div>
-                        <p className="mt-1 text-slate-600">
+                        <p className="mt-1 text-slate-600 dark:text-slate-400">
                           By {h.actor_name || h.actor_email || "System"}
                         </p>
                         {h.note && (
-                          <p className="mt-1 rounded bg-white px-2.5 py-1.5 text-slate-700">
+                          <p className="mt-1 rounded bg-white dark:bg-slate-900 px-2.5 py-1.5 text-slate-700 dark:text-slate-300">
                             &ldquo;{h.note}&rdquo;
                           </p>
                         )}
@@ -489,7 +497,7 @@ export function ReleaseDetailPage() {
                     ))}
                   </div>
                 )}
-              </div>
+              </Card>
             </div>
           </div>
         </>

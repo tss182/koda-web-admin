@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Loader2, RefreshCw, Trash2 } from "lucide-react";
-import { Badge, statusVariant } from "../components/ui/Badge";
-import { formatProductName, ProductFilterDropdown, useProducts } from "../components/ui/ProductFilterDropdown";
+import {
+  Badge,
+  Button,
+  Card,
+  formatProductName,
+  ProductFilterDropdown,
+  statusVariant,
+  useProducts,
+} from "../components/ui";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
 import { formatDateTime } from "../lib/format";
@@ -85,18 +92,19 @@ export function ReleasesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{t("releases.title")}</h1>
-          <p className="mt-1 text-sm text-slate-500">{t("releases.subtitle")}</p>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{t("releases.title")}</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("releases.subtitle")}</p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => void loadReleases(statusFilter)}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="gap-1.5 self-start py-2"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {t("common.refresh")}
-        </button>
+        </Button>
       </div>
 
       {/* Filter tabs */}
@@ -111,7 +119,7 @@ export function ReleasesPage() {
               onClick={() => setStatusFilter(tab.key)}
               className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
                 statusFilter === tab.key
-                  ? "border border-blue-600 bg-blue-50/60 text-blue-700"
+                  ? "border border-primary bg-blue-50/60 text-blue-700"
                   : "border border-slate-200 bg-white text-slate-600 hover:bg-blue-50/50"
               }`}
             >
@@ -130,22 +138,19 @@ export function ReleasesPage() {
       {/* Mobile release cards */}
       <div className="space-y-3 md:hidden">
         {loading ? (
-          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white p-10">
-            <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
-          </div>
+          <Card padded={false} className="flex items-center justify-center p-10">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          </Card>
         ) : filteredReleases.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+          <Card padded={false} className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
             {t("releases.empty")}
-          </div>
+          </Card>
         ) : (
           filteredReleases.map((rel) => (
-            <div
-              key={rel.id}
-              className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
-            >
+            <Card key={rel.id} padded={false} className="p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-slate-900">v{rel.version}</span>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">v{rel.version}</span>
                   <Badge variant={normalizeReleaseProduct(rel.product) === "db" ? "indigo" : "blue"}>
                     {formatProductName(rel.product, products)}
                   </Badge>
@@ -153,15 +158,16 @@ export function ReleasesPage() {
                 </div>
                 <Badge variant={statusVariant(rel.status)}>{rel.status}</Badge>
               </div>
-              <p className="mt-1 text-xs text-slate-600">{rel.title || "—"}</p>
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{rel.title || "—"}</p>
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 text-xs text-slate-500 dark:text-slate-400">
                 <span>{countDownloads(rel).toLocaleString()} downloads</span>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     disabled={deletingId === rel.id}
                     onClick={() => void handleDelete(rel)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                    className="gap-1 border-rose-200 px-2.5 text-rose-600 hover:bg-rose-50"
                   >
                     {deletingId === rel.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -169,26 +175,26 @@ export function ReleasesPage() {
                       <Trash2 className="h-3.5 w-3.5" />
                     )}
                     Delete
-                  </button>
+                  </Button>
                   <Link
                     to={`/releases/${encodeURIComponent(rel.id)}`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-blue-600 bg-white px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-primary bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-primary hover:bg-blue-50"
                   >
                     {t("releases.detail")}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               </div>
-            </div>
+            </Card>
           ))
         )}
       </div>
 
       {/* Desktop release table */}
-      <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs md:block">
+      <Card padded={false} className="hidden overflow-hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-3">Version</th>
                 <th className="px-4 py-3">Product</th>
@@ -200,23 +206,23 @@ export function ReleasesPage() {
                 <th className="px-4 py-3 text-right">Detail</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {loading ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-10 text-center text-slate-400">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-blue-600" />
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-primary" />
                   </td>
                 </tr>
               ) : filteredReleases.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-slate-500">
+                  <td colSpan={8} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
                     No releases found.
                   </td>
                 </tr>
               ) : (
                 filteredReleases.map((rel) => (
                   <tr key={rel.id} className="hover:bg-blue-50/30">
-                    <td className="px-4 py-3 font-medium text-slate-900">
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
                       <div className="flex items-center gap-2">
                         <span>v{rel.version}</span>
                         {rel.is_latest && <Badge variant="blue">Latest</Badge>}
@@ -227,7 +233,7 @@ export function ReleasesPage() {
                         {formatProductName(rel.product, products)}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{rel.title || "—"}</td>
+                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{rel.title || "—"}</td>
                     <td className="px-4 py-3">
                       <Badge variant={statusVariant(rel.status)}>{rel.status}</Badge>
                     </td>
@@ -236,26 +242,27 @@ export function ReleasesPage() {
                         {Object.keys(rel.platforms || {}).map((p) => (
                           <span
                             key={p}
-                            className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium capitalize text-slate-600"
+                            className="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-medium capitalize text-slate-600 dark:text-slate-400"
                           >
                             {p}
                           </span>
                         ))}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
                       {countDownloads(rel).toLocaleString()}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
+                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
                       {formatDateTime(rel.released_at)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="sm"
                           disabled={deletingId === rel.id}
                           onClick={() => void handleDelete(rel)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                          className="gap-1 border-rose-200 px-2.5 text-rose-600 hover:bg-rose-50"
                         >
                           {deletingId === rel.id ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -263,10 +270,10 @@ export function ReleasesPage() {
                             <Trash2 className="h-3.5 w-3.5" />
                           )}
                           Delete
-                        </button>
+                        </Button>
                         <Link
                           to={`/releases/${encodeURIComponent(rel.id)}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
                         >
                           Detail
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -279,7 +286,7 @@ export function ReleasesPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -10,12 +10,14 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Moon,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
   Receipt,
   ScrollText,
   Settings,
+  Sun,
   Tag,
   Terminal,
   Users,
@@ -23,6 +25,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useI18n, type TranslationKey } from "../context/I18nContext";
+import { useTheme } from "../context/ThemeContext";
 import { KodaLogoMark } from "./KodaLogo";
 
 const SIDEBAR_STORAGE_KEY = "koda_admin_sidebar_collapsed";
@@ -57,6 +60,7 @@ const UTILS_SUB_ITEMS: Array<{
 export function AdminLayout() {
   const { admin, logout } = useAuth();
   const { t } = useI18n();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const isUtilsActive = location.pathname.startsWith("/utils");
@@ -99,19 +103,24 @@ export function AdminLayout() {
   const renderSidebarContent = (isCollapsed: boolean, isMobile = false) => (
     <div className="flex h-full flex-col">
       <div
-        className={`flex h-16 items-center border-b border-blue-100 ${
+        className={`flex h-16 items-center border-b border-slate-200/70 dark:border-slate-800 ${
           isCollapsed ? "justify-center px-2" : "justify-between px-4"
         }`}
       >
         <Link
           to="/"
           onClick={() => isMobile && setMobileOpen(false)}
-          className="flex min-w-0 items-center gap-3"
+          className="group flex min-w-0 items-center gap-3"
         >
-          <KodaLogoMark className="h-8 w-8 shrink-0" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-blue-50 to-indigo-50 ring-1 ring-blue-100/80 transition group-hover:scale-105 dark:from-blue-950/60 dark:to-indigo-950/60 dark:ring-blue-800/60">
+            <KodaLogoMark className="h-7 w-7" />
+          </div>
           {!isCollapsed && (
-            <span className="truncate text-base font-bold tracking-tight text-slate-900">
-              koda <span className="text-blue-600">Admin</span>
+            <span className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              koda{" "}
+              <span className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-indigo-400">
+                Admin
+              </span>
             </span>
           )}
         </Link>
@@ -120,7 +129,7 @@ export function AdminLayout() {
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100"
+            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             aria-label="Close navigation"
           >
             <X className="h-5 w-5" />
@@ -128,7 +137,7 @@ export function AdminLayout() {
         )}
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-4">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         {NAV_ITEMS.map(({ to, labelKey, icon: Icon, end }) => {
           const label = t(labelKey);
           return (
@@ -139,16 +148,16 @@ export function AdminLayout() {
               title={isCollapsed ? label : undefined}
               onClick={() => isMobile && setMobileOpen(false)}
               className={({ isActive }) =>
-                `flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
+                `group flex items-center rounded-xl py-2.5 text-sm font-medium transition-all duration-150 ${
                   isCollapsed ? "justify-center px-2" : "gap-3 px-3"
                 } ${
                   isActive
-                    ? "bg-blue-50 text-blue-700"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    ? "bg-linear-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/25"
+                    : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                 }`
               }
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105" />
               {!isCollapsed && <span className="truncate">{label}</span>}
             </NavLink>
           );
@@ -167,21 +176,21 @@ export function AdminLayout() {
                 setUtilsOpen((o) => !o);
               }
             }}
-            className={`flex w-full items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
+            className={`group flex w-full items-center rounded-xl py-2.5 text-sm font-medium transition-all duration-150 ${
               isCollapsed ? "justify-center px-2" : "justify-between px-3"
             } ${
               isUtilsActive
-                ? "bg-blue-50 text-blue-700"
-                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                ? "bg-linear-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/25"
+                : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             }`}
           >
             <span className="flex min-w-0 items-center gap-3">
-              <Terminal className="h-4 w-4 shrink-0" />
+              <Terminal className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105" />
               {!isCollapsed && <span className="truncate">{t("nav.utils")}</span>}
             </span>
             {!isCollapsed && (
               <ChevronDown
-                className={`h-4 w-4 shrink-0 transition-transform ${
+                className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
                   utilsOpen ? "rotate-180" : ""
                 }`}
               />
@@ -196,10 +205,10 @@ export function AdminLayout() {
                   to={to}
                   onClick={() => isMobile && setMobileOpen(false)}
                   className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                    `flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-all duration-150 ${
                       isActive
-                        ? "bg-blue-50 text-blue-700"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        ? "bg-blue-50/90 text-blue-700 ring-1 ring-blue-100 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800/60"
+                        : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                     }`
                   }
                 >
@@ -213,12 +222,13 @@ export function AdminLayout() {
       </nav>
 
       {!isMobile && (
-        <div className="border-t border-slate-200 p-2.5">
+        <div className="border-t border-slate-200/70 p-3 dark:border-slate-800">
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
+            aria-label={isCollapsed ? t("nav.expandSidebar") : t("nav.minimizeSidebar")}
             title={isCollapsed ? t("nav.expandSidebar") : t("nav.minimizeSidebar")}
-            className={`flex w-full items-center rounded-lg py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 ${
+            className={`flex w-full items-center rounded-xl py-2 text-xs font-medium text-slate-500 transition-all hover:bg-slate-100/80 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white ${
               isCollapsed ? "justify-center px-2" : "gap-2.5 px-3"
             }`}
           >
@@ -237,11 +247,11 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50/40">
+    <div className="flex min-h-screen">
       {/* Desktop collapsible sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-blue-100 bg-white transition-[width] duration-200 lg:block ${
-          collapsed ? "w-16" : "w-60"
+        className={`hidden shrink-0 border-r border-slate-200/70 bg-white/80 shadow-[1px_0_24px_-14px_rgba(15,23,42,0.1)] backdrop-blur-xl transition-[width] duration-200 dark:border-slate-800 dark:bg-slate-900/80 lg:block ${
+          collapsed ? "w-[72px]" : "w-64"
         }`}
       >
         <div className="sticky top-0 h-screen">{renderSidebarContent(collapsed)}</div>
@@ -251,10 +261,10 @@ export function AdminLayout() {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs dark:bg-slate-950/60"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 w-64 bg-white shadow-xl">
+          <aside className="relative z-10 w-64 bg-white/95 shadow-2xl shadow-slate-900/15 backdrop-blur-xl dark:border-r dark:border-slate-800 dark:bg-slate-900/95">
             {renderSidebarContent(false, true)}
           </aside>
         </div>
@@ -263,12 +273,12 @@ export function AdminLayout() {
       {/* Main content column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-blue-100 bg-white/95 px-4 backdrop-blur-sm sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/70 bg-white/75 px-4 shadow-[0_1px_20px_-12px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/75 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="rounded-xl p-2 text-slate-600 transition hover:bg-slate-100/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
@@ -276,7 +286,7 @@ export function AdminLayout() {
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              className="hidden rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:inline-flex"
+              className="hidden rounded-xl p-2 text-slate-500 transition hover:bg-slate-100/80 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white lg:inline-flex"
               aria-label={collapsed ? "Expand sidebar" : "Minimize sidebar"}
               title={collapsed ? "Expand sidebar" : "Minimize sidebar"}
             >
@@ -286,50 +296,64 @@ export function AdminLayout() {
                 <PanelLeftClose className="h-4 w-4" />
               )}
             </button>
-            <span className="text-sm font-semibold text-slate-900 lg:hidden">
-              koda <span className="text-blue-600">Admin</span>
+            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 lg:hidden">
+              koda{" "}
+              <span className="bg-linear-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-indigo-400">
+                Admin
+              </span>
             </span>
           </div>
 
-          {/* Right side: Admin Name & Settings Dropdown */}
-          <div className="relative" ref={menuRef}>
+          {/* Right side: Theme Toggle & Admin Menu */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white/90 text-slate-600 shadow-xs transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            <div className="relative" ref={menuRef}>
             <button
               type="button"
               onClick={() => setUserMenuOpen((o) => !o)}
-              className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white py-1.5 pl-2 pr-3 text-left transition hover:bg-slate-50"
+              className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 py-1.5 pl-1.5 pr-3 text-left shadow-xs transition hover:border-slate-300/80 hover:bg-white hover:shadow-sm dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-slate-600 dark:hover:bg-slate-800"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-xs font-semibold text-white">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-blue-600 to-indigo-600 text-xs font-semibold text-white shadow-sm shadow-blue-600/25">
                 {initials}
               </div>
               <div className="hidden min-w-0 sm:block">
-                <p className="max-w-[160px] truncate text-sm font-medium text-slate-900">
+                <p className="max-w-[160px] truncate text-sm font-medium text-slate-900 dark:text-slate-100">
                   {admin?.name || "Admin"}
                 </p>
-                <p className="max-w-[160px] truncate text-[11px] text-slate-500">
+                <p className="max-w-[160px] truncate text-micro text-slate-500 dark:text-slate-400">
                   {admin?.role || "admin"}
                 </p>
               </div>
               <ChevronDown
-                className={`h-4 w-4 text-slate-400 transition-transform ${
+                className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
                   userMenuOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
 
             {userMenuOpen && (
-              <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
-                <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
-                  <p className="truncate text-sm font-semibold text-slate-900">
+              <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200/70 bg-white/95 shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95 dark:ring-slate-800">
+                <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/60">
+                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {admin?.name || "Admin"}
                   </p>
-                  <p className="truncate text-xs text-slate-500">{admin?.email}</p>
+                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">{admin?.email}</p>
                 </div>
 
                 <div className="p-1.5">
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-rose-600 hover:bg-rose-50"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:text-rose-400 dark:hover:bg-rose-950/60"
                   >
                     <LogOut className="h-4 w-4" />
                     {t("nav.signOut")}
@@ -337,6 +361,7 @@ export function AdminLayout() {
                 </div>
               </div>
             )}
+          </div>
           </div>
         </header>
 
@@ -347,7 +372,7 @@ export function AdminLayout() {
         {/* Mobile Bottom Navigation */}
         <nav
           aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-blue-100 bg-white/95 backdrop-blur-md lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200/70 bg-white/85 shadow-[0_-4px_20px_-10px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90 lg:hidden"
         >
           {NAV_ITEMS.slice(0, 5).map(({ to, labelKey, icon: Icon, end }) => (
             <NavLink
@@ -355,8 +380,8 @@ export function AdminLayout() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium transition-colors ${
-                  isActive ? "text-blue-600" : "text-slate-500 hover:text-slate-900"
+                `flex flex-col items-center justify-center gap-1 py-2 text-nano font-medium transition-colors ${
+                  isActive ? "text-primary" : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`
               }
             >
