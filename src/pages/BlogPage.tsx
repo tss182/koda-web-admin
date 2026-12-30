@@ -15,6 +15,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Table as TableIcon,
   Tag,
   Trash2,
   Upload,
@@ -34,6 +35,72 @@ function slugifyTitle(raw: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 200);
+}
+
+type TableAlign = "left" | "center" | "right";
+
+function splitMarkdownTableRow(line: string): string[] {
+  let trimmed = line.trim();
+  if (trimmed.startsWith("|")) trimmed = trimmed.slice(1);
+  if (trimmed.endsWith("|") && !trimmed.endsWith("\\|")) trimmed = trimmed.slice(0, -1);
+
+  const cells: string[] = [];
+  let current = "";
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === "\\" && trimmed[i + 1] === "|") {
+      current += "|";
+      i++;
+    } else if (ch === "|") {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function parseTableAlignments(separatorLine: string): TableAlign[] | null {
+  if (!separatorLine.includes("|")) return null;
+  const cells = splitMarkdownTableRow(separatorLine);
+  if (cells.length === 0) return null;
+  const aligns: TableAlign[] = [];
+  for (const cell of cells) {
+    const cleaned = cell.replace(/\s+/g, "");
+    if (!/^:?-{1,}:?$/.test(cleaned)) return null;
+    if (cleaned.startsWith(":") && cleaned.endsWith(":")) {
+      aligns.push("center");
+    } else if (cleaned.endsWith(":")) {
+      aligns.push("right");
+    } else {
+      aligns.push("left");
+    }
+  }
+  return aligns;
+}
+
+function escapeTableCell(value: string): string {
+  return value.replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim();
+}
+
+function buildMarkdownTable(headers: string[], rows: string[][], alignments: TableAlign[]): string {
+  const colCount = headers.length;
+  const headerLine = `| ${headers.map((h, i) => escapeTableCell(h) || `Column ${i + 1}`).join(" | ")} |`;
+  const sepLine = `| ${alignments
+    .slice(0, colCount)
+    .map((align) => {
+      if (align === "center") return ":---:";
+      if (align === "right") return "---:";
+      return "---";
+    })
+    .join(" | ")} |`;
+  const bodyLines = rows.map((row) => {
+    const cells = Array.from({ length: colCount }, (_, i) => escapeTableCell(row[i] ?? ""));
+    return `| ${cells.join(" | ")} |`;
+  });
+  return [headerLine, sepLine, ...bodyLines].join("\n");
 }
 
 function renderMarkdownPreview(markdown: string): string {
@@ -62,7 +129,14 @@ function renderMarkdownPreview(markdown: string): string {
     return html;
   };
 
-  for (const line of lines) {
+  const alignClass = (align: TableAlign) => {
+    if (align === "center") return "text-center";
+    if (align === "right") return "text-right";
+    return "text-left";
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (line.trim().startsWith("```")) {
       if (inCodeBlock) {
         out.push(
@@ -82,6 +156,46 @@ function renderMarkdownPreview(markdown: string): string {
     }
 
     const trimmed = line.trim();
+    const nextLine = lines[i + 1];
+    const alignments =
+      trimmed.includes("|") && nextLine !== undefined ? parseTableAlignments(nextLine) : null;
+
+    if (alignments) {
+      const headers = splitMarkdownTableRow(trimmed);
+      const colCount = Math.max(headers.length, alignments.length);
+      const bodyRows: string[][] = [];
+      i += 1; // skip separator line
+      while (i + 1 < lines.length) {
+        const candidate = lines[i + 1].trim();
+        if (!candidate || !candidate.includes("|")) break;
+        bodyRows.push(splitMarkdownTableRow(candidate));
+        i += 1;
+      }
+
+      const thead = `<thead class="bg-slate-100/80"><tr>${Array.from({ length: colCount }, (_, colIdx) => {
+        const align = alignments[colIdx] || "left";
+        return `<th class="border-b border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 ${alignClass(align)}">${formatInline(headers[colIdx] ?? "")}</th>`;
+      }).join("")}</tr></thead>`;
+
+      const tbody =
+        bodyRows.length > 0
+          ? `<tbody class="divide-y divide-slate-200 bg-white">${bodyRows
+              .map(
+                (row) =>
+                  `<tr class="hover:bg-slate-50/70">${Array.from({ length: colCount }, (_, colIdx) => {
+                    const align = alignments[colIdx] || "left";
+                    return `<td class="px-3 py-2 text-xs text-slate-700 ${alignClass(align)}">${formatInline(row[colIdx] ?? "")}</td>`;
+                  }).join("")}</tr>`,
+              )
+              .join("")}</tbody>`
+          : "";
+
+      out.push(
+        `<div class="my-4 overflow-x-auto rounded-xl border border-slate-200 bg-white"><table class="min-w-full border-collapse">${thead}${tbody}</table></div>`,
+      );
+      continue;
+    }
+
     if (!trimmed) {
       out.push('<div class="h-3"></div>');
     } else if (trimmed.startsWith("### ")) {
@@ -134,6 +248,15 @@ export function BlogPage() {
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingContentImage, setUploadingContentImage] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // Table builder modal state
+  const [tableModalOpen, setTableModalOpen] = useState(false);
+  const [tableHeaders, setTableHeaders] = useState<string[]>(["Header 1", "Header 2", "Header 3"]);
+  const [tableAlignments, setTableAlignments] = useState<TableAlign[]>(["left", "left", "left"]);
+  const [tableRows, setTableRows] = useState<string[][]>([
+    ["", "", ""],
+    ["", "", ""],
+  ]);
 
   const coverInputRef = useRef<HTMLInputElement>(null);
   const contentImageInputRef = useRef<HTMLInputElement>(null);
@@ -288,6 +411,57 @@ export function BlogPage() {
     } finally {
       setUploadingContentImage(false);
     }
+  };
+
+  const openTableBuilder = () => {
+    setTableHeaders(["Header 1", "Header 2", "Header 3"]);
+    setTableAlignments(["left", "left", "left"]);
+    setTableRows([
+      ["", "", ""],
+      ["", "", ""],
+    ]);
+    setTableModalOpen(true);
+  };
+
+  const handleAddTableColumn = () => {
+    setTableHeaders((prev) => [...prev, `Header ${prev.length + 1}`]);
+    setTableAlignments((prev) => [...prev, "left"]);
+    setTableRows((prev) => prev.map((row) => [...row, ""]));
+  };
+
+  const handleRemoveTableColumn = (colIndex: number) => {
+    if (tableHeaders.length <= 1) return;
+    setTableHeaders((prev) => prev.filter((_, i) => i !== colIndex));
+    setTableAlignments((prev) => prev.filter((_, i) => i !== colIndex));
+    setTableRows((prev) => prev.map((row) => row.filter((_, i) => i !== colIndex)));
+  };
+
+  const handleAddTableRow = () => {
+    setTableRows((prev) => [...prev, Array.from({ length: tableHeaders.length }, () => "")]);
+  };
+
+  const handleRemoveTableRow = (rowIndex: number) => {
+    if (tableRows.length <= 1) return;
+    setTableRows((prev) => prev.filter((_, i) => i !== rowIndex));
+  };
+
+  const handleCycleAlignment = (colIndex: number) => {
+    const order: TableAlign[] = ["left", "center", "right"];
+    setTableAlignments((prev) =>
+      prev.map((align, i) => {
+        if (i !== colIndex) return align;
+        const nextIdx = (order.indexOf(align) + 1) % order.length;
+        return order[nextIdx];
+      }),
+    );
+  };
+
+  const handleInsertTable = () => {
+    const markdownTable = buildMarkdownTable(tableHeaders, tableRows, tableAlignments);
+    const prefix = content.length > 0 && !content.endsWith("\n") ? "\n\n" : "\n";
+    insertAtCursor(`${prefix}${markdownTable}\n\n`);
+    setEditorTab("write");
+    setTableModalOpen(false);
   };
 
   const handleSave = async (targetStatus?: BlogPostStatus) => {
@@ -524,6 +698,15 @@ export function BlogPage() {
                     <div className="mx-1 h-4 w-px bg-slate-200" />
                     <button
                       type="button"
+                      onClick={openTableBuilder}
+                      title="Insert Table"
+                      className="inline-flex items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      <TableIcon className="h-3.5 w-3.5" />
+                      Insert Table
+                    </button>
+                    <button
+                      type="button"
                       disabled={uploadingContentImage}
                       onClick={() => contentImageInputRef.current?.click()}
                       className="inline-flex items-center gap-1.5 rounded bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
@@ -712,6 +895,167 @@ export function BlogPage() {
             </div>
           </div>
         </div>
+
+        {tableModalOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="table-builder-title"
+          >
+            <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <TableIcon className="h-4.5 w-4.5" />
+                  </div>
+                  <div>
+                    <h2 id="table-builder-title" className="text-base font-bold text-slate-900">
+                      Insert Table
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      {tableHeaders.length} columns × {tableRows.length} rows — inserted as Markdown table
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTableModalOpen(false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                  aria-label="Close table builder"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAddTableRow}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Row
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddTableColumn}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Column
+                  </button>
+                </div>
+                <span className="text-[11px] text-slate-500">
+                  Tip: Click alignment badge (L/C/R) to change column alignment
+                </span>
+              </div>
+
+              <div className="flex-1 overflow-auto p-5">
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="min-w-full border-collapse">
+                    <thead className="bg-slate-100/80">
+                      <tr>
+                        {tableHeaders.map((header, colIdx) => {
+                          const align = tableAlignments[colIdx] || "left";
+                          const alignLabel = align === "center" ? "C" : align === "right" ? "R" : "L";
+                          return (
+                            <th key={colIdx} className="min-w-[150px] border-r border-b border-slate-200 p-2 last:border-r-0">
+                              <div className="mb-1.5 flex items-center justify-between gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleCycleAlignment(colIdx)}
+                                  title={`Alignment: ${align} (click to cycle)`}
+                                  className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-600"
+                                >
+                                  {alignLabel}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={tableHeaders.length <= 1}
+                                  onClick={() => handleRemoveTableColumn(colIdx)}
+                                  title="Remove column"
+                                  className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                              <input
+                                type="text"
+                                value={header}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setTableHeaders((prev) => prev.map((h, i) => (i === colIdx ? val : h)));
+                                }}
+                                placeholder={`Header ${colIdx + 1}`}
+                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-blue-500 focus:outline-none"
+                              />
+                            </th>
+                          );
+                        })}
+                        <th className="w-10 border-b border-slate-200 bg-slate-100/80" />
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 bg-white">
+                      {tableRows.map((row, rowIdx) => (
+                        <tr key={rowIdx}>
+                          {tableHeaders.map((_h, colIdx) => (
+                            <td key={colIdx} className="border-r border-slate-200 p-2 last:border-r-0">
+                              <input
+                                type="text"
+                                value={row[colIdx] ?? ""}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setTableRows((prev) =>
+                                    prev.map((r, rIdx) =>
+                                      rIdx === rowIdx ? r.map((c, cIdx) => (cIdx === colIdx ? val : c)) : r,
+                                    ),
+                                  );
+                                }}
+                                placeholder={`Row ${rowIdx + 1}, Col ${colIdx + 1}`}
+                                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
+                              />
+                            </td>
+                          ))}
+                          <td className="p-2 text-center">
+                            <button
+                              type="button"
+                              disabled={tableRows.length <= 1}
+                              onClick={() => handleRemoveTableRow(rowIdx)}
+                              title="Remove row"
+                              className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3.5">
+                <button
+                  type="button"
+                  onClick={() => setTableModalOpen(false)}
+                  className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleInsertTable}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                >
+                  <TableIcon className="h-4 w-4" />
+                  Insert Table
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
