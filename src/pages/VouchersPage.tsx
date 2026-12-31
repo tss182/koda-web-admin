@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  Edit2,
-  Eye,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Search,
-  Tag,
-  Trash2,
-  Users,
-  X,
-} from "lucide-react";
+  LuCalendar,
+  LuChevronLeft,
+  LuChevronRight,
+  LuPen,
+  LuEye,
+  LuLoaderCircle,
+  LuPlus,
+  LuRefreshCw,
+  LuSearch,
+  LuTag,
+  LuTrash2,
+  LuUsers,
+  LuX,
+} from "react-icons/lu";
 import {
   Button,
   Card,
@@ -463,7 +463,7 @@ export function VouchersPage() {
             onClick={() => void loadData()}
             className="py-2"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <LuRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
           <Button
@@ -472,7 +472,7 @@ export function VouchersPage() {
             onClick={openCreateModal}
             className="px-4 py-2 shadow-sm"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <LuPlus className="h-3.5 w-3.5" />
             Create Voucher
           </Button>
         </div>
@@ -481,7 +481,7 @@ export function VouchersPage() {
       {/* Filters */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <LuSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
             type="text"
             value={search}
@@ -511,7 +511,7 @@ export function VouchersPage() {
       <Card padded={false} className="overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <LuLoaderCircle className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : vouchers.length === 0 ? (
           <div className="py-16 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -537,7 +537,7 @@ export function VouchersPage() {
                   <tr key={v.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <Tag className="h-3.5 w-3.5 text-primary" />
+                        <LuTag className="h-3.5 w-3.5 text-primary" />
                         <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{v.code}</span>
                       </div>
                       {v.description && (
@@ -630,14 +630,14 @@ export function VouchersPage() {
                         <span className="text-slate-400">All Users</span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
-                          <Users className="h-3 w-3" />
+                          <LuUsers className="h-3 w-3" />
                           {v.users.length} user(s)
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
                       <div className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3 text-slate-400" />
+                        <LuCalendar className="h-3 w-3 text-slate-400" />
                         <span>
                           {formatDate(v.start_date)} – {formatDate(v.end_date)}
                         </span>
@@ -663,7 +663,7 @@ export function VouchersPage() {
                           title="Detail"
                           aria-label={`View details for voucher ${v.code}`}
                         >
-                          <Eye className="h-4 w-4" />
+                          <LuEye className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
@@ -672,7 +672,7 @@ export function VouchersPage() {
                           title="Edit"
                           aria-label={`Edit voucher ${v.code}`}
                         >
-                          <Edit2 className="h-4 w-4" />
+                          <LuPen className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
@@ -681,7 +681,7 @@ export function VouchersPage() {
                           title="Delete"
                           aria-label={`Delete voucher ${v.code}`}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <LuTrash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </td>
@@ -729,7 +729,7 @@ export function VouchersPage() {
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               className="gap-1 px-2.5"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <LuChevronLeft className="h-3.5 w-3.5" />
               Prev
             </Button>
             <Button
@@ -740,7 +740,7 @@ export function VouchersPage() {
               className="gap-1 px-2.5"
             >
               Next
-              <ChevronRight className="h-3.5 w-3.5" />
+              <LuChevronRight className="h-3.5 w-3.5" />
             </Button>
           </div>
         </Card>
@@ -1029,7 +1029,7 @@ export function VouchersPage() {
                   Specific Users (Optional — leave empty to allow any user)
                 </label>
                 <div className="relative mt-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <LuSearch className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <Input
                     type="text"
                     inputSize="sm"
@@ -1039,7 +1039,7 @@ export function VouchersPage() {
                     className="py-2 pl-8 pr-3"
                   />
                   {searchingUsers && (
-                    <Loader2 className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-slate-400" />
+                    <LuLoaderCircle className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-slate-400" />
                   )}
                 </div>
 
@@ -1073,7 +1073,7 @@ export function VouchersPage() {
                           className="text-slate-400 hover:text-rose-600"
                           aria-label={`Remove ${u.email || u.name}`}
                         >
-                          <X className="h-3 w-3" />
+                          <LuX className="h-3 w-3" />
                         </button>
                       </span>
                     ))}
@@ -1097,7 +1097,7 @@ export function VouchersPage() {
                   disabled={saving}
                   className="px-4 py-2"
                 >
-                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {saving && <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />}
                   {editingVoucher ? "Save Changes" : "Create Voucher"}
                 </Button>
               </div>
@@ -1111,7 +1111,7 @@ export function VouchersPage() {
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-700 pb-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Tag className="h-4 w-4 text-primary" />
+                  <LuTag className="h-4 w-4 text-primary" />
                   <h2 className="font-mono text-lg font-bold text-slate-900 dark:text-slate-100">
                     {detailVoucher.code}
                   </h2>
@@ -1135,7 +1135,7 @@ export function VouchersPage() {
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                 aria-label="Close voucher details"
               >
-                <X className="h-5 w-5" />
+                <LuX className="h-5 w-5" />
               </button>
             </div>
 
@@ -1263,7 +1263,7 @@ export function VouchersPage() {
                         key={u.id}
                         className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800"
                       >
-                        <Users className="h-3 w-3" />
+                        <LuUsers className="h-3 w-3" />
                         <span>{u.name || u.email}</span>
                         {u.name && <span className="text-nano opacity-75">({u.email})</span>}
                       </span>
@@ -1287,7 +1287,7 @@ export function VouchersPage() {
 
                 {detailLoading ? (
                   <div className="flex items-center justify-center py-8 text-xs text-slate-500 dark:text-slate-400">
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-primary" />
+                    <LuLoaderCircle className="mr-2 h-4 w-4 animate-spin text-primary" />
                     Loading redemption history...
                   </div>
                 ) : !detailVoucher.redemptions || detailVoucher.redemptions.length === 0 ? (

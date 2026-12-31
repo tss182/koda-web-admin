@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Eye, Loader2, Receipt, Search, ShieldCheck, Users, X } from "lucide-react";
+import {
+  LuCircleCheck,
+  LuChevronDown,
+  LuChevronLeft,
+  LuChevronRight,
+  LuEye,
+  LuLoaderCircle,
+  LuReceipt,
+  LuSearch,
+  LuShieldCheck,
+  LuUsers,
+  LuX,
+} from "react-icons/lu";
 import {
   Badge,
   Button,
@@ -204,7 +216,7 @@ export function InvoicesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
-            <Receipt className="h-6 w-6 text-primary" />
+            <LuReceipt className="h-6 w-6 text-primary" />
             Invoices
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -218,7 +230,7 @@ export function InvoicesPage() {
         <div className="grid gap-3 md:grid-cols-5">
           {/* Search */}
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <LuSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               type="text"
               value={search}
@@ -239,18 +251,18 @@ export function InvoicesPage() {
               className="flex w-full items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100"
             >
               <span className="flex items-center gap-2 truncate">
-                <Users className="h-4 w-4 text-slate-400" />
+                <LuUsers className="h-4 w-4 text-slate-400" />
                 {selectedUsers.length === 0
                   ? "Filter by Users (All)"
                   : `${selectedUsers.length} user${selectedUsers.length > 1 ? "s" : ""} selected`}
               </span>
-              <ChevronDown className="h-4 w-4 text-slate-400" />
+              <LuChevronDown className="h-4 w-4 text-slate-400" />
             </button>
 
             {userDropdownOpen && (
               <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 shadow-lg">
                 <div className="relative mb-2">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <LuSearch className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <Input
                     inputSize="sm"
                     type="text"
@@ -263,7 +275,7 @@ export function InvoicesPage() {
                 <div className="max-h-56 space-y-0.5 overflow-y-auto">
                   {userLoading ? (
                     <div className="flex items-center justify-center py-4">
-                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                      <LuLoaderCircle className="h-4 w-4 animate-spin text-primary" />
                     </div>
                   ) : userOptions.length === 0 ? (
                     <p className="py-3 text-center text-xs text-slate-400">No users found</p>
@@ -357,7 +369,7 @@ export function InvoicesPage() {
                   aria-label={`Remove ${u.name || u.email}`}
                   className="rounded-full p-0.5 hover:bg-blue-100"
                 >
-                  <X className="h-3 w-3" />
+                  <LuX className="h-3 w-3" />
                 </button>
               </span>
             ))}
@@ -385,7 +397,7 @@ export function InvoicesPage() {
       <Card padded={false} className="overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center p-12">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <LuLoaderCircle className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : invoices.length === 0 ? (
           <div className="p-12 text-center text-sm text-slate-500 dark:text-slate-400">No invoices found.</div>
@@ -448,7 +460,7 @@ export function InvoicesPage() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         {inv.payment_method === "manual_confirmation" ? (
                           <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-micro font-semibold text-amber-800">
-                            <ShieldCheck className="h-3 w-3" />
+                            <LuShieldCheck className="h-3 w-3" />
                             Manual Confirmation
                           </span>
                         ) : (
@@ -474,7 +486,7 @@ export function InvoicesPage() {
                           }}
                           className="gap-1 px-2.5"
                         >
-                          <Eye className="h-3.5 w-3.5" />
+                          <LuEye className="h-3.5 w-3.5" />
                           Detail
                         </Button>
                         {inv.status === "pending" && (
@@ -490,7 +502,7 @@ export function InvoicesPage() {
                             }}
                             className="gap-1 px-2.5 font-semibold"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <LuCircleCheck className="h-3.5 w-3.5" />
                             Confirm
                           </Button>
                         )}
@@ -517,7 +529,7 @@ export function InvoicesPage() {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="gap-1 px-2.5"
               >
-                <ChevronLeft className="h-3.5 w-3.5" />
+                <LuChevronLeft className="h-3.5 w-3.5" />
                 Prev
               </Button>
               <Button
@@ -528,7 +540,7 @@ export function InvoicesPage() {
                 className="gap-1 px-2.5"
               >
                 Next
-                <ChevronRight className="h-3.5 w-3.5" />
+                <LuChevronRight className="h-3.5 w-3.5" />
               </Button>
             </div>
           </div>
@@ -606,7 +618,7 @@ export function InvoicesPage() {
                   <div className="mt-0.5 font-medium text-slate-900 dark:text-slate-100">
                     {detailTarget.payment_method === "manual_confirmation" ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-micro font-semibold text-amber-800">
-                        <ShieldCheck className="h-3 w-3" />
+                        <LuShieldCheck className="h-3 w-3" />
                         Manual Confirmation
                       </span>
                     ) : (
@@ -684,7 +696,7 @@ export function InvoicesPage() {
                   }}
                   className="gap-1.5 px-3.5 py-2 font-semibold"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <LuCircleCheck className="h-3.5 w-3.5" />
                   Confirm Invoice
                 </Button>
               )}
@@ -766,7 +778,7 @@ export function InvoicesPage() {
                   disabled={confirmBusy || !confirmPassword}
                   className="gap-1.5 rounded-xl px-4 py-2 font-semibold"
                 >
-                  {confirmBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {confirmBusy && <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />}
                   Confirm Invoice
                 </Button>
               </div>

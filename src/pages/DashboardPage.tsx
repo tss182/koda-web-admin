@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Activity,
-  ArrowUpRight,
-  Boxes,
-  Calendar,
-  Crown,
-  Download,
-  Eye,
-  Globe,
-  Laptop,
-  Layers,
-  Monitor,
-  RefreshCw,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+  LuActivity,
+  LuArrowUpRight,
+  LuBoxes,
+  LuCalendar,
+  LuCrown,
+  LuDownload,
+  LuEye,
+  LuGlobe,
+  LuLaptop,
+  LuLayers,
+  LuMonitor,
+  LuRefreshCw,
+  LuTrendingUp,
+  LuUsers,
+} from "react-icons/lu";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
@@ -244,7 +244,7 @@ export function DashboardPage() {
             ))}
           </div>
           <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-900">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+            <LuCalendar className="h-3.5 w-3.5 text-slate-400" />
             <input
               type="date"
               value={startDate}
@@ -265,7 +265,7 @@ export function DashboardPage() {
             onClick={() => void loadDashboard(startDate, endDate, productFilter)}
             className="gap-1 px-2.5 py-1.5"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <LuRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             {t("common.refresh")}
           </Button>
         </div>
@@ -283,7 +283,7 @@ export function DashboardPage() {
           <section className="space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/40 p-3 dark:border-slate-800/80 dark:bg-slate-900/40 xl:col-span-5">
             <div className="flex items-center gap-2">
               <span className="rounded-lg bg-indigo-50 p-1.5 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
-                <Boxes className="h-3.5 w-3.5" />
+                <LuBoxes className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
                 <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100">Product Catalog</h2>
@@ -320,7 +320,7 @@ export function DashboardPage() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="rounded-lg bg-sky-50 p-1.5 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400">
-                <Globe className="h-3.5 w-3.5" />
+                <LuGlobe className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
                 <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100">{t("dashboard.sectionWeb")}</h2>
@@ -341,7 +341,7 @@ export function DashboardPage() {
                   </span>
                   <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                    <Activity className="h-3.5 w-3.5" />
+                    <LuActivity className="h-3.5 w-3.5" />
                   </span>
                 </div>
                 <p className="mt-1 text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
@@ -354,7 +354,7 @@ export function DashboardPage() {
                   <span className="text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t("dashboard.todayVisitors")}
                   </span>
-                  <Eye className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                  <LuEye className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
                 </div>
                 <p className="mt-1 text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
                   {loading ? "—" : (data?.summary.today_visitors ?? 0).toLocaleString()}
@@ -379,7 +379,7 @@ export function DashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="rounded-lg bg-teal-50 p-1.5 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400">
-              <Monitor className="h-4 w-4" />
+              <LuMonitor className="h-4 w-4" />
             </span>
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -413,7 +413,7 @@ export function DashboardPage() {
               <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Today DAU
               </span>
-              <Laptop className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
+              <LuLaptop className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
             </div>
             <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {loading ? "—" : (data?.summary.today_desktop ?? 0).toLocaleString()}
@@ -425,7 +425,7 @@ export function DashboardPage() {
               <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Downloads
               </span>
-              <Download className="h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-400" />
+              <LuDownload className="h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-400" />
             </div>
             <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {loading ? "—" : (data?.summary.total_downloads ?? 0).toLocaleString()}
@@ -437,7 +437,7 @@ export function DashboardPage() {
               <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Workspaces
               </span>
-              <Layers className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+              <LuLayers className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
             </div>
             <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {loading ? "—" : (data?.summary.total_workspaces ?? 0).toLocaleString()}
@@ -449,7 +449,7 @@ export function DashboardPage() {
               <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Users
               </span>
-              <Users className="h-3.5 w-3.5 shrink-0 text-primary dark:text-blue-400" />
+              <LuUsers className="h-3.5 w-3.5 shrink-0 text-primary dark:text-blue-400" />
             </div>
             <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {loading ? "—" : (data?.summary.total_users ?? 0).toLocaleString()}
@@ -461,7 +461,7 @@ export function DashboardPage() {
               <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Pro Users
               </span>
-              <Crown className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <LuCrown className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
             </div>
             <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {loading ? "—" : (data?.summary.pro_users ?? 0).toLocaleString()}
@@ -473,7 +473,7 @@ export function DashboardPage() {
               <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Free Users
               </span>
-              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <LuArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
             </div>
             <p className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {loading ? "—" : (data?.summary.free_users ?? 0).toLocaleString()}
@@ -485,7 +485,7 @@ export function DashboardPage() {
               <span className="truncate text-nano font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Revenue
               </span>
-              <TrendingUp className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <LuTrendingUp className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             </div>
             <p className="mt-1 truncate text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400" title={formatCurrencyIDR(totalRevenue)}>
               {loading ? "—" : formatCurrencyIDR(totalRevenue)}

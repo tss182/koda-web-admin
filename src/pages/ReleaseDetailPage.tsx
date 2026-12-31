@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft,
-  Check,
-  CheckCircle2,
-  Copy,
-  Download,
-  History,
-  Loader2,
-  Package,
-  Pencil,
-  RefreshCw,
-  Save,
-  Trash2,
-  X,
-  XCircle,
-} from "lucide-react";
+  LuArrowLeft,
+  LuCheck,
+  LuCircleCheck,
+  LuCopy,
+  LuDownload,
+  LuHistory,
+  LuLoaderCircle,
+  LuPackage,
+  LuPencil,
+  LuRefreshCw,
+  LuSave,
+  LuTrash2,
+  LuX,
+  LuCircleX,
+} from "react-icons/lu";
 import { Badge, Button, Card, statusVariant, Textarea } from "../components/ui";
 import { adminApi, ApiError } from "../lib/api";
 import { formatBytes, formatDateTime } from "../lib/format";
@@ -190,7 +190,7 @@ export function ReleaseDetailPage() {
           to="/releases"
           className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <LuArrowLeft className="h-3.5 w-3.5" />
           Back to Releases
         </Link>
 
@@ -217,7 +217,7 @@ export function ReleaseDetailPage() {
               }}
               className="gap-1.5 border-rose-200 py-2 text-rose-600 hover:bg-rose-50 dark:border-rose-800/60 dark:text-rose-400 dark:hover:bg-rose-950/50"
             >
-              {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+              {deleting ? <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <LuTrash2 className="h-3.5 w-3.5" />}
               Delete Release
             </Button>
           )}
@@ -227,7 +227,7 @@ export function ReleaseDetailPage() {
             onClick={() => void loadDetail()}
             className="gap-1.5 py-2"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <LuRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
         </div>
@@ -241,7 +241,7 @@ export function ReleaseDetailPage() {
 
       {loading ? (
         <Card padded={false} className="flex items-center justify-center p-16">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <LuLoaderCircle className="h-6 w-6 animate-spin text-primary" />
         </Card>
       ) : !release ? (
         <Card padded={false} className="p-12 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -254,7 +254,7 @@ export function ReleaseDetailPage() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-3.5">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary dark:bg-blue-500/15 dark:text-blue-400">
-                  <Package className="h-6 w-6" />
+                  <LuPackage className="h-6 w-6" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -295,9 +295,9 @@ export function ReleaseDetailPage() {
                         aria-label="Save release date"
                       >
                         {releasedAtSaving ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <Check className="h-3.5 w-3.5" />
+                          <LuCheck className="h-3.5 w-3.5" />
                         )}
                       </button>
                       <button
@@ -312,7 +312,7 @@ export function ReleaseDetailPage() {
                         title="Cancel"
                         aria-label="Cancel"
                       >
-                        <X className="h-3.5 w-3.5" />
+                        <LuX className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   ) : (
@@ -332,7 +332,7 @@ export function ReleaseDetailPage() {
                         title="Edit release date"
                         aria-label="Edit release date"
                       >
-                        <Pencil className="h-3 w-3" />
+                        <LuPencil className="h-3 w-3" />
                       </button>
                     </div>
                   )}
@@ -357,7 +357,7 @@ export function ReleaseDetailPage() {
                     }}
                     className="gap-1.5 rounded-lg"
                   >
-                    <Pencil className="h-3 w-3" />
+                    <LuPencil className="h-3 w-3" />
                     Edit
                   </Button>
                 )}
@@ -396,7 +396,7 @@ export function ReleaseDetailPage() {
                       }}
                       className="gap-1.5"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <LuX className="h-3.5 w-3.5" />
                       Cancel
                     </Button>
                     <Button
@@ -407,9 +407,9 @@ export function ReleaseDetailPage() {
                       className="gap-1.5 px-3.5"
                     >
                       {changelogSaving ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Save className="h-3.5 w-3.5" />
+                        <LuSave className="h-3.5 w-3.5" />
                       )}
                       Save Changelog
                     </Button>
@@ -473,7 +473,7 @@ export function ReleaseDetailPage() {
                                   rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-primary hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-400 dark:hover:bg-blue-500/10"
                                 >
-                                  <Download className="h-3.5 w-3.5" />
+                                  <LuDownload className="h-3.5 w-3.5" />
                                   Download
                                 </a>
                               </div>
@@ -488,9 +488,9 @@ export function ReleaseDetailPage() {
                                     aria-label="Copy SHA-256"
                                   >
                                     {copiedId === d.id ? (
-                                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                      <LuCheck className="h-3.5 w-3.5 text-emerald-600" />
                                     ) : (
-                                      <Copy className="h-3.5 w-3.5" />
+                                      <LuCopy className="h-3.5 w-3.5" />
                                     )}
                                   </button>
                                 </div>
@@ -549,7 +549,7 @@ export function ReleaseDetailPage() {
                     onClick={() => void handleReview("reject")}
                     className="flex-1 gap-1.5 border-rose-200 px-3.5 py-2 text-rose-700 hover:bg-rose-50 dark:border-rose-800/60 dark:text-rose-400 dark:hover:bg-rose-950/50"
                   >
-                    <XCircle className="h-4 w-4" />
+                    <LuCircleX className="h-4 w-4" />
                     Reject
                   </Button>
                   <Button
@@ -559,7 +559,7 @@ export function ReleaseDetailPage() {
                     onClick={() => void handleReview("approve")}
                     className="flex-1 gap-1.5 bg-emerald-600 px-3.5 py-2 hover:bg-emerald-700"
                   >
-                    <CheckCircle2 className="h-4 w-4" />
+                    <LuCircleCheck className="h-4 w-4" />
                     Approve
                   </Button>
                 </div>
@@ -568,7 +568,7 @@ export function ReleaseDetailPage() {
 
               <Card>
                 <div className="mb-4 flex items-center gap-2">
-                  <History className="h-4 w-4 text-slate-400" />
+                  <LuHistory className="h-4 w-4 text-slate-400" />
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Review History</h2>
                 </div>
                 {!release.histories || release.histories.length === 0 ? (

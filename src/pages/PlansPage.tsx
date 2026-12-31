@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  CheckCircle2,
-  Crown,
-  Gift,
-  Layers,
-  Loader2,
-  Lock,
-  Pencil,
-  Power,
-  RefreshCw,
-  Sparkles,
-  X,
-} from "lucide-react";
+  LuCircleCheck,
+  LuCrown,
+  LuGift,
+  LuLayers,
+  LuLoaderCircle,
+  LuLock,
+  LuPencil,
+  LuPower,
+  LuRefreshCw,
+  LuSparkles,
+  LuX,
+} from "react-icons/lu";
 import { Badge, Button, Card, Input, Modal, statusVariant, Textarea } from "../components/ui";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
@@ -444,10 +444,10 @@ export function PlansPage() {
     }
   };
 
-  const tabs: Array<{ key: PlanTab; label: string; icon: typeof Gift }> = [
-    { key: "free", label: t("plans.tabFree"), icon: Gift },
-    { key: "pro", label: t("plans.tabPro"), icon: Crown },
-    { key: "all", label: t("plans.tabAll"), icon: Sparkles },
+  const tabs: Array<{ key: PlanTab; label: string; icon: typeof LuGift }> = [
+    { key: "free", label: t("plans.tabFree"), icon: LuGift },
+    { key: "pro", label: t("plans.tabPro"), icon: LuCrown },
+    { key: "all", label: t("plans.tabAll"), icon: LuSparkles },
   ];
 
   const renderPriceBox = (label: string, pricing: AdminPlanPricing | null) => {
@@ -503,7 +503,7 @@ export function PlansPage() {
           onClick={() => void loadData()}
           className="py-2"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          <LuRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </div>
@@ -542,18 +542,18 @@ export function PlansPage() {
       {successMsg && (
         <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4" />
+            <LuCircleCheck className="h-4 w-4" />
             {successMsg}
           </span>
           <button type="button" onClick={() => setSuccessMsg(null)} aria-label="Dismiss notification" className="text-emerald-600 hover:text-emerald-800">
-            <X className="h-4 w-4" />
+            <LuX className="h-4 w-4" />
           </button>
         </div>
       )}
 
       {loading && plans.length === 0 ? (
         <Card padded={false} className="flex items-center justify-center py-16 text-sm text-slate-500 dark:text-slate-400">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin text-primary" />
+          <LuLoaderCircle className="mr-2 h-5 w-5 animate-spin text-primary" />
           Loading plans...
         </Card>
       ) : (
@@ -562,7 +562,7 @@ export function PlansPage() {
           {activeTab === "free" && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
-                <Lock className="h-4 w-4 shrink-0" />
+                <LuLock className="h-4 w-4 shrink-0" />
                 <span>{t("plans.freeHint")}</span>
               </div>
 
@@ -582,7 +582,7 @@ export function PlansPage() {
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
-                                <Gift className="h-4 w-4" />
+                                <LuGift className="h-4 w-4" />
                               </span>
                               <div>
                                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">{prod.name}</h2>
@@ -608,7 +608,7 @@ export function PlansPage() {
                             <div className="text-xl font-extrabold text-emerald-900 dark:text-emerald-200">Rp 0</div>
                           </div>
                           <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-nano font-semibold text-emerald-700 shadow-xs dark:bg-slate-900 dark:text-emerald-400">
-                            <Lock className="h-3 w-3" />
+                            <LuLock className="h-3 w-3" />
                             Auto Rp 0
                           </span>
                         </div>
@@ -621,7 +621,7 @@ export function PlansPage() {
                             <ul className="mt-1.5 space-y-1">
                               {plan.features.map((feat) => (
                                 <li key={feat} className="flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-                                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                                  <LuCircleCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                                   <span>{feat}</span>
                                 </li>
                               ))}
@@ -639,7 +639,7 @@ export function PlansPage() {
                           onClick={() => openFreeModal(prod.code, prod.name, plan)}
                           className="flex-1 bg-slate-900 py-2 font-semibold hover:bg-slate-800"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <LuPencil className="h-3.5 w-3.5" />
                           {plan ? t("plans.edit") : t("plans.setup")}
                         </Button>
                         {plan && (
@@ -657,9 +657,9 @@ export function PlansPage() {
                             aria-label={plan.is_active ? t("plans.deactivate") : t("plans.activate")}
                           >
                             {togglingId === plan.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                              <Power className="h-3.5 w-3.5" />
+                              <LuPower className="h-3.5 w-3.5" />
                             )}
                           </Button>
                         )}
@@ -675,7 +675,7 @@ export function PlansPage() {
           {activeTab === "pro" && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300">
-                <Crown className="h-4 w-4 shrink-0" />
+                <LuCrown className="h-4 w-4 shrink-0" />
                 <span>{t("plans.proHint")}</span>
               </div>
 
@@ -696,7 +696,7 @@ export function PlansPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2.5">
                             <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-primary dark:bg-blue-500/15 dark:text-blue-400">
-                              <Crown className="h-4 w-4" />
+                              <LuCrown className="h-4 w-4" />
                             </span>
                             <div>
                               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{prod.name}</h2>
@@ -742,7 +742,7 @@ export function PlansPage() {
                           onClick={() => openProModal(prod.code, prod.name, plan)}
                           className="flex-1 px-3.5 py-2 font-semibold"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <LuPencil className="h-3.5 w-3.5" />
                           {plan ? t("plans.edit") : t("plans.setup")}
                         </Button>
                         {plan && (
@@ -758,9 +758,9 @@ export function PlansPage() {
                             }`}
                           >
                             {togglingId === plan.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                             ) : (
-                              <Power className="h-3.5 w-3.5" />
+                              <LuPower className="h-3.5 w-3.5" />
                             )}
                             {plan.is_active ? t("plans.deactivate") : t("plans.activate")}
                           </Button>
@@ -777,7 +777,7 @@ export function PlansPage() {
           {activeTab === "all" && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs text-indigo-800 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300">
-                <Sparkles className="h-4 w-4 shrink-0" />
+                <LuSparkles className="h-4 w-4 shrink-0" />
                 <span>{t("plans.allHint")}</span>
               </div>
 
@@ -792,7 +792,7 @@ export function PlansPage() {
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
                   <div className="flex items-center gap-3">
                     <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
-                      <Sparkles className="h-5 w-5" />
+                      <LuSparkles className="h-5 w-5" />
                     </span>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -831,7 +831,7 @@ export function PlansPage() {
                       onClick={openAllModal}
                       className="bg-indigo-600 px-4 py-2 font-semibold hover:bg-indigo-700"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <LuPencil className="h-3.5 w-3.5" />
                       {allBundlePlan ? t("plans.edit") : t("plans.setup")}
                     </Button>
                     {allBundlePlan && (
@@ -847,9 +847,9 @@ export function PlansPage() {
                         }`}
                       >
                         {togglingId === allBundlePlan.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <Power className="h-3.5 w-3.5" />
+                          <LuPower className="h-3.5 w-3.5" />
                         )}
                         {allBundlePlan.is_active ? t("plans.deactivate") : t("plans.activate")}
                       </Button>
@@ -870,7 +870,7 @@ export function PlansPage() {
                     <ul className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
                       {allBundlePlan.features.map((feat) => (
                         <li key={feat} className="flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                          <LuCircleCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500" />
                           <span>{feat}</span>
                         </li>
                       ))}
@@ -884,7 +884,7 @@ export function PlansPage() {
               {otherPlans.length > 0 && (
                 <Card padded={false} className="bg-slate-50/70 p-4 dark:bg-slate-800/40">
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    <Layers className="h-3.5 w-3.5" />
+                    <LuLayers className="h-3.5 w-3.5" />
                     Other legacy plans
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -936,7 +936,7 @@ export function PlansPage() {
                     <div className="text-lg font-extrabold text-emerald-900">Rp 0</div>
                   </div>
                   <span className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-slate-900 px-2.5 py-1 text-micro font-semibold text-emerald-700 shadow-xs">
-                    <Lock className="h-3.5 w-3.5" />
+                    <LuLock className="h-3.5 w-3.5" />
                     {t("plans.freePriceLocked")}
                   </span>
                 </div>
@@ -1094,7 +1094,7 @@ export function PlansPage() {
                   disabled={saving}
                   className="px-4 py-2 font-semibold"
                 >
-                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {saving && <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />}
                   {t("plans.savePlan")}
                 </Button>
               </div>

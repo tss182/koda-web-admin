@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Ban, CheckCircle2, ChevronLeft, ChevronRight, Crown, Loader2, RefreshCw, Search, ShieldCheck, User } from "lucide-react";
+import {
+  LuBan,
+  LuCircleCheck,
+  LuChevronLeft,
+  LuChevronRight,
+  LuCrown,
+  LuLoaderCircle,
+  LuRefreshCw,
+  LuSearch,
+  LuShieldCheck,
+  LuUser,
+} from "react-icons/lu";
 import {
   Badge,
   Button,
@@ -286,7 +297,7 @@ export function UsersPage() {
           onClick={() => void loadUsers()}
           className="gap-1.5 self-start py-2"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          <LuRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {t("common.refresh")}
         </Button>
       </div>
@@ -295,7 +306,7 @@ export function UsersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <form onSubmit={handleSearch} className="flex flex-1 gap-2 sm:max-w-sm">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <LuSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               type="text"
               value={searchInput}
@@ -348,7 +359,7 @@ export function UsersPage() {
       <div className="space-y-3 md:hidden">
         {loading ? (
           <Card padded={false} className="flex items-center justify-center p-10">
-            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <LuLoaderCircle className="h-5 w-5 animate-spin text-primary" />
           </Card>
         ) : users.length === 0 ? (
           <Card padded={false} className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -407,7 +418,7 @@ export function UsersPage() {
               {loading ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin" />
+                    <LuLoaderCircle className="mx-auto h-5 w-5 animate-spin" />
                   </td>
                 </tr>
               ) : users.length === 0 ? (
@@ -426,7 +437,7 @@ export function UsersPage() {
                     <td className="px-4 py-3">
                       {u.email_verified ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <LuCircleCheck className="h-3.5 w-3.5" />
                           Yes
                         </span>
                       ) : (
@@ -501,7 +512,7 @@ export function UsersPage() {
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               className="gap-1 px-2.5"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <LuChevronLeft className="h-3.5 w-3.5" />
               Prev
             </Button>
             <Button
@@ -512,7 +523,7 @@ export function UsersPage() {
               className="gap-1 px-2.5"
             >
               Next
-              <ChevronRight className="h-3.5 w-3.5" />
+              <LuChevronRight className="h-3.5 w-3.5" />
             </Button>
           </div>
         </Card>
@@ -530,7 +541,7 @@ export function UsersPage() {
           className="max-h-[92vh] max-w-3xl"
           title={
             <span className="flex items-center gap-2.5">
-              <User className="h-5 w-5 shrink-0 text-primary" />
+              <LuUser className="h-5 w-5 shrink-0 text-primary" />
               <span className="truncate">
                 {detail ? detail.user.name || detail.user.email : "Loading user..."}
               </span>
@@ -540,7 +551,7 @@ export function UsersPage() {
         >
             {detailLoading || !detail ? (
               <div className="flex items-center justify-center p-12">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                <LuLoaderCircle className="h-6 w-6 animate-spin text-primary" />
               </div>
             ) : (
               <div className="space-y-6 p-6">
@@ -674,7 +685,7 @@ export function UsersPage() {
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Crown className="h-4 w-4 text-primary dark:text-blue-400" />
+                      <LuCrown className="h-4 w-4 text-primary dark:text-blue-400" />
                       <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {detail.user.plan === "pro" ? t("users.extendPro") : t("users.upgradeToPro")}
                       </h3>
@@ -795,7 +806,7 @@ export function UsersPage() {
                       disabled={proSubmitting}
                       className="gap-1.5 border-primary px-4 py-2 text-primary hover:bg-blue-50"
                     >
-                      {proSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {proSubmitting && <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />}
                       {detail.user.plan === "pro" ? t("users.extendProBtn") : t("users.activatePro")}
                     </Button>
                   </div>
@@ -807,7 +818,7 @@ export function UsersPage() {
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-sm font-semibold text-rose-800">
-                          <Ban className="h-4 w-4 text-rose-600" />
+                          <LuBan className="h-4 w-4 text-rose-600" />
                           <span>
                             {detail.user.banned_until
                               ? `Temporarily Banned until ${formatDateTime(detail.user.banned_until)}`
@@ -828,9 +839,9 @@ export function UsersPage() {
                         className="gap-1.5 border-emerald-600 px-3.5 py-2 text-emerald-700 hover:bg-emerald-50"
                       >
                         {banSubmitting ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <ShieldCheck className="h-3.5 w-3.5" />
+                          <LuShieldCheck className="h-3.5 w-3.5" />
                         )}
                         Unban User
                       </Button>
@@ -853,7 +864,7 @@ export function UsersPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Ban className="h-4 w-4 text-rose-600" />
+                        <LuBan className="h-4 w-4 text-rose-600" />
                         <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Ban User</h3>
                       </div>
                       <span className="text-micro font-medium text-slate-500 dark:text-slate-400">
@@ -944,7 +955,7 @@ export function UsersPage() {
                         disabled={banSubmitting || !banApproved || !banReason.trim()}
                         className="gap-1.5 px-4 py-2"
                       >
-                        {banSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {banSubmitting && <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />}
                         Confirm Ban
                       </Button>
                     </div>

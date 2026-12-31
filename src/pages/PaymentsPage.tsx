@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Check,
-  CreditCard,
-  FolderPlus,
-  GripVertical,
-  Loader2,
-  Pencil,
-  RefreshCw,
-  Trash2,
-  X,
-} from "lucide-react";
+  LuCheck,
+  LuCreditCard,
+  LuFolderPlus,
+  LuGripVertical,
+  LuLoaderCircle,
+  LuPencil,
+  LuRefreshCw,
+  LuTrash2,
+  LuX,
+} from "react-icons/lu";
 import { useI18n } from "../context/I18nContext";
 import { Button, Card, Input, Select } from "../components/ui";
 import { adminApi, ApiError } from "../lib/api";
@@ -479,14 +479,14 @@ export function PaymentsPage() {
 
           {saveStatus === "saving" && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 dark:border-blue-800/60 dark:bg-blue-500/15 dark:text-blue-300">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
               {t("payments.saving")}
             </span>
           )}
 
           {saveStatus === "saved" && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-500/15 dark:text-emerald-300">
-              <Check className="h-3.5 w-3.5" />
+              <LuCheck className="h-3.5 w-3.5" />
               {t("payments.autoSaved")}
             </span>
           )}
@@ -508,7 +508,7 @@ export function PaymentsPage() {
             onClick={() => void loadPayments()}
             className="gap-1.5 py-2"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <LuRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             {t("common.refresh")}
           </Button>
         </div>
@@ -521,7 +521,7 @@ export function PaymentsPage() {
           className="flex flex-col gap-2 sm:flex-row sm:items-center"
         >
           <div className="flex flex-1 items-center gap-2">
-            <FolderPlus className="h-4 w-4 shrink-0 text-slate-400" />
+            <LuFolderPlus className="h-4 w-4 shrink-0 text-slate-400" />
             <Input
               type="text"
               inputSize="sm"
@@ -537,7 +537,7 @@ export function PaymentsPage() {
             disabled={creatingGroup || !newGroupName.trim()}
             className="gap-1.5 bg-slate-900 px-4 hover:bg-slate-800 dark:bg-primary dark:text-white dark:hover:bg-blue-600"
           >
-            {creatingGroup ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FolderPlus className="h-3.5 w-3.5" />}
+            {creatingGroup ? <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <LuFolderPlus className="h-3.5 w-3.5" />}
             Add Group
           </Button>
         </form>
@@ -551,11 +551,11 @@ export function PaymentsPage() {
 
       {loading ? (
         <Card padded={false} className="flex items-center justify-center rounded-xl p-12">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <LuLoaderCircle className="h-6 w-6 animate-spin text-primary" />
         </Card>
       ) : methods.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
-          <CreditCard className="mb-3 h-8 w-8 text-slate-300 dark:text-slate-600" />
+          <LuCreditCard className="mb-3 h-8 w-8 text-slate-300 dark:text-slate-600" />
           <p className="text-sm font-medium text-slate-700 dark:text-slate-300">No payment methods returned</p>
         </div>
       ) : (
@@ -631,7 +631,7 @@ export function PaymentsPage() {
                         title="Drag to reorder group"
                         className="cursor-grab rounded p-1 text-slate-400 hover:bg-white hover:text-slate-600 active:cursor-grabbing dark:hover:bg-slate-800 dark:hover:text-slate-200"
                       >
-                        <GripVertical className="h-4 w-4" />
+                        <LuGripVertical className="h-4 w-4" />
                       </span>
                     )}
 
@@ -650,7 +650,7 @@ export function PaymentsPage() {
                           onClick={() => void handleRenameGroup(section.group!)}
                           className="rounded-lg bg-primary p-1.5 text-white hover:bg-blue-700"
                         >
-                          <Check className="h-3.5 w-3.5" />
+                          <LuCheck className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
@@ -660,7 +660,7 @@ export function PaymentsPage() {
                           }}
                           className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
                         >
-                          <X className="h-3.5 w-3.5" />
+                          <LuX className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     ) : (
@@ -677,7 +677,7 @@ export function PaymentsPage() {
                               title="Rename group"
                               className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                             >
-                              <Pencil className="h-3.5 w-3.5" />
+                              <LuPencil className="h-3.5 w-3.5" />
                             </button>
                             <button
                               type="button"
@@ -686,7 +686,7 @@ export function PaymentsPage() {
                               title="Delete group"
                               className="rounded p-1 text-slate-400 hover:bg-white hover:text-rose-600 dark:hover:bg-slate-800 dark:hover:text-rose-400"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <LuTrash2 className="h-3.5 w-3.5" />
                             </button>
                           </>
                         )}
@@ -839,7 +839,7 @@ export function PaymentsPage() {
                                   : "border-slate-300 bg-white text-transparent hover:border-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-slate-500"
                               }`}
                             >
-                              <Check className="h-3 w-3" />
+                              <LuCheck className="h-3 w-3" />
                             </button>
                           </div>
 

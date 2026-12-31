@@ -1,28 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft,
-  Bold,
-  Code,
-  Edit3,
-  Eye,
-  FileText,
-  Heading2,
-  Heading3,
-  ImagePlus,
-  Italic,
-  Link as LinkIcon,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Search,
-  Table as TableIcon,
-  Tag,
-  Trash2,
-  Upload,
-  User,
-  X,
-} from "lucide-react";
+  LuArrowLeft,
+  LuBold,
+  LuCode,
+  LuPenLine,
+  LuEye,
+  LuFileText,
+  LuHeading2,
+  LuHeading3,
+  LuImagePlus,
+  LuItalic,
+  LuLink as LinkIcon,
+  LuLoaderCircle,
+  LuPlus,
+  LuRefreshCw,
+  LuSearch,
+  LuTable as TableIcon,
+  LuTag,
+  LuTrash2,
+  LuUpload,
+  LuUser,
+  LuX,
+} from "react-icons/lu";
 import { Badge, Button, Card, Input, Select, Textarea } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { adminApi, resolveMediaUrl } from "../lib/api";
@@ -592,7 +592,7 @@ export function BlogPage() {
               onClick={() => setMode("list")}
               className="px-3"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <LuArrowLeft className="h-4 w-4" />
               Back
             </Button>
             <div>
@@ -600,7 +600,7 @@ export function BlogPage() {
                 {editingId ? "Edit Blog Post" : "New Blog Post"}
               </h1>
               <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                <User className="h-3.5 w-3.5 text-primary" />
+                <LuUser className="h-3.5 w-3.5 text-primary" />
                 <span>
                   Author: <strong className="text-slate-700 dark:text-slate-300">{authorName}</strong> (from login)
                 </span>
@@ -633,7 +633,7 @@ export function BlogPage() {
               onClick={() => void handleSave("published")}
               className="font-semibold"
             >
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              {saving && <LuLoaderCircle className="h-4 w-4 animate-spin" />}
               {editingId ? "Save & Publish" : "Publish Post"}
             </Button>
           </div>
@@ -703,7 +703,7 @@ export function BlogPage() {
                       aria-label="Heading 2"
                       className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
-                      <Heading2 className="h-4 w-4" />
+                      <LuHeading2 className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
@@ -712,7 +712,7 @@ export function BlogPage() {
                       aria-label="Heading 3"
                       className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
-                      <Heading3 className="h-4 w-4" />
+                      <LuHeading3 className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
@@ -721,7 +721,7 @@ export function BlogPage() {
                       aria-label="Bold"
                       className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
-                      <Bold className="h-4 w-4" />
+                      <LuBold className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
@@ -730,7 +730,7 @@ export function BlogPage() {
                       aria-label="Italic"
                       className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
-                      <Italic className="h-4 w-4" />
+                      <LuItalic className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
@@ -739,7 +739,7 @@ export function BlogPage() {
                       aria-label="Inline code"
                       className="rounded p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
-                      <Code className="h-4 w-4" />
+                      <LuCode className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
@@ -767,9 +767,9 @@ export function BlogPage() {
                       className="inline-flex items-center gap-1.5 rounded bg-primary px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                     >
                       {uploadingContentImage ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <ImagePlus className="h-3.5 w-3.5" />
+                        <LuImagePlus className="h-3.5 w-3.5" />
                       )}
                       Insert Image
                     </button>
@@ -790,7 +790,7 @@ export function BlogPage() {
                         editorTab === "write" ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"
                       }`}
                     >
-                      <Edit3 className="h-3.5 w-3.5" />
+                      <LuPenLine className="h-3.5 w-3.5" />
                       Write
                     </button>
                     <button
@@ -800,7 +800,7 @@ export function BlogPage() {
                         editorTab === "preview" ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"
                       }`}
                     >
-                      <Eye className="h-3.5 w-3.5" />
+                      <LuEye className="h-3.5 w-3.5" />
                       Preview
                     </button>
                   </div>
@@ -864,9 +864,9 @@ export function BlogPage() {
                   className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 text-slate-500 transition hover:border-blue-400 hover:bg-blue-50/40 hover:text-primary dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-400 dark:hover:border-blue-500/70 dark:hover:bg-blue-500/10"
                 >
                   {uploadingCover ? (
-                    <Loader2 className="h-6 w-6 animate-spin" />
+                    <LuLoaderCircle className="h-6 w-6 animate-spin" />
                   ) : (
-                    <Upload className="h-6 w-6" />
+                    <LuUpload className="h-6 w-6" />
                   )}
                   <span className="text-xs font-semibold">
                     {uploadingCover ? "Uploading..." : "Upload Cover Image"}
@@ -909,7 +909,7 @@ export function BlogPage() {
             {/* Tags */}
             <Card padded={false} className="p-5 space-y-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <Tag className="h-3.5 w-3.5" />
+                <LuTag className="h-3.5 w-3.5" />
                 Tags
               </div>
 
@@ -926,7 +926,7 @@ export function BlogPage() {
                       className="rounded-full p-0.5 hover:bg-blue-100"
                       aria-label={`Remove ${tag}`}
                     >
-                      <X className="h-3 w-3" />
+                      <LuX className="h-3 w-3" />
                     </button>
                   </span>
                 ))}
@@ -983,7 +983,7 @@ export function BlogPage() {
                   className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                   aria-label="Close table builder"
                 >
-                  <X className="h-5 w-5" />
+                  <LuX className="h-5 w-5" />
                 </button>
               </div>
 
@@ -995,7 +995,7 @@ export function BlogPage() {
                     onClick={handleAddTableRow}
                     className="px-2.5 font-semibold hover:bg-slate-100"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <LuPlus className="h-3.5 w-3.5" />
                     Add Row
                   </Button>
                   <Button
@@ -1004,7 +1004,7 @@ export function BlogPage() {
                     onClick={handleAddTableColumn}
                     className="px-2.5 font-semibold hover:bg-slate-100"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <LuPlus className="h-3.5 w-3.5" />
                     Add Column
                   </Button>
                 </div>
@@ -1040,7 +1040,7 @@ export function BlogPage() {
                                   aria-label={`Remove column ${colIdx + 1}`}
                                   className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <LuTrash2 className="h-3.5 w-3.5" />
                                 </button>
                               </div>
                               <Input
@@ -1091,7 +1091,7 @@ export function BlogPage() {
                               aria-label={`Remove row ${rowIdx + 1}`}
                               className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <LuTrash2 className="h-3.5 w-3.5" />
                             </button>
                           </td>
                         </tr>
@@ -1144,7 +1144,7 @@ export function BlogPage() {
             disabled={loading}
             className="px-3.5"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            <LuRefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
           <Button
@@ -1153,7 +1153,7 @@ export function BlogPage() {
             onClick={openCreate}
             className="font-semibold"
           >
-            <Plus className="h-4 w-4" />
+            <LuPlus className="h-4 w-4" />
             New Post
           </Button>
         </div>
@@ -1162,7 +1162,7 @@ export function BlogPage() {
       {/* Filters */}
       <Card padded={false} className="flex flex-wrap items-center gap-3 p-4">
         <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <LuSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
             type="text"
             value={search}
@@ -1207,11 +1207,11 @@ export function BlogPage() {
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-7 w-7 animate-spin text-primary" />
+          <LuLoaderCircle className="h-7 w-7 animate-spin text-primary" />
         </div>
       ) : posts.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-16 text-center">
-          <FileText className="h-10 w-10 text-slate-300" />
+          <LuFileText className="h-10 w-10 text-slate-300" />
           <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-300">No blog posts yet</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Create your first daily blog post to share updates.</p>
           <Button
@@ -1220,7 +1220,7 @@ export function BlogPage() {
             onClick={openCreate}
             className="mt-4 font-semibold"
           >
-            <Plus className="h-4 w-4" />
+            <LuPlus className="h-4 w-4" />
             Create First Post
           </Button>
         </div>
@@ -1240,7 +1240,7 @@ export function BlogPage() {
                 />
               ) : (
                 <div className="flex h-44 w-full items-center justify-center border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-300">
-                  <FileText className="h-10 w-10" />
+                  <LuFileText className="h-10 w-10" />
                 </div>
               )}
 
@@ -1276,7 +1276,7 @@ export function BlogPage() {
 
                 <div className="mt-auto pt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
                   <span className="inline-flex items-center gap-1 truncate">
-                    <User className="h-3.5 w-3.5 text-slate-400" />
+                    <LuUser className="h-3.5 w-3.5 text-slate-400" />
                     {post.author_name}
                   </span>
 
@@ -1296,7 +1296,7 @@ export function BlogPage() {
                       title="Edit"
                       aria-label={`Edit post ${post.title}`}
                     >
-                      <Edit3 className="h-3.5 w-3.5" />
+                      <LuPenLine className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
@@ -1307,9 +1307,9 @@ export function BlogPage() {
                       aria-label={`Delete post ${post.title}`}
                     >
                       {deletingId === post.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <LuTrash2 className="h-3.5 w-3.5" />
                       )}
                     </button>
                   </div>

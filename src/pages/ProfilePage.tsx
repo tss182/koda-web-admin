@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { Globe, KeyRound, Languages, Loader2, Save, UserCheck } from "lucide-react";
+import { LuGlobe, LuKeyRound, LuLanguages, LuLoaderCircle, LuSave, LuUserCheck } from "react-icons/lu";
 import { Button, Card, Input, Select } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useI18n, type Language } from "../context/I18nContext";
@@ -123,10 +123,10 @@ export function ProfilePage() {
     setLangSuccess(t("settings.languageSaved"));
   };
 
-  const tabs: Array<{ key: SettingsTab; label: string; icon: typeof UserCheck }> = [
-    { key: "profile", label: "Profile", icon: UserCheck },
-    { key: "security", label: "Security", icon: KeyRound },
-    { key: "preferences", label: "Preferences", icon: Globe },
+  const tabs: Array<{ key: SettingsTab; label: string; icon: typeof LuUserCheck }> = [
+    { key: "profile", label: "Profile", icon: LuUserCheck },
+    { key: "security", label: "Security", icon: LuKeyRound },
+    { key: "preferences", label: "Preferences", icon: LuGlobe },
   ];
 
   return (
@@ -162,7 +162,7 @@ export function ProfilePage() {
         <Card>
           <div className="mb-5 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-primary dark:bg-blue-500/15 dark:text-blue-400">
-              <UserCheck className="h-5 w-5" />
+              <LuUserCheck className="h-5 w-5" />
             </div>
             <div>
               <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("settings.profileTitle")}</h2>
@@ -219,9 +219,9 @@ export function ProfilePage() {
               className="border-primary text-primary hover:bg-blue-50 dark:hover:bg-blue-500/10"
             >
               {profileSaving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <LuLoaderCircle className="h-4 w-4 animate-spin" />
               ) : (
-                <Save className="h-4 w-4" />
+                <LuSave className="h-4 w-4" />
               )}
               {t("settings.saveProfile")}
             </Button>
@@ -233,7 +233,7 @@ export function ProfilePage() {
         <Card id="password">
           <div className="mb-5 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
-              <KeyRound className="h-5 w-5" />
+              <LuKeyRound className="h-5 w-5" />
             </div>
             <div>
               <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("settings.passwordTitle")}</h2>
@@ -313,9 +313,9 @@ export function ProfilePage() {
               className="border-primary text-primary hover:bg-blue-50 dark:hover:bg-blue-500/10"
             >
               {pwSaving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <LuLoaderCircle className="h-4 w-4 animate-spin" />
               ) : (
-                <KeyRound className="h-4 w-4" />
+                <LuKeyRound className="h-4 w-4" />
               )}
               {t("settings.updatePassword")}
             </Button>
@@ -329,7 +329,7 @@ export function ProfilePage() {
           <Card>
             <div className="mb-5 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-primary dark:bg-blue-500/15 dark:text-blue-400">
-                <Languages className="h-5 w-5" />
+                <LuLanguages className="h-5 w-5" />
               </div>
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("settings.languageTitle")}</h2>
@@ -370,7 +370,7 @@ export function ProfilePage() {
                 variant="outline"
                 className="border-primary text-primary hover:bg-blue-50 dark:hover:bg-blue-500/10"
               >
-                <Save className="h-4 w-4" />
+                <LuSave className="h-4 w-4" />
                 {t("settings.saveLanguage")}
               </Button>
             </form>
@@ -380,7 +380,7 @@ export function ProfilePage() {
           <Card>
             <div className="mb-5 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-primary dark:bg-blue-500/15 dark:text-blue-400">
-                <Globe className="h-5 w-5" />
+                <LuGlobe className="h-5 w-5" />
               </div>
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("settings.timezoneTitle")}</h2>
@@ -427,7 +427,7 @@ export function ProfilePage() {
                 variant="outline"
                 className="border-primary text-primary hover:bg-blue-50 dark:hover:bg-blue-500/10"
               >
-                <Save className="h-4 w-4" />
+                <LuSave className="h-4 w-4" />
                 {t("settings.saveTimezone")}
               </Button>
             </form>

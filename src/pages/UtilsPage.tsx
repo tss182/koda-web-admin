@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Check,
-  Container,
-  Copy,
-  Download,
-  Loader2,
-  RefreshCw,
-  Search,
-  Terminal,
-} from "lucide-react";
+  LuCheck,
+  LuContainer,
+  LuCopy,
+  LuDownload,
+  LuLoaderCircle,
+  LuRefreshCw,
+  LuSearch,
+  LuTerminal,
+} from "react-icons/lu";
 import { Badge, Button, Card, Input, Select } from "../components/ui";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
@@ -133,7 +133,7 @@ export function UtilsPage() {
           onClick={() => void loadContainers()}
           className="gap-1.5 self-start border-primary px-3.5 py-2 text-primary hover:bg-blue-50"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${containersLoading ? "animate-spin" : ""}`} />
+          <LuRefreshCw className={`h-3.5 w-3.5 ${containersLoading ? "animate-spin" : ""}`} />
           {t("utils.reloadContainers")}
         </Button>
       </div>
@@ -148,7 +148,7 @@ export function UtilsPage() {
       <Card padded={false} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-primary">
-            <Container className="h-4 w-4" />
+            <LuContainer className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1 sm:max-w-md">
             <Select
@@ -190,7 +190,7 @@ export function UtilsPage() {
         <Card padded={false} className="flex flex-col overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 p-4">
               <div className="flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-primary" />
+                <LuTerminal className="h-4 w-4 text-primary" />
                 <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {selectedContainer ? selectedContainer.name : "Select a container"}
                 </span>
@@ -198,7 +198,7 @@ export function UtilsPage() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <LuSearch className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <Input
                     type="text"
                     inputSize="sm"
@@ -238,7 +238,7 @@ export function UtilsPage() {
                   onClick={() => void loadLogs(selectedId, tail)}
                   className="gap-1 border-primary px-2.5 text-primary hover:bg-blue-50"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${logsLoading ? "animate-spin" : ""}`} />
+                  <LuRefreshCw className={`h-3.5 w-3.5 ${logsLoading ? "animate-spin" : ""}`} />
                   Refresh
                 </Button>
 
@@ -250,9 +250,9 @@ export function UtilsPage() {
                   className="gap-1 px-2.5"
                 >
                   {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <LuCheck className="h-3.5 w-3.5 text-emerald-600" />
                   ) : (
-                    <Copy className="h-3.5 w-3.5" />
+                    <LuCopy className="h-3.5 w-3.5" />
                   )}
                   {copied ? "Copied" : "Copy"}
                 </Button>
@@ -264,7 +264,7 @@ export function UtilsPage() {
                   onClick={handleDownload}
                   className="gap-1 px-2.5"
                 >
-                  <Download className="h-3.5 w-3.5" />
+                  <LuDownload className="h-3.5 w-3.5" />
                   Save
                 </Button>
               </div>
@@ -279,7 +279,7 @@ export function UtilsPage() {
             <div className="h-[55vh] overflow-auto bg-slate-950 p-3.5 font-mono text-micro leading-relaxed text-slate-100 sm:h-[540px] sm:p-4 sm:text-xs">
               {logsLoading && !logs ? (
                 <div className="flex h-full items-center justify-center">
-                  <Loader2 className="h-5 w-5 animate-spin text-blue-400" />
+                  <LuLoaderCircle className="h-5 w-5 animate-spin text-blue-400" />
                 </div>
               ) : !selectedId ? (
                 <div className="flex h-full items-center justify-center text-slate-400">

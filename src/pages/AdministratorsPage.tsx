@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  KeyRound,
-  Loader2,
-  Lock,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  Shield,
-  ShieldCheck,
-  Trash2,
-  Users,
-} from "lucide-react";
+  LuCheck,
+  LuChevronLeft,
+  LuChevronRight,
+  LuKeyRound,
+  LuLoaderCircle,
+  LuLock,
+  LuPencil,
+  LuPlus,
+  LuRefreshCw,
+  LuSearch,
+  LuShield,
+  LuShieldCheck,
+  LuTrash2,
+  LuUsers,
+} from "react-icons/lu";
 import { Badge, Button, Card, Input, Modal, Select, Textarea } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { adminApi, ApiError } from "../lib/api";
@@ -491,17 +491,17 @@ export function AdministratorsPage() {
             onClick={() => void Promise.all([loadRoles(), loadAdmins()])}
             className="gap-1.5 px-2.5 py-1.5"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${adminsLoading || rolesLoading ? "animate-spin" : ""}`} />
+            <LuRefreshCw className={`h-3.5 w-3.5 ${adminsLoading || rolesLoading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
           {activeTab === "admins" ? (
             <Button variant="primary" size="xs" onClick={openCreateAdmin} className="gap-1.5 px-3 py-1.5">
-              <Plus className="h-3.5 w-3.5" />
+              <LuPlus className="h-3.5 w-3.5" />
               Add Admin
             </Button>
           ) : (
             <Button variant="primary" size="xs" onClick={openCreateRole} className="gap-1.5 px-3 py-1.5">
-              <Plus className="h-3.5 w-3.5" />
+              <LuPlus className="h-3.5 w-3.5" />
               Add Role
             </Button>
           )}
@@ -523,7 +523,7 @@ export function AdministratorsPage() {
               : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
           }`}
         >
-          <Users className="h-3.5 w-3.5" />
+          <LuUsers className="h-3.5 w-3.5" />
           Admins ({adminsTotal})
         </button>
         <button
@@ -539,7 +539,7 @@ export function AdministratorsPage() {
               : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
           }`}
         >
-          <ShieldCheck className="h-3.5 w-3.5" />
+          <LuShieldCheck className="h-3.5 w-3.5" />
           Roles ({roles.length})
         </button>
       </div>
@@ -561,7 +561,7 @@ export function AdministratorsPage() {
           {/* Server-side filter bar */}
           <Card padded={false} className="flex flex-col gap-2 p-2.5 sm:flex-row sm:items-center">
             <form onSubmit={handleSearchSubmit} className="relative flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <LuSearch className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <Input
                 inputSize="sm"
                 placeholder="Search name or email..."
@@ -617,7 +617,7 @@ export function AdministratorsPage() {
                   {adminsLoading ? (
                     <tr>
                       <td colSpan={5} className="px-3 py-8 text-center text-slate-400">
-                        <Loader2 className="mx-auto h-5 w-5 animate-spin text-primary" />
+                        <LuLoaderCircle className="mx-auto h-5 w-5 animate-spin text-primary" />
                       </td>
                     </tr>
                   ) : admins.length === 0 ? (
@@ -664,7 +664,7 @@ export function AdministratorsPage() {
                                 aria-label={`Edit ${item.name}`}
                                 className="rounded-md border border-slate-200 p-1 text-slate-600 transition hover:bg-blue-50 hover:text-primary dark:border-slate-700 dark:text-slate-400 dark:hover:bg-blue-500/10"
                               >
-                                <Pencil className="h-3.5 w-3.5" />
+                                <LuPencil className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 type="button"
@@ -680,7 +680,7 @@ export function AdministratorsPage() {
                                 aria-label={`Delete ${item.name}`}
                                 className="rounded-md border border-rose-200 p-1 text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-800/60 dark:text-rose-400 dark:hover:bg-rose-950/50"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <LuTrash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
                           </td>
@@ -731,7 +731,7 @@ export function AdministratorsPage() {
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   className="gap-1 px-2.5"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <LuChevronLeft className="h-3.5 w-3.5" />
                   Prev
                 </Button>
                 <Button
@@ -742,7 +742,7 @@ export function AdministratorsPage() {
                   className="gap-1 px-2.5"
                 >
                   Next
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <LuChevronRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
             </Card>
@@ -755,7 +755,7 @@ export function AdministratorsPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {rolesLoading ? (
             <Card padded={false} className="flex items-center justify-center p-12 md:col-span-2 lg:col-span-3">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              <LuLoaderCircle className="h-5 w-5 animate-spin text-primary" />
             </Card>
           ) : (
             roles.map((role) => {
@@ -772,7 +772,7 @@ export function AdministratorsPage() {
                               : "bg-blue-50 text-primary dark:bg-blue-500/15 dark:text-blue-400"
                           }`}
                         >
-                          {hasAll ? <ShieldCheck className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
+                          {hasAll ? <LuShieldCheck className="h-4 w-4" /> : <LuShield className="h-4 w-4" />}
                         </span>
                         <div>
                           <div className="flex items-center gap-1.5">
@@ -819,7 +819,7 @@ export function AdministratorsPage() {
                       onClick={() => openEditRole(role)}
                       className="gap-1 px-2.5 py-1"
                     >
-                      <Pencil className="h-3 w-3" />
+                      <LuPencil className="h-3 w-3" />
                       Edit
                     </Button>
                     <Button
@@ -836,7 +836,7 @@ export function AdministratorsPage() {
                       }
                       className="gap-1 border-rose-200 px-2.5 py-1 text-rose-600 hover:bg-rose-50 disabled:opacity-40 dark:border-rose-800/60 dark:text-rose-400 dark:hover:bg-rose-950/50"
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <LuTrash2 className="h-3 w-3" />
                       Delete
                     </Button>
                   </div>
@@ -889,7 +889,7 @@ export function AdministratorsPage() {
 
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
-              <KeyRound className="h-3.5 w-3.5 text-slate-400" />
+              <LuKeyRound className="h-3.5 w-3.5 text-slate-400" />
               {editingAdmin ? "New Password (leave blank to keep current)" : "Password"}
             </label>
             <Input
@@ -939,7 +939,7 @@ export function AdministratorsPage() {
               Cancel
             </Button>
             <Button type="submit" variant="primary" size="sm" disabled={adminSaving}>
-              {adminSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {adminSaving && <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />}
               {editingAdmin ? "Save Changes" : "Create Admin"}
             </Button>
           </div>
@@ -1014,7 +1014,7 @@ export function AdministratorsPage() {
 
             {isSuperRoleEditing ? (
               <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-800 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300">
-                <Lock className="h-4 w-4 shrink-0" />
+                <LuLock className="h-4 w-4 shrink-0" />
                 Super Admin role is protected and always retains full unrestricted access (*).
               </div>
             ) : (
@@ -1058,7 +1058,7 @@ export function AdministratorsPage() {
                                   : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                               }`}
                             >
-                              {checked && <Check className="h-3 w-3" />}
+                              {checked && <LuCheck className="h-3 w-3" />}
                               {action.label}
                             </button>
                           );
@@ -1076,7 +1076,7 @@ export function AdministratorsPage() {
               Cancel
             </Button>
             <Button type="submit" variant="primary" size="sm" disabled={roleSaving}>
-              {roleSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {roleSaving && <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />}
               {editingRole ? "Save Role" : "Create Role"}
             </Button>
           </div>

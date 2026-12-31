@@ -1,29 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Boxes,
-  ChevronDown,
-  CreditCard,
-  FileText,
-  Layers,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  MessageSquare,
-  Moon,
-  Package,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Receipt,
-  ScrollText,
-  Settings,
-  ShieldCheck,
-  Sun,
-  Tag,
-  Terminal,
-  Users,
-  X,
-} from "lucide-react";
+  LuBoxes,
+  LuChevronDown,
+  LuCreditCard,
+  LuFileText,
+  LuLayers,
+  LuLayoutDashboard,
+  LuLogOut,
+  LuMenu,
+  LuMessageSquare,
+  LuMoon,
+  LuPackage,
+  LuPanelLeftClose,
+  LuPanelLeftOpen,
+  LuReceipt,
+  LuScrollText,
+  LuSettings,
+  LuShieldCheck,
+  LuSun,
+  LuTag,
+  LuTerminal,
+  LuUsers,
+  LuX,
+} from "react-icons/lu";
 import { useAuth } from "../context/AuthContext";
 import { useI18n, type TranslationKey } from "../context/I18nContext";
 import { useTheme } from "../context/ThemeContext";
@@ -34,30 +34,30 @@ const SIDEBAR_STORAGE_KEY = "koda_admin_sidebar_collapsed";
 const NAV_ITEMS: Array<{
   to: string;
   labelKey: TranslationKey;
-  icon: typeof LayoutDashboard;
+  icon: typeof LuLayoutDashboard;
   end?: boolean;
   permission?: string;
 }> = [
-  { to: "/", labelKey: "nav.dashboard", icon: LayoutDashboard, end: true, permission: "dashboard" },
-  { to: "/users", labelKey: "nav.users", icon: Users, permission: "users" },
-  { to: "/products", labelKey: "nav.products", icon: Boxes, permission: "products" },
-  { to: "/plans", labelKey: "nav.plans", icon: Layers, permission: "plans" },
-  { to: "/vouchers", labelKey: "nav.vouchers", icon: Tag, permission: "vouchers" },
-  { to: "/payments", labelKey: "nav.payments", icon: CreditCard, permission: "payments" },
-  { to: "/invoices", labelKey: "nav.invoices", icon: Receipt, permission: "invoices" },
-  { to: "/feedbacks", labelKey: "nav.feedback", icon: MessageSquare, permission: "feedbacks" },
-  { to: "/releases", labelKey: "nav.releases", icon: Package, permission: "releases" },
-  { to: "/blog", labelKey: "nav.blog", icon: FileText, permission: "blog" },
-  { to: "/administrators", labelKey: "nav.administrators", icon: ShieldCheck, permission: "administrators" },
-  { to: "/profile", labelKey: "nav.settings", icon: Settings },
+  { to: "/", labelKey: "nav.dashboard", icon: LuLayoutDashboard, end: true, permission: "dashboard" },
+  { to: "/users", labelKey: "nav.users", icon: LuUsers, permission: "users" },
+  { to: "/products", labelKey: "nav.products", icon: LuBoxes, permission: "products" },
+  { to: "/plans", labelKey: "nav.plans", icon: LuLayers, permission: "plans" },
+  { to: "/vouchers", labelKey: "nav.vouchers", icon: LuTag, permission: "vouchers" },
+  { to: "/payments", labelKey: "nav.payments", icon: LuCreditCard, permission: "payments" },
+  { to: "/invoices", labelKey: "nav.invoices", icon: LuReceipt, permission: "invoices" },
+  { to: "/feedbacks", labelKey: "nav.feedback", icon: LuMessageSquare, permission: "feedbacks" },
+  { to: "/releases", labelKey: "nav.releases", icon: LuPackage, permission: "releases" },
+  { to: "/blog", labelKey: "nav.blog", icon: LuFileText, permission: "blog" },
+  { to: "/administrators", labelKey: "nav.administrators", icon: LuShieldCheck, permission: "administrators" },
+  { to: "/profile", labelKey: "nav.settings", icon: LuSettings },
 ];
 
 const UTILS_SUB_ITEMS: Array<{
   to: string;
   labelKey: TranslationKey;
-  icon: typeof ScrollText;
+  icon: typeof LuScrollText;
 }> = [
-  { to: "/utils/logs", labelKey: "nav.utilsLogs", icon: ScrollText },
+  { to: "/utils/logs", labelKey: "nav.utilsLogs", icon: LuScrollText },
 ];
 
 export function AdminLayout() {
@@ -137,7 +137,7 @@ export function AdminLayout() {
             className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             aria-label="Close navigation"
           >
-            <X className="h-5 w-5" />
+            <LuX className="h-5 w-5" />
           </button>
         )}
       </div>
@@ -191,11 +191,11 @@ export function AdminLayout() {
             }`}
           >
             <span className="flex min-w-0 items-center gap-3">
-              <Terminal className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105" />
+              <LuTerminal className="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:scale-105" />
               {!isCollapsed && <span className="truncate">{t("nav.utils")}</span>}
             </span>
             {!isCollapsed && (
-              <ChevronDown
+              <LuChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
                   utilsOpen ? "rotate-180" : ""
                 }`}
@@ -240,10 +240,10 @@ export function AdminLayout() {
             }`}
           >
             {isCollapsed ? (
-              <PanelLeftOpen className="h-4 w-4 shrink-0" />
+              <LuPanelLeftOpen className="h-4 w-4 shrink-0" />
             ) : (
               <>
-                <PanelLeftClose className="h-4 w-4 shrink-0" />
+                <LuPanelLeftClose className="h-4 w-4 shrink-0" />
                 <span>{t("nav.minimizeSidebar")}</span>
               </>
             )}
@@ -288,7 +288,7 @@ export function AdminLayout() {
               className="rounded-xl p-2 text-slate-600 transition hover:bg-slate-100/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
               aria-label="Open navigation"
             >
-              <Menu className="h-5 w-5" />
+              <LuMenu className="h-5 w-5" />
             </button>
             <button
               type="button"
@@ -298,9 +298,9 @@ export function AdminLayout() {
               title={collapsed ? "Expand sidebar" : "Minimize sidebar"}
             >
               {collapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
+                <LuPanelLeftOpen className="h-4 w-4" />
               ) : (
-                <PanelLeftClose className="h-4 w-4" />
+                <LuPanelLeftClose className="h-4 w-4" />
               )}
             </button>
             <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 lg:hidden">
@@ -320,7 +320,7 @@ export function AdminLayout() {
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white/90 text-slate-600 shadow-xs transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {theme === "dark" ? <LuSun className="h-4 w-4" /> : <LuMoon className="h-4 w-4" />}
             </button>
 
             <div className="relative" ref={menuRef}>
@@ -340,7 +340,7 @@ export function AdminLayout() {
                   {admin?.role || "admin"}
                 </p>
               </div>
-              <ChevronDown
+              <LuChevronDown
                 className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
                   userMenuOpen ? "rotate-180" : ""
                 }`}
@@ -362,7 +362,7 @@ export function AdminLayout() {
                     onClick={handleLogout}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:text-rose-400 dark:hover:bg-rose-950/60"
                   >
-                    <LogOut className="h-4 w-4" />
+                    <LuLogOut className="h-4 w-4" />
                     {t("nav.signOut")}
                   </button>
                 </div>

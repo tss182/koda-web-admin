@@ -1,18 +1,18 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Boxes,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Loader2,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-} from "lucide-react";
+  LuBoxes,
+  LuChevronLeft,
+  LuChevronRight,
+  LuEye,
+  LuEyeOff,
+  LuLoaderCircle,
+  LuPencil,
+  LuPlus,
+  LuRefreshCw,
+  LuSearch,
+  LuTrash2,
+} from "react-icons/lu";
 import {
   Badge,
   Button,
@@ -307,7 +307,7 @@ export function ProductsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            <Boxes className="h-6 w-6 text-primary" />
+            <LuBoxes className="h-6 w-6 text-primary" />
             Products
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -323,7 +323,7 @@ export function ProductsPage() {
             disabled={loading}
             className="px-3"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            <LuRefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
           <Button
@@ -332,7 +332,7 @@ export function ProductsPage() {
             onClick={openCreateModal}
             className="shadow-sm"
           >
-            <Plus className="h-4 w-4" />
+            <LuPlus className="h-4 w-4" />
             Add Product
           </Button>
         </div>
@@ -347,7 +347,7 @@ export function ProductsPage() {
       {/* Filters */}
       <Card padded={false} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <LuSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
             type="text"
             value={search}
@@ -375,11 +375,11 @@ export function ProductsPage() {
       <Card padded={false} className="overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <LuLoaderCircle className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : products.length === 0 ? (
           <div className="px-6 py-16 text-center">
-            <Boxes className="mx-auto h-10 w-10 text-slate-300" />
+            <LuBoxes className="mx-auto h-10 w-10 text-slate-300" />
             <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">No products found</p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Try adjusting your filters or create a new product.
@@ -453,11 +453,11 @@ export function ProductsPage() {
                         }`}
                       >
                         {togglingCode === product.code ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                         ) : product.is_hidden ? (
-                          <EyeOff className="h-3.5 w-3.5" />
+                          <LuEyeOff className="h-3.5 w-3.5" />
                         ) : (
-                          <Eye className="h-3.5 w-3.5" />
+                          <LuEye className="h-3.5 w-3.5" />
                         )}
                         {product.is_hidden ? "Hidden" : "Visible"}
                       </button>
@@ -471,7 +471,7 @@ export function ProductsPage() {
                           title="Edit product"
                           aria-label="Edit product"
                         >
-                          <Pencil className="h-4 w-4" />
+                          <LuPencil className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
@@ -480,7 +480,7 @@ export function ProductsPage() {
                           title="Delete product"
                           aria-label="Delete product"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <LuTrash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </td>
@@ -528,7 +528,7 @@ export function ProductsPage() {
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               className="gap-1 px-2.5"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <LuChevronLeft className="h-3.5 w-3.5" />
               Prev
             </Button>
             <Button
@@ -539,7 +539,7 @@ export function ProductsPage() {
               className="gap-1 px-2.5"
             >
               Next
-              <ChevronRight className="h-3.5 w-3.5" />
+              <LuChevronRight className="h-3.5 w-3.5" />
             </Button>
           </div>
         </Card>
@@ -707,7 +707,7 @@ export function ProductsPage() {
                   size="md"
                   disabled={saving}
                 >
-                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {saving && <LuLoaderCircle className="h-4 w-4 animate-spin" />}
                   {editingCode ? "Save Changes" : "Create Product"}
                 </Button>
               </div>
@@ -746,7 +746,7 @@ export function ProductsPage() {
                 onClick={() => void handleConfirmDelete()}
                 disabled={deleting}
               >
-                {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {deleting && <LuLoaderCircle className="h-4 w-4 animate-spin" />}
                 Delete
               </Button>
             </div>

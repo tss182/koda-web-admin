@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { LuCheck, LuChevronDown } from "react-icons/lu";
 import { adminApi } from "../../lib/api";
 
 export interface ProductFilterOption {
@@ -174,7 +174,7 @@ export function ProductFilterDropdown({
             {selected.length}
           </span>
         )}
-        <ChevronDown
+        <LuChevronDown
           className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
@@ -220,7 +220,7 @@ export function ProductFilterDropdown({
                           : "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900"
                       }`}
                     >
-                      {checked && <Check className="h-3 w-3" />}
+                      {checked && <LuCheck className="h-3 w-3" />}
                     </span>
                     <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
                     <span className="font-mono text-nano uppercase text-slate-400">{item.code}</span>

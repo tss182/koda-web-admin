@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { LuX } from "react-icons/lu";
 import { cn } from "../../lib/cn";
 
 type ModalSize = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
@@ -75,7 +75,7 @@ export function Modal({
               aria-label="Close dialog"
               className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             >
-              <X className="h-4 w-4" />
+              <LuX className="h-4 w-4" />
             </button>
           </div>
         )}

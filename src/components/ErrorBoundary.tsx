@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { AlertTriangle, RotateCcw } from "lucide-react";
+import { LuTriangleAlert, LuRotateCcw } from "react-icons/lu";
 import { Button, Card } from "./ui";
 
 interface ErrorBoundaryProps {
@@ -45,7 +45,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       <div className="flex min-h-[60vh] items-center justify-center p-6">
         <Card className="max-w-md text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
-            <AlertTriangle className="h-6 w-6" />
+            <LuTriangleAlert className="h-6 w-6" />
           </div>
           <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
             Something went wrong
@@ -58,7 +58,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               Try again
             </Button>
             <Button variant="primary" size="sm" onClick={this.handleReload}>
-              <RotateCcw className="h-4 w-4" />
+              <LuRotateCcw className="h-4 w-4" />
               Reload page
             </Button>
           </div>

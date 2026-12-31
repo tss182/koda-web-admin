@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { LuLoaderCircle, LuShieldAlert } from "react-icons/lu";
 import { AdminLayout } from "./components/AdminLayout";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -26,7 +26,7 @@ const VouchersPage = lazy(() => import("./pages/VouchersPage").then((m) => ({ de
 function PageLoader() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center">
-      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      <LuLoaderCircle className="h-6 w-6 animate-spin text-primary" />
       <span className="sr-only">Loading page...</span>
     </div>
   );
@@ -38,7 +38,7 @@ function ProtectedRoute() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-primary" />
+        <LuLoaderCircle className="h-7 w-7 animate-spin text-primary" />
         <span className="sr-only">Loading session...</span>
       </div>
     );
@@ -57,7 +57,7 @@ function RequirePermission({ permission, children }: { permission: string; child
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
-          <ShieldAlert className="h-6 w-6" />
+          <LuShieldAlert className="h-6 w-6" />
         </div>
         <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Access Denied</h2>
         <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">

@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  MessageSquare,
-  Monitor,
-  RefreshCw,
-  Search,
-  Send,
-} from "lucide-react";
+  LuArrowLeft,
+  LuCircleCheck,
+  LuClock,
+  LuLoaderCircle,
+  LuMessageSquare,
+  LuMonitor,
+  LuRefreshCw,
+  LuSearch,
+  LuSend,
+} from "react-icons/lu";
 import { Badge, Button, Card, Input, statusVariant, Textarea } from "../components/ui";
 import { useI18n } from "../context/I18nContext";
 import { adminApi, ApiError } from "../lib/api";
@@ -201,7 +201,7 @@ export function FeedbacksPage() {
           onClick={() => void loadList()}
           className="gap-1.5 self-start py-2"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          <LuRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {t("common.refresh")}
         </Button>
       </div>
@@ -245,7 +245,7 @@ export function FeedbacksPage() {
 
         <form onSubmit={handleSearch} className="flex gap-2">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <LuSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <Input
               type="text"
               value={searchInput}
@@ -272,7 +272,7 @@ export function FeedbacksPage() {
           <Card padded={false} className="overflow-hidden">
             {loading ? (
               <div className="flex items-center justify-center p-10">
-                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                <LuLoaderCircle className="h-5 w-5 animate-spin text-primary" />
               </div>
             ) : items.length === 0 ? (
               <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">No feedback found.</div>
@@ -361,11 +361,11 @@ export function FeedbacksPage() {
         <div className={`lg:col-span-7 ${!selected && !detailLoading ? "hidden lg:block" : ""}`}>
           {detailLoading ? (
             <Card padded={false} className="flex h-96 items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              <LuLoaderCircle className="h-6 w-6 animate-spin text-primary" />
             </Card>
           ) : !selected ? (
             <div className="flex h-96 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white dark:bg-slate-900 p-8 text-center">
-              <MessageSquare className="mb-3 h-8 w-8 text-slate-300" />
+              <LuMessageSquare className="mb-3 h-8 w-8 text-slate-300" />
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Select a feedback thread</p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Choose an item from the list to view system info and reply.
@@ -380,7 +380,7 @@ export function FeedbacksPage() {
                     onClick={() => setSelected(null)}
                     className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-blue-700 lg:hidden"
                   >
-                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <LuArrowLeft className="h-3.5 w-3.5" />
                     Back
                   </button>
                   <div className="flex flex-wrap items-center gap-2">
@@ -414,7 +414,7 @@ export function FeedbacksPage() {
                     title={t("common.refresh")}
                     className="gap-1.5"
                   >
-                    <RefreshCw className={`h-3.5 w-3.5 ${threadRefreshing ? "animate-spin" : ""}`} />
+                    <LuRefreshCw className={`h-3.5 w-3.5 ${threadRefreshing ? "animate-spin" : ""}`} />
                     {t("common.refresh")}
                   </Button>
                   {selected.status !== "done" ? (
@@ -424,7 +424,7 @@ export function FeedbacksPage() {
                       onClick={() => void handleStatusChange("done")}
                       className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-500/40"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <LuCircleCheck className="h-3.5 w-3.5" />
                       Mark Done
                     </Button>
                   ) : (
@@ -434,7 +434,7 @@ export function FeedbacksPage() {
                       onClick={() => void handleStatusChange("pending")}
                       className="gap-1.5"
                     >
-                      <Clock className="h-3.5 w-3.5" />
+                      <LuClock className="h-3.5 w-3.5" />
                       Reopen
                     </Button>
                   )}
@@ -449,7 +449,7 @@ export function FeedbacksPage() {
                 {selected.source !== "web" ? (
                   <>
                     <span className="inline-flex items-center gap-1">
-                      <Monitor className="h-3.5 w-3.5 text-slate-400" />
+                      <LuMonitor className="h-3.5 w-3.5 text-slate-400" />
                       {selected.os || "—"} {selected.os_version}
                       {selected.linux_distro ? ` (${selected.linux_distro})` : ""}
                     </span>
@@ -513,9 +513,9 @@ export function FeedbacksPage() {
                     className="gap-1.5 border-primary px-4 py-2 text-primary hover:bg-blue-50"
                   >
                     {sending ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Send className="h-3.5 w-3.5" />
+                      <LuSend className="h-3.5 w-3.5" />
                     )}
                     Send Reply
                   </Button>

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { LuEye, LuEyeOff, LuLoaderCircle } from "react-icons/lu";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../lib/api";
 import { KodaLogoMark } from "../components/KodaLogo";
@@ -95,7 +95,7 @@ export function LoginPage() {
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/25"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? <LuEyeOff className="h-4 w-4" /> : <LuEye className="h-4 w-4" />}
               </button>
             </div>
           </div>
@@ -107,7 +107,7 @@ export function LoginPage() {
             disabled={submitting}
             className="mt-2 w-full border-primary text-primary hover:bg-blue-50 dark:hover:bg-blue-500/10"
           >
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {submitting && <LuLoaderCircle className="h-4 w-4 animate-spin" />}
             {submitting ? "Signing in..." : "Sign in"}
           </Button>
         </form>

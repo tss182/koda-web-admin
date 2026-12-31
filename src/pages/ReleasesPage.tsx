@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { LuArrowRight, LuChevronLeft, LuChevronRight, LuLoaderCircle, LuRefreshCw, LuTrash2 } from "react-icons/lu";
 import {
   Badge,
   Button,
@@ -184,7 +184,7 @@ export function ReleasesPage() {
           onClick={() => void loadReleases(statusFilter, selectedProductIds, currentPage, pageSize)}
           className="gap-1.5 px-2.5 py-1.5"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          <LuRefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           {t("common.refresh")}
         </Button>
       </div>
@@ -221,7 +221,7 @@ export function ReleasesPage() {
       <div className="space-y-2 md:hidden">
         {loading ? (
           <Card padded={false} className="flex items-center justify-center p-8">
-            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <LuLoaderCircle className="h-5 w-5 animate-spin text-primary" />
           </Card>
         ) : releases.length === 0 ? (
           <Card padded={false} className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -253,9 +253,9 @@ export function ReleasesPage() {
                     className="rounded-md border border-rose-200 p-1 text-rose-600 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800/60 dark:text-rose-400 dark:hover:bg-rose-950/50"
                   >
                     {deletingId === rel.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <LuTrash2 className="h-3.5 w-3.5" />
                     )}
                   </button>
                   <Link
@@ -263,7 +263,7 @@ export function ReleasesPage() {
                     className="inline-flex items-center gap-1 rounded-md border border-primary bg-white px-2 py-1 text-micro font-medium text-primary hover:bg-blue-50 dark:bg-slate-900 dark:hover:bg-blue-500/10"
                   >
                     {t("releases.detail")}
-                    <ArrowRight className="h-3 w-3" />
+                    <LuArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
               </div>
@@ -292,7 +292,7 @@ export function ReleasesPage() {
               {loading ? (
                 <tr>
                   <td colSpan={8} className="px-3 py-8 text-center text-slate-400">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-primary" />
+                    <LuLoaderCircle className="mx-auto h-5 w-5 animate-spin text-primary" />
                   </td>
                 </tr>
               ) : releases.length === 0 ? (
@@ -353,9 +353,9 @@ export function ReleasesPage() {
                           className="rounded-md border border-rose-200 p-1 text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800/60 dark:text-rose-400 dark:hover:bg-rose-950/50"
                         >
                           {deletingId === rel.id ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <LuLoaderCircle className="h-3.5 w-3.5 animate-spin" />
                           ) : (
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <LuTrash2 className="h-3.5 w-3.5" />
                           )}
                         </button>
                         <Link
@@ -363,7 +363,7 @@ export function ReleasesPage() {
                           className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-white px-2 py-1 text-micro font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-800/60 dark:bg-slate-900 dark:text-blue-400 dark:hover:bg-blue-500/10"
                         >
                           Detail
-                          <ArrowRight className="h-3 w-3" />
+                          <LuArrowRight className="h-3 w-3" />
                         </Link>
                       </div>
                     </td>
@@ -411,7 +411,7 @@ export function ReleasesPage() {
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               className="gap-1 px-2.5"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <LuChevronLeft className="h-3.5 w-3.5" />
               Prev
             </Button>
             <Button
@@ -422,7 +422,7 @@ export function ReleasesPage() {
               className="gap-1 px-2.5"
             >
               Next
-              <ChevronRight className="h-3.5 w-3.5" />
+              <LuChevronRight className="h-3.5 w-3.5" />
             </Button>
           </div>
         </Card>
